@@ -423,10 +423,14 @@
    card. */
 .controls {
   display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
   margin-top: var(--s2);
+}
+
+.controls > .error {
+  flex-basis: 100%;
 }
 
 /* ── Keyboard focus (§6.3) ─────────────────────────────────── */

@@ -21,12 +21,10 @@ test('practice session records per-question time and review shows the timing ban
   // the runner never unmounts inside the beacon-wait window below).
   await page.goto('/practice/review/00000000-0000-0000-0000-000000000000');
 
-  // ── Start a 1-question session ────────────────────────────────
-  // Size 1 so the first post-submit Next click finishes the set and
-  // routes to the review page.
+  // Two questions exercise both post-submit actions before the review.
   await page.goto('/practice/start');
   const sizeInput = page.getByLabel('How many', { exact: true });
-  await sizeInput.fill('1');
+  await sizeInput.fill('2');
   const startBtn = page.getByRole('button', { name: /^start \d+ questions?$/i });
   await expect(startBtn).toBeEnabled();
   await startBtn.click();
@@ -37,37 +35,37 @@ test('practice session records per-question time and review shows the timing ban
   // long enough that the recorded value is comfortably nonzero.
   await page.waitForTimeout(1_100);
 
-  const mcqOption = page.locator('input[type=radio]').first();
-  const sprInput = page.locator('#spr-input');
-  if (await mcqOption.count()) {
-    // Click the LABEL, not the radio. The radio is visually hidden —
-    // QuestionRenderer.module.css `.radio` is the clipped 1x1 sr-only
-    // pattern — so the element at its own centre is its <label>, and
-    // `.check()` has to rely on Playwright's label-forwarding
-    // tolerance plus wherever the 1x1 box lands. That held locally but
-    // failed consistently in CI ("label intercepts pointer events" /
-    // "element is outside of the viewport"), which is the kind of
-    // environment-dependence a test should not carry. The label is a
-    // normal, full-size element and is what a student actually clicks.
-    // `force` is deliberately NOT used: it would skip actionability
-    // and keep passing even if the option became genuinely unclickable.
-    await page.locator('label:has(input[type=radio])').first().click();
-    await expect(mcqOption).toBeChecked();
-  } else {
-    // SPR question — any parseable answer records an attempt
-    // (correctness doesn't matter for timing).
-    await sprInput.fill('1');
+  // The prefetched question can already be mounted in a hidden pane.
+  // Click the visible label because the radio itself is visually hidden.
+  async function chooseAnswer(index: number) {
+    const options = page.locator('label:has(input[type=radio]):visible');
+    if (await options.count()) {
+      await options.nth(index).click();
+    } else {
+      await page.locator('#spr-input:visible').fill(String(index + 1));
+    }
   }
-  // "( again)?" because a React re-render mid-click ("Submit" →
-  // "Checking…" → "Submit again") can make Playwright retry the
-  // click against the post-submit label.
-  await page.getByRole('button', { name: /^submit( again)?$/i }).click();
-  // Reveal appears only after the attempt row exists server-side.
-  await expect(page.getByRole('button', { name: /reveal answer/i })).toBeVisible({ timeout: 10_000 });
+  const submit = page.getByRole('button', { name: 'Submit', exact: true });
+  const next = page.getByRole('button', { name: 'Next question →', exact: true });
+  const recheck = page.getByRole('button', { name: 'Check new answer' });
+  await chooseAnswer(0);
+  await submit.click();
+  await expect(next).toBeVisible({ timeout: 10_000 });
+  await expect(recheck).toHaveCount(0);
+  await chooseAnswer(1);
+  await expect(recheck).toBeEnabled();
+  await chooseAnswer(0);
+  await expect(recheck).toHaveCount(0);
+  await next.click();
+  await page.waitForURL(/\/practice\/s\/[0-9a-f-]+\/1$/);
+  await expect(submit).toBeVisible();
+  await chooseAnswer(0);
+  await submit.click();
+  const finish = page.getByRole('button', { name: 'Finish set →', exact: true });
+  await expect(finish).toBeVisible({ timeout: 10_000 });
   // Resume with the saved answer. A failed Finish keeps the question open
   // and allows a retry without answering again or revealing the solution.
   await page.reload();
-  const finish = page.getByRole('button', { name: /^Finish →$/ });
   await expect(finish).toBeVisible();
   await page.route(page.url(), async route => {
     if (route.request().headers()['next-action']) {
