@@ -3,6 +3,7 @@ import { PageHeader } from '@/lib/ui/PageHeader';
 import { HelpNudge } from '../help/HelpNudge';
 import { NextUpCard, type NextUpCardProps } from './NextUpCard';
 import { TasksCard, type TasksCardProps } from './TasksCard';
+import { AssignmentsCard } from './AssignmentsCard';
 import { ProgressCard, type ProgressCardProps } from './ProgressCard';
 import { RecentlyFinished, type FinishedEntry } from './RecentlyFinished';
 import s from './Dashboard.module.css';
@@ -12,6 +13,7 @@ interface DashboardViewProps {
   header: { firstName: string | null; tutors: string[] };
   nextUp: NextUpCardProps | null;
   tasks: TasksCardProps;
+  showAssignments: boolean;
   resume: { id: string; title: string; position: number; total: number } | null;
   progress: ProgressCardProps;
   recentlyFinished: FinishedEntry[];
@@ -22,6 +24,7 @@ export function DashboardView({
   header,
   nextUp,
   tasks,
+  showAssignments,
   resume,
   progress,
   recentlyFinished,
@@ -45,6 +48,7 @@ export function DashboardView({
       {nextUp && <NextUpCard {...nextUp} />}
       <div className={s.grid}>
         <div className={s.workColumn}>
+          {showAssignments && <AssignmentsCard assignments={tasks.agenda.openAssignments} />}
           <TasksCard {...tasks} />
           <section className={s.card} aria-labelledby="independent-practice">
             <div className={s.cardHeader}>

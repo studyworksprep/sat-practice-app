@@ -53,46 +53,57 @@ export function dashboardTasks(
   tutors: ReturnType<typeof dashboardTutorNames>,
   today: string,
 ) {
-  const byId = new Map(assignments.map((a) => [a.id, a]));
-  const represented = new Set<string>();
-  const tasks = plan.map((task) => {
+  const mirrors = new Map<string, DashboardTask>();
+  for (const task of plan) {
     const id = task.payload.assignment_id;
-    if (typeof id !== 'string') return task;
-    const assignment = byId.get(id);
-    if (task.status === 'pending') represented.add(id);
+    if (typeof id === 'string' && task.status === 'pending') mirrors.set(id, task);
+  }
+  // Enrollment determines whether work is open. A linked plan task can
+  // supply a resume destination or schedule, but never a second list entry.
+  const openAssignments = assignments.filter((a) => !a.student_completed_at).map((a) => ({
+    id: a.id,
+    title: a.title,
+    dueDate: a.due_date?.slice(0, 10) ?? null,
+    byline: tutorAssignmentLabel(tutors, a.teacher_id),
+    assignmentHref: `/assignments/${a.id}`,
+    resumeHref: a.resumeHref ?? mirrors.get(a.id)?.resumeHref,
+  })).sort((a, b) => {
+    if (a.dueDate !== b.dueDate) {
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      return a.dueDate.localeCompare(b.dueDate);
+    }
+    return a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
+  });
+  const assignedTasks: DashboardTask[] = openAssignments.map((assignment) => {
+    const mirror = mirrors.get(assignment.id);
     return {
-      ...task,
-      byline: tutorAssignmentLabel(tutors, assignment?.teacher_id),
-      resumeHref: assignment?.resumeHref ?? task.resumeHref,
-      assignmentHref: `/assignments/${id}`,
+      ...(mirror ?? {
+        id: `assignment-${assignment.id}`, weekIndex: 0, scheduledDate: assignment.dueDate,
+        taskType: 'drill', source: 'assignment', status: 'pending', completedAt: null, outsidePlan: true,
+      }),
+      payload: { ...mirror?.payload, title: assignment.title, assignment_id: assignment.id },
+      byline: assignment.byline,
+      assignmentHref: assignment.assignmentHref,
+      resumeHref: assignment.resumeHref,
     };
   });
-  for (const a of assignments) {
-    if (a.student_completed_at || represented.has(a.id)) continue;
-    tasks.push({
-      id: `assignment-${a.id}`,
-      weekIndex: 0,
-      scheduledDate: a.due_date?.slice(0, 10) ?? null,
-      taskType: 'drill',
-      payload: { title: a.title, assignment_id: a.id },
-      source: 'assignment',
-      status: 'pending',
-      completedAt: null,
-      outsidePlan: true,
-      resumeHref: a.resumeHref,
-      assignmentHref: `/assignments/${a.id}`,
-      byline: tutorAssignmentLabel(tutors, a.teacher_id),
-    });
-  }
-  // Calendar progress is calculated separately, from the active plan alone.
-  const view = buildTodayView(tasks, today, null);
-  const due = [...view.due, ...view.remainingDue] as DashboardTask[];
-  const ahead = view.ahead as DashboardTask[];
+  const byId = new Map(assignments.map((a) => [a.id, a]));
+  const planRows = plan.flatMap((task) => {
+    const id = task.payload.assignment_id;
+    if (typeof id !== 'string') return [task];
+    if (task.status !== 'completed') return [];
+    return [{ ...task, byline: tutorAssignmentLabel(tutors, byId.get(id)?.teacher_id) }];
+  });
+  const planView = buildTodayView(planRows, today, null);
+  const combined = buildTodayView([...planRows, ...assignedTasks], today, null);
+  const due = [...combined.due, ...combined.remainingDue] as DashboardTask[];
   const urgentAssignment = due.find((t) => t.assignmentHref && t.scheduledDate && t.scheduledDate <= today);
   return {
-    due,
-    ahead,
-    done: view.doneToday as DashboardTask[],
-    hero: urgentAssignment ?? due[0] ?? ahead[0] ?? null,
+    openAssignments,
+    due: [...planView.due, ...planView.remainingDue] as DashboardTask[],
+    ahead: planView.ahead as DashboardTask[],
+    done: planView.doneToday as DashboardTask[],
+    hero: urgentAssignment ?? due[0] ?? (combined.upNext as DashboardTask | null),
   };
 }

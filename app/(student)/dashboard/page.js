@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
+import { fetchAll } from '@/lib/supabase/fetchAll';
 import { dashboardTasks, dashboardTutorNames } from '@/lib/plan/dashboard-tasks';
 import { buildTodayView, taskTitle } from '@/lib/plan/today';
 import { loadPlanTaskResumes } from '@/lib/plan/student-task';
@@ -40,6 +41,18 @@ export default async function StudentDashboardPage({ searchParams }) {
   // is loaded as compact counts once the displayed item IDs are known.
   const ASSIGNMENT_LINKED_SESSIONS_CAP = 100;
   const TREND_WEEKS = 13;
+  const visibleAssignments = () => supabase
+    .from('assignment_students_v2')
+    .select(`
+      completed_at,
+      assignment:assignments_v2!inner (
+        id, teacher_id, assignment_type, title, due_date, act_source_test, question_ids,
+        lesson:lessons (title), practice_test:practice_tests_v2 (name)
+      )
+    `)
+    .eq('student_id', user.id)
+    .is('assignment.archived_at', null)
+    .is('assignment.deleted_at', null);
 
   const [
     aggregate,
@@ -48,9 +61,10 @@ export default async function StudentDashboardPage({ searchParams }) {
     { data: recentSessions },
     { data: recentActSessions },
     { data: recentTestAttempts },
-    { data: assignmentRows },
+    openAssignmentRows,
+    { data: finishedAssignmentRows },
     { data: activeSession },
-    { data: assignmentLinkedSessions },
+    openAssignmentSessions,
     { data: tutorLinks },
     { data: activePlanRow },
     { data: trendRows },
@@ -101,20 +115,12 @@ export default async function StudentDashboardPage({ searchParams }) {
       .eq('status', 'completed')
       .order('finished_at', { ascending: false })
       .limit(RECENT_FINISHED_PER_TYPE),
-    // Assignments (pending + recently-completed — split in memory),
-    // SAT and ACT (Phase 4B).
-    supabase
-      .from('assignment_students_v2')
-      .select(`
-        completed_at,
-        assignment:assignments_v2 (
-          id, teacher_id, assignment_type, title, due_date, created_at, archived_at, deleted_at,
-          question_ids, act_source_test,
-          lesson:lessons (title),
-          practice_test:practice_tests_v2 (name)
-        )
-      `)
-      .eq('student_id', user.id),
+    fetchAll((from, to) => visibleAssignments()
+      .is('completed_at', null)
+      .order('assignment_id')
+      .range(from, to)),
+    visibleAssignments().not('completed_at', 'is', null)
+      .order('completed_at', { ascending: false }).limit(RECENT_FINISHED_PER_TYPE),
     // Independent sessions have their own resume row. Linked sessions resume from their task.
     supabase
       .from('practice_sessions')
@@ -130,15 +136,17 @@ export default async function StudentDashboardPage({ searchParams }) {
       .order('last_activity_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
-    // This user's assignment-linked practice sessions, recent first;
-    // the latest per assignment_id is the "View report" click-through.
-    supabase
+    fetchAll((from, to) => supabase
       .from('practice_sessions')
-      .select('id, created_at, current_position, status, expires_at, filter_criteria')
+      .select('id, current_position, filter_criteria')
       .eq('user_id', user.id)
       .not('filter_criteria->>assignment_id', 'is', null)
+      .eq('status', 'in_progress')
+      .gt('expires_at', nowIso)
+      .or('filter_criteria->>kind.is.null,filter_criteria->>kind.neq.practice_test')
       .order('created_at', { ascending: false })
-      .limit(ASSIGNMENT_LINKED_SESSIONS_CAP),
+      .order('id')
+      .range(from, to)),
     supabase.from('teacher_student_assignments').select('teacher_id').eq('student_id', user.id),
     // The active study plan drives the Tasks box, the header line, and
     // the countdown's first-choice date. SAT first if a student somehow
@@ -157,9 +165,12 @@ export default async function StudentDashboardPage({ searchParams }) {
     }),
   ]);
 
-  const allAssignments = (assignmentRows ?? [])
-    .map((r) => ({ ...r.assignment, student_completed_at: r.completed_at }))
-    .filter((a) => a && a.id && !a.deleted_at && !a.archived_at);
+  // If an assignment finishes between the parallel reads, keep the completion.
+  const assignmentsById = new Map();
+  for (const row of [...openAssignmentRows, ...(finishedAssignmentRows ?? [])]) {
+    assignmentsById.set(row.assignment.id, { ...row.assignment, student_completed_at: row.completed_at });
+  }
+  const allAssignments = [...assignmentsById.values()];
   const completedAssignments = allAssignments.filter((a) => a.student_completed_at);
   const accuracySessionIds = [...(recentSessions ?? []), ...(recentActSessions ?? [])]
     .filter(s => Array.isArray(s.question_ids) && s.question_ids.length > 0
@@ -169,7 +180,7 @@ export default async function StudentDashboardPage({ searchParams }) {
     .filter(a => ['questions', 'lesson_pack'].includes(a.assignment_type) && Array.isArray(a.question_ids))
     .map(a => a.id);
   const tutorIds = [...new Set([...(tutorLinks ?? []).map(t => t.teacher_id), ...allAssignments.map(a => a.teacher_id)].filter(Boolean))];
-  const [recentAccuracy, { data: taskRows }, resumes, { data: tutorCards }] = await Promise.all([
+  const [recentAccuracy, { data: taskRows }, resumes, { data: tutorCards }, { data: reportSessions }] = await Promise.all([
     loadDashboardRecentAccuracy(supabase, user.id, accuracySessionIds, accuracyAssignmentIds),
     activePlanRow ? supabase
       .from('plan_tasks')
@@ -179,6 +190,12 @@ export default async function StudentDashboardPage({ searchParams }) {
       .order('created_at', { ascending: true }) : Promise.resolve({ data: [] }),
     activePlanRow ? loadPlanTaskResumes(supabase, user.id, nowIso) : new Map(),
     tutorIds.length ? supabase.from('profile_cards').select('id, first_name, last_name, tutor_name').in('id', tutorIds) : { data: [] },
+    completedAssignments.length ? supabase.from('practice_sessions')
+      .select('id, filter_criteria')
+      .eq('user_id', user.id)
+      .in('filter_criteria->>assignment_id', completedAssignments.map(a => a.id))
+      .order('created_at', { ascending: false })
+      .limit(ASSIGNMENT_LINKED_SESSIONS_CAP) : { data: [] },
   ]);
 
   // ---------- Tasks box: the plan's daily view ----------
@@ -230,11 +247,10 @@ export default async function StudentDashboardPage({ searchParams }) {
   const tutorNames = dashboardTutorNames(tutorCards ?? []);
   const tutors = (tutorLinks ?? []).map(link => tutorNames.get(link.teacher_id)?.display).filter(Boolean).sort();
   const assignmentResumes = new Map();
-  for (const session of assignmentLinkedSessions ?? []) {
-    const criteria = session.filter_criteria;
-    if (session.status === 'in_progress' && Date.parse(session.expires_at) > nowMs && criteria?.assignment_id
-      && criteria.kind !== 'practice_test' && !assignmentResumes.has(criteria.assignment_id)) {
-      assignmentResumes.set(criteria.assignment_id, `/practice/s/${session.id}/${session.current_position}`);
+  for (const session of openAssignmentSessions) {
+    const id = session.filter_criteria.assignment_id;
+    if (!assignmentResumes.has(id)) {
+      assignmentResumes.set(id, `/practice/s/${session.id}/${session.current_position}`);
     }
   }
   const agenda = dashboardTasks(tasks, allAssignments.map(a => ({
@@ -250,10 +266,10 @@ export default async function StudentDashboardPage({ searchParams }) {
   } : null;
 
   // Latest session per assignment id — for the click-through link.
-  // assignmentLinkedSessions is already ordered created_at desc, so
+  // reportSessions is already ordered created_at desc, so
   // the first row seen for each assignment_id is the latest.
   const latestSessionByAssignment = new Map();
-  for (const row of assignmentLinkedSessions ?? []) {
+  for (const row of reportSessions ?? []) {
     const aid = row.filter_criteria?.assignment_id;
     if (!aid) continue;
     if (!latestSessionByAssignment.has(aid)) {
@@ -354,6 +370,7 @@ export default async function StudentDashboardPage({ searchParams }) {
         tutors,
       }}
       resume={resume}
+      showAssignments={Boolean(tutorLinks?.length || allAssignments.length)}
       nextUp={view || agenda.hero ? {
         task: agenda.hero, today, hasPlan: Boolean(view), week: view?.week ?? null,
         planFinished: view?.planFinished ?? false, planContext: eyebrow,

@@ -359,6 +359,15 @@
   .startBtn { flex: 1 1 auto; }
 }
 
+.taskRow.assignmentRow {
+  flex-direction: row;
+  align-items: center;
+}
+
+.assignmentRow .startBtn {
+  flex: 0 0 auto;
+}
+
 /* ---------- Tasks: caught-up / no-plan states ---------- */
 
 .cardFoot {

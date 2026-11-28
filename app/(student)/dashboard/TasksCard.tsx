@@ -20,7 +20,7 @@ function TaskList({ tasks, title, today }: { tasks: DashboardTask[]; title: stri
       <h3 className={s.groupLabel}>{title}</h3>
       <ul className={s.taskList}>
         {tasks.map((task) => (
-          <li key={task.id} className={task.assignmentHref ? `${s.taskRow} ${s.taskRowAssigned}` : s.taskRow}>
+          <li key={task.id} className={s.taskRow}>
             <div className={s.taskBody}>
               <strong className={s.taskTitle}>{taskTitle(task)}</strong>
               <div className={s.taskMeta}>
@@ -28,7 +28,7 @@ function TaskList({ tasks, title, today }: { tasks: DashboardTask[]; title: stri
               </div>
               {task.scheduledDate && (
                 <div className={s.taskMeta}>
-                  {task.scheduledDate < today ? 'Catch-up from' : task.outsidePlan ? 'Due' : 'Scheduled'}{' '}
+                  {task.scheduledDate < today ? 'Catch-up from' : 'Scheduled'}{' '}
                   {formatDate(task.scheduledDate)}
                   {typeof task.payload.minutes === 'number' && <> · {task.payload.minutes} min</>}
                 </div>
@@ -51,7 +51,7 @@ export function TasksCard({ agenda, today, error, hasPlan, wasAutoRepaced }: Tas
   return (
     <section className={`${s.card} ${s.tasksCard}`} aria-labelledby="dashboard-tasks">
       <h2 id="dashboard-tasks" className={s.sectionLabel}>
-        Your tasks
+        {hasPlan ? 'Your tasks' : 'Study Plan'}
       </h2>
       {error && (
         <p role="alert" className={s.errorNote}>
@@ -84,8 +84,8 @@ export function TasksCard({ agenda, today, error, hasPlan, wasAutoRepaced }: Tas
           </ul>
         </details>
       )}
-      {!due.length && !ahead.length && !agenda.done.length && (
-        <p className={s.cardSub}>{agenda.hero ? 'No other tasks scheduled.' : 'No tasks scheduled.'}</p>
+      {hasPlan && !due.length && !ahead.length && !agenda.done.length && (
+        <p className={s.cardSub}>No additional Study Plan tasks to show.</p>
       )}
       {!hasPlan && (
         <Link href="/welcome" className={s.inlineLink}>
