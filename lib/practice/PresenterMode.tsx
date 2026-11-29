@@ -28,6 +28,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { QuestionMapGrid } from './QuestionMapGrid';
+import { PresenterQuestionStrip } from './PresenterQuestionStrip';
 import { DesmosPanel } from '@/lib/ui/DesmosPanel';
 import { formatReportTimestamp } from './report-dates';
 import { formatDuration } from './format-duration';
@@ -142,7 +143,10 @@ export function PresenterMode({
   const stageRef = useRef<HTMLDivElement>(null);
   const desmosPaneRef = useRef<HTMLDivElement>(null);
   const [scaleIdx, setScaleIdx] = useState(1);
-  const [mapOpen, setMapOpen] = useState(true);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [stripVisible, setStripVisible] = useState(true);
+  const mapButtonRef = useRef<HTMLButtonElement>(null);
+  const mapPanelRef = useRef<HTMLDivElement>(null);
   const [calcOpen, setCalcOpen] = useState(true);
   // Tags start hidden every presenting session (they're staff-facing;
   // the projector shouldn't show them unless the tutor asks). Once
@@ -204,12 +208,36 @@ export function PresenterMode({
   const isRevealed = revealed.has(selectedPosition);
   const allRevealed = revealed.size >= positions.length;
 
+  const closeMap = useCallback(() => {
+    setMapOpen(false);
+    mapButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!mapOpen) return;
+    const panel = mapPanelRef.current;
+    const current = panel?.querySelector<HTMLButtonElement>('button[aria-current="step"]');
+    (current ?? panel)?.focus();
+    const dismissOutside = (event: Event) => {
+      const target = event.target as Node;
+      if (!panel?.contains(target) && !mapButtonRef.current?.contains(target)) setMapOpen(false);
+    };
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('focusin', dismissOutside);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('focusin', dismissOutside);
+    };
+  }, [mapOpen]);
+
   const step = useCallback(
     (delta: number) => {
       const next = positions[index + delta];
-      if (next !== undefined) onSelect(next);
+      if (next === undefined) return;
+      if (mapOpen) closeMap();
+      onSelect(next);
     },
-    [positions, index, onSelect],
+    [positions, index, onSelect, mapOpen, closeMap],
   );
 
   // The reports pass onExit as an inline closure (new identity every
@@ -264,6 +292,11 @@ export function PresenterMode({
       const tag = target?.tagName;
       const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
         || target?.isContentEditable === true;
+      if (mapOpen && e.key === 'Escape') {
+        e.preventDefault();
+        closeMap();
+        return;
+      }
       if (inField) return;
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -281,7 +314,7 @@ export function PresenterMode({
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [drawing, toolsOpen, step, onReveal, selectedPosition]);
+  }, [drawing, toolsOpen, mapOpen, closeMap, step, onReveal, selectedPosition]);
 
   useEffect(() => {
     if (!toolsOpen) return;
@@ -316,9 +349,39 @@ export function PresenterMode({
           <button type="button" className={s.navBtn} onClick={() => step(-1)} disabled={index <= 0} aria-label="Previous question (←)">
             ←
           </button>
-          <button type="button" className={s.counterBtn} onClick={() => setMapOpen((v) => !v)} aria-expanded={mapOpen} aria-label={`Question ${index + 1} of ${positions.length}; toggle question map`}>
-            <span className={s.counterLong}>Question </span>{index + 1} / {positions.length}
+          <button
+            ref={mapButtonRef}
+            type="button"
+            className={s.counterBtn}
+            onClick={() => {
+              setToolsOpen(false);
+              setMapOpen(v => !v);
+            }}
+            aria-controls={mapOpen ? 'presenter-question-map' : undefined}
+            aria-expanded={mapOpen}
+            aria-label={`Question ${index + 1} of ${positions.length}, toggle question map`}
+            title="Question map"
+          >
+            <span className={s.counterLong}>Question </span>{index + 1} / {positions.length} <span aria-hidden="true">{mapOpen ? '▴' : '▾'}</span>
           </button>
+          {mapOpen && (
+            <div ref={mapPanelRef} id="presenter-question-map" className={s.mapPanel} role="region" aria-label="Question map" tabIndex={-1}>
+              <div className={s.mapHeading}>
+                <strong>Question map</strong>
+                <label>
+                  <input type="checkbox" checked={stripVisible} onChange={event => setStripVisible(event.target.checked)} />
+                  Show question strip
+                </label>
+              </div>
+              <QuestionMapGrid
+                groups={groups}
+                selectedId={selectedPosition}
+                onSelect={(id: string | number) => { closeMap(); onSelect(Number(id)); }}
+                revealed={revealed as Set<string | number>}
+                dense={positions.length > DENSE_MAP_THRESHOLD}
+              />
+            </div>
+          )}
           <button
             type="button"
             className={s.navBtn}
@@ -423,18 +486,15 @@ export function PresenterMode({
         </div>
       )}
 
-      {/* ── Jump map (collapsible) ──────────────────────────── */}
-      {mapOpen ? (
-        <div className={s.mapDrawer}>
-          <QuestionMapGrid
-            groups={groups}
-            selectedId={selectedPosition}
-            onSelect={(id: string | number) => onSelect(Number(id))}
-            revealed={revealed as Set<string | number>}
-            dense={positions.length > DENSE_MAP_THRESHOLD}
-          />
-        </div>
-      ) : null}
+      {stripVisible && (
+        <PresenterQuestionStrip
+          groups={groups}
+          positions={positions}
+          selectedPosition={selectedPosition}
+          onSelect={onSelect}
+          revealed={revealed}
+        />
+      )}
 
       {/* ── Stage: optional Desmos pane + scrolling content ──
           The two-column format mirrors the practice runner's math
