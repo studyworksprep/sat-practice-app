@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { BookmarkIcon, CorrectIcon, IncorrectIcon } from '@/lib/ui/icons';
+import { BookmarkIcon, ChevronRightIcon, CorrectIcon, IncorrectIcon, LayersIcon } from '@/lib/ui/icons';
 import type { PresenterModeProps } from './PresenterMode';
 import s from './PresenterMode.module.css';
 
@@ -36,19 +36,23 @@ export function PresenterQuestionStrip({ groups, activeModule, positions, select
   return (
     <nav aria-label="Question navigation" className={s.questionStrip}>
       {activeModule && (
-        <select
-          className={s.moduleSelect}
-          aria-label="Test module"
-          value={activeModule.key}
-          onChange={event => {
-            const first = groups.find(group => group.key === event.target.value)?.items[0];
-            if (first) onSelect(Number(first.id));
-          }}
-        >
-          {groups.filter(group => group.moduleLabel && group.items.length).map(group => (
-            <option key={group.key} value={group.key}>{group.moduleLabel}</option>
-          ))}
-        </select>
+        <div className={s.modulePicker}>
+          <LayersIcon className={s.moduleIcon} size={15} />
+          <select
+            className={s.moduleSelect}
+            aria-label="Test module"
+            value={activeModule.key}
+            onChange={event => {
+              const first = groups.find(group => group.key === event.target.value)?.items[0];
+              if (first) onSelect(Number(first.id));
+            }}
+          >
+            {groups.filter(group => group.moduleLabel && group.items.length).map(group => (
+              <option key={group.key} value={group.key}>{group.moduleLabel}</option>
+            ))}
+          </select>
+          <ChevronRightIcon className={s.moduleChevron} size={13} />
+        </div>
       )}
       <div
         ref={stripRef}
@@ -69,6 +73,7 @@ export function PresenterQuestionStrip({ groups, activeModule, positions, select
               ref={current ? currentRef : undefined}
               type="button"
               className={s.stripItem}
+              data-status={item?.status}
               tabIndex={current ? 0 : -1}
               aria-current={current ? 'step' : undefined}
               aria-label={label}
