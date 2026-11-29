@@ -43,6 +43,7 @@ const DIFF_CLASS = {
  *     ordinalLabel: string | number,
  *     status: 'correct' | 'incorrect' | 'unanswered',
  *     difficulty?: number | null,
+ *     marked?: boolean,
  *     missing?: boolean,
  *     ariaLabel?: string,
  *   }>
@@ -151,6 +152,7 @@ function MapGroup({ group, selectedId, onSelect, revealed, dense }) {
                   type="button"
                   className={cls}
                   onClick={() => onSelect(it.id)}
+                  aria-current={isCurrent ? 'step' : undefined}
                   aria-label={it.ariaLabel ?? `Question ${it.ordinalLabel}, ${it.status}`}
                 >
                   <span className={s.mapNum}>{it.ordinalLabel}</span>

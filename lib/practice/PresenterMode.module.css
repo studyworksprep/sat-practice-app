@@ -19,6 +19,8 @@
 /* ---------- Top bar ---------- */
 
 .topBar {
+  position: relative;
+  z-index: 6;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -53,6 +55,7 @@
 }
 
 .topBarCenter {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -136,13 +139,83 @@
   flex-wrap: wrap;
 }
 
-/* ---------- Jump map drawer ---------- */
+/* ---------- Question navigation ---------- */
 
-.mapDrawer {
-  padding: 12px 20px;
+.questionStrip {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  padding: 5px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 12px;
+  scrollbar-width: thin;
   border-bottom: 1px solid var(--border, #d9e2ec);
   background: var(--card, #fff);
-  box-shadow: 0 4px 12px rgba(16, 42, 67, 0.08);
+}
+
+.stripItem {
+  position: relative;
+  flex: 1 0 38px;
+  max-width: 46px;
+  height: 25px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 2px;
+  color: var(--color-navy-900, #102a43);
+  background: var(--bg-white, white);
+  border: 1px solid var(--border, #d9e2ec);
+  border-radius: 5px;
+  font: 600 12px/1 var(--font-sans, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.stripItem:hover { background: var(--color-slate-100, #f1f5f9); }
+.stripItem[aria-current="step"] { outline: 2px solid var(--color-navy-900, #102a43); }
+.stripItem:focus-visible { outline: 2px solid var(--color-navy-900, #102a43); outline-offset: 2px; }
+.stripCorrect { color: var(--color-diff-easy-fg, #17683a); }
+.stripWrong { color: var(--color-diff-hard-fg, #a92323); }
+.stripBookmark {
+  position: absolute;
+  top: -4px;
+  left: -2px;
+  color: var(--color-gold-700, #996515);
+  background: white;
+  border-radius: 2px;
+}
+
+.mapPanel {
+  position: absolute;
+  inset-block-start: calc(100% + 5px);
+  inset-inline-end: 0;
+  width: min(540px, calc(100vw - 20px));
+  box-sizing: border-box;
+  max-height: min(60dvh, 480px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px 18px;
+  border: 1px solid var(--border, #d9e2ec);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  color: var(--fg1, #1f2933);
+  box-shadow: 0 6px 24px rgba(16, 42, 67, 0.2);
+}
+
+.mapHeading, .mapHeading label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mapHeading { justify-content: space-between; font-size: 14px; }
+.mapHeading label { font-size: 12px; cursor: pointer; }
+
+@media (max-width: 900px) {
+  .topBarCenter { position: static; }
+  .mapPanel { inset-inline-end: 10px; }
 }
 
 /* ---------- Stage (Desmos pane + content + draw layer) ---------- */
