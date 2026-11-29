@@ -22,7 +22,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { sanitizeNoteHtml, sanitizeQuestionHtml } from '@/lib/sanitize';
+import { sanitizeNoteHtml, questionDisplayHtml } from '@/lib/sanitize';
 
 /**
  * @param {object} props
@@ -34,7 +34,7 @@ import { sanitizeNoteHtml, sanitizeQuestionHtml } from '@/lib/sanitize';
 export function SafeHtml({ html, kind = 'question', as = 'div', className, ...rest }) {
   const Tag = as;
   const safe = useMemo(
-    () => (kind === 'note' ? sanitizeNoteHtml(html ?? '') : sanitizeQuestionHtml(html ?? '')),
+    () => (kind === 'note' ? sanitizeNoteHtml(html ?? '') : questionDisplayHtml(html)),
     [html, kind],
   );
   return (

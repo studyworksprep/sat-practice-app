@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { loadBindings, transform } from 'next/dist/build/swc/index.js';
 import { test, expect } from '@playwright/test';
 import { renderHtml } from '../../lib/content/render-math.mjs';
+import { questionDisplayHtml } from '../../lib/sanitize';
 import { mathjax } from 'mathjax-full/js/mathjax.js';
 import { TeX } from 'mathjax-full/js/input/tex.js';
 import { CHTML } from 'mathjax-full/js/output/chtml.js';
@@ -45,7 +46,7 @@ function renderCHTML(html: string) {
   chtmlStyles = adaptor.outerHTML(chtml.styleSheet(doc) as ReturnType<typeof adaptor.node>);
   return adaptor.innerHTML(adaptor.body(doc.document));
 }
-const chtmlEquation = renderCHTML(String.raw`<p>This follows because \(9\left(\frac{x}{9}-9\right)+9=\frac{9x+9}{9}-9=x\).</p>`);
+const chtmlEquation = renderCHTML(questionDisplayHtml(String.raw`<p>This follows because \(9\left(\frac{x}{9}-9\right)+9=\frac{9x+9}{9}-9=x\).</p>`));
 const fitScript = ts.transpileModule(readFileSync(resolve('lib/ui/answer-choice-math.ts'), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText
@@ -60,10 +61,10 @@ test.beforeEach(async ({ page }) => {
   }));
 });
 
-function fixture(layout: string, reveal: boolean, contentHtml = equation, mode = 'practice') {
+function fixture(layout: string, reveal: boolean, contentHtml = equation, mode = 'practice', stemHtml = '<p>Which expression is equivalent?</p>') {
   const question = {
     questionId: 'overflow-fixture', questionType: 'mcq',
-    stemHtml: '<p>Which expression is equivalent?</p>',
+    stemHtml,
     stimulusHtml: layout === 'two-column' ? '<p>A short passage that wraps normally.</p>' : null,
     options: [{ id: 'A', label: 'A', content_html: contentHtml }, { id: 'B', label: 'B', content_html: '<p>2</p>' }],
   };
@@ -72,6 +73,35 @@ function fixture(layout: string, reveal: boolean, contentHtml = equation, mode =
     result: reveal ? { isCorrect: true, correctOptionId: 'A', rationaleHtml: '<p>Use the following equation.</p><p>' + equation + '</p><p>The conclusion remains visible.</p>' } : null,
   }));
   return chtmlStyles + '<style>' + css + '*{box-sizing:border-box}body{margin:0;font:16px Arial}main{max-width:1000px;margin:auto;padding:20px}</style><main>' + content + '</main>';
+}
+
+for (const viewport of [320, 1440]) {
+  test('circle question keeps punctuation on the equation line at ' + viewport + 'px', async ({ page }) => {
+    const stem = renderHtml(String.raw`<p>In the \(xy\)-plane, the graph of the equation above is a circle. Point \(P\) is on the circle and has coordinates \((10,-5)\). If \(\overline{PQ}\) is a diameter of the circle, what are the coordinates of point \(Q\)?</p>`);
+    await page.setViewportSize({ width: viewport, height: 1000 });
+    await page.setContent(fixture('single', false, '1', 'practice', stem));
+    const paragraph = page.locator('.stem p');
+    await expect(paragraph.locator('.sw-math-with-punctuation > span:last-child')).toHaveText(['.', '?']);
+    const outcome = await paragraph.evaluate(p => {
+      const groups = [...p.querySelectorAll('.sw-math-with-punctuation')];
+      const fullWidth = Math.floor(p.getBoundingClientRect().width);
+      const coordinateLines = new Set<number>();
+      for (let width = 180; width <= fullWidth; width++) {
+        p.style.width = width + 'px';
+        for (const group of groups) {
+          const math = group.querySelector('svg')!.getBoundingClientRect();
+          const marks = group.lastElementChild!.getBoundingClientRect();
+          if (Math.abs(math.right - marks.left) > 1 || marks.bottom <= math.top || math.bottom <= marks.top) {
+            return { splitAt: width, lines: 0 };
+          }
+          if (group === groups[0]) coordinateLines.add(Math.round(marks.top));
+        }
+      }
+      return { splitAt: null, lines: coordinateLines.size };
+    });
+    expect(outcome.splitAt).toBeNull();
+    expect(outcome.lines).toBeGreaterThan(1);
+  });
 }
 
 for (const mode of ['practice', 'review', 'teacher']) for (const layout of ['single', 'two-column']) {

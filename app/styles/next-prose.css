@@ -40,6 +40,19 @@
   height: auto;
 }
 
+.sw-math-with-punctuation {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Leave room for the punctuation when a long answer must shrink to fit. */
+.sw-option-content .sw-math-with-punctuation {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  max-width: 100%;
+}
+
 /* ----- .sw-prose — generic injected question text (stimulus,
        stem, rationale) ----- */
 
