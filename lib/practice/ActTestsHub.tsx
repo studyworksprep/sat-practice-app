@@ -81,6 +81,7 @@ export interface HubResumeInfo {
   sectionIndex: number;
   sectionCount: number;
   sectionLabel: string | null;
+  paused: boolean;
   sectionStatus: string | null;
   startedAt: string | null;
   plan: PlanSection[];
@@ -138,7 +139,7 @@ export function ActTestsHub({
               extended-time setting from the Account page is pre-selected.
               Released forms leave out unscored questions, so a shorter section
               gets proportionally less time. You start each section&apos;s clock
-              yourself, and it doesn&apos;t pause once it runs.
+              yourself. Use Save &amp; exit to pause a section and return later.
             </div>
           </div>
         </div>
@@ -403,7 +404,7 @@ function ResumeCard({ info }: { info: HubResumeInfo }) {
   }
 
   const where = info.sectionLabel
-    ? `Section ${info.sectionIndex + 1} of ${info.sectionCount} · ${info.sectionLabel}${isUntimedPlan(info.plan) ? ' · Untimed' : info.sectionStatus === 'in_progress' ? ' (clock running)' : ''}`
+    ? `Section ${info.sectionIndex + 1} of ${info.sectionCount} · ${info.sectionLabel}${info.paused ? ' · Paused' : isUntimedPlan(info.plan) ? ' · Untimed' : info.sectionStatus === 'in_progress' ? ' (clock running)' : ''}`
     : `${info.sectionCount} sections`;
 
   return (

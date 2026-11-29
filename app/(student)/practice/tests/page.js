@@ -558,7 +558,7 @@ async function ActPracticeTestsPage({ user, supabase, timeAccommodation }) {
       .order('finished_at', { ascending: false }),
     supabase
       .from('act_practice_test_attempts')
-      .select('id, source_test, sections, current_section_index, started_at, time_multiplier')
+      .select('id, source_test, sections, current_section_index, started_at, time_multiplier, practice_session_id')
       .eq('user_id', user.id)
       .eq('status', 'in_progress')
       .order('started_at', { ascending: false })
@@ -611,7 +611,14 @@ async function ActPracticeTestsPage({ user, supabase, timeAccommodation }) {
     const plan = parsePlan(inProgress.sections);
     const idx = Math.min(inProgress.current_section_index ?? 0, Math.max(0, plan.length - 1));
     const cur = plan[idx] ?? null;
+    const sessionId = cur?.session_id ?? inProgress.practice_session_id;
+    const { data: session } = sessionId
+      ? await supabase.from('practice_sessions')
+          .select('pausedAt:filter_criteria->>pausedAt')
+          .eq('id', sessionId).eq('user_id', user.id).eq('status', 'in_progress').maybeSingle()
+      : { data: null };
     resumeInfo = {
+      paused: Boolean(session?.pausedAt),
       attemptId: inProgress.id,
       sourceTest: inProgress.source_test,
       name: nameOf(inProgress.source_test),

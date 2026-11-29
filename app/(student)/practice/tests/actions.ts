@@ -40,14 +40,12 @@ import {
   parsePlan,
   parseTimeMultiplier,
   parseSectionSelection,
-  sectionOverdue,
   sectionDeadlineAt,
 } from '@/lib/practice/act-test-plan';
 import {
   attemptPath,
   attemptResultsPath,
-  completeActSection,
-  expireOverdueSection,
+  enterActSection,
   finalizeActAttempt,
   loadOwnActAttempt,
 } from '@/lib/practice-test/act-attempt';
@@ -203,21 +201,9 @@ export async function startActSection(
     if (!fin.ok) return actionFail(fin.error);
     destination = attemptResultsPath(attemptId);
   } else if (cur.status === 'in_progress' && cur.session_id) {
-    const overdue = sectionOverdue(cur);
-    const { data: session } = await supabase
-      .from('practice_sessions')
-      .select('current_position, status')
-      .eq('id', cur.session_id)
-      .maybeSingle();
-    if (overdue || session?.status !== 'in_progress') {
-      const res = overdue
-        ? await expireOverdueSection(supabase, user.id, cur)
-        : await completeActSection(supabase, user.id, cur.session_id);
-      if (!res.ok) return actionFail(res.error);
-      destination = res.redirectTo;
-    } else {
-      destination = `/practice/s/${cur.session_id}/${session.current_position ?? 0}`;
-    }
+    const result = await enterActSection(supabase, user.id, cur.session_id);
+    if (!result.ok) return actionFail(result.error);
+    destination = result.redirectTo;
   } else if (cur.status !== 'pending') {
     destination = attemptPath(attemptId);
   } else {

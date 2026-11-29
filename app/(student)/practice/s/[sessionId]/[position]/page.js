@@ -27,6 +27,8 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireUser } from '@/lib/api/auth';
+import { PausedActSection } from '@/lib/practice/PausedActSection';
+import { pauseActSession } from '@/lib/practice/act-session-clock-actions';
 import { savePlanPracticePosition, submitAnswer } from '@/lib/practice/session-actions';
 import { loadDetourPreference } from '@/lib/practice/detour-preference.mjs';
 import { loadQuestion } from '@/lib/practice/load-question';
@@ -63,6 +65,8 @@ export default async function PracticeQuestionPage({ params }) {
     case 'not_found':
       notFound();
       break;
+    case 'paused':
+      return <PausedActSection sessionId={sessionId} {...result} />;
     case 'expired':
     case 'completed':
     case 'abandoned':
@@ -117,7 +121,8 @@ export default async function PracticeQuestionPage({ params }) {
       initialMarked={payload.marked}
       practiceTest={payload.practiceTest}
       submitAnswerAction={submitAnswer}
-      saveExitAction={payload.planTaskId ? savePlanPracticePosition : null}
+      saveExitAction={payload.practiceTest ? pauseActSession : payload.planTaskId ? savePlanPracticePosition : null}
+      exitHref={payload.practiceTest ? '/practice/tests?test=act' : '/dashboard'}
       loadQuestionAction={loadQuestionAction}
       basePath="/practice"
       sessionCompleteHref={
