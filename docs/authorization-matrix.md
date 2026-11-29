@@ -110,6 +110,7 @@ Runs on every matched request. Detected: session refresh only.
 | `lib/plan/plan-edit-actions.ts` | `movePlanTask`, `addManualPlanTask`, `addUnitSyllabusToWeek`, `removePlanTask`, `swapPlanTaskSkill`, `movePlanUnit`, `removePlanUnit`, `regeneratePlanWeek` | requireUser |
 | `lib/practice-test/load-test-question-action.ts` | `loadTestQuestionAction` | requireUser |
 | `lib/practice-test/score-actions.ts` | `recalculateScore` | requireServiceRole |
+| `lib/practice/act-session-clock-actions.ts` | `pauseActSession`, `resumeActSession` | requireUser |
 | `lib/practice/broken-actions.js` | `loadBrokenDataAction`, `flagQuestionBroken`, `saveQuestionCorrections` | requireRole[admin|manager] |
 | `lib/practice/concept-tags-actions.ts` | `addConceptTag`, `removeConceptTagFromQuestion` | requireRole[admin|manager] |
 | `lib/practice/desmos-actions.ts` | `saveDesmosState`, `deleteDesmosState` | requireRole[admin|manager] |
@@ -132,4 +133,4 @@ deliberately public, or fix):
 - Route `/auth/callback` (app/auth/callback/route.js)
 - Route `/auth/confirm/verify` (app/auth/confirm/verify/route.ts)
 
-_22 route handlers, 79 server-action modules enumerated._
+_22 route handlers, 80 server-action modules enumerated._
