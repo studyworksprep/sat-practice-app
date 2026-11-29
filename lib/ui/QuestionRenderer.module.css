@@ -191,6 +191,15 @@
   color: var(--color-slate-700);
 }
 
+.stimulus:has(:global(.sw-verse-stanza)) {
+  text-align: start;
+}
+
+/* Give verse more line length inside the existing passage pane. */
+.twoColLeft:has(:global(.sw-verse-stanza)) {
+  padding-inline: var(--s4);
+}
+
 /* ---------- Draggable pane divider (reading two-column) ----------
    Bluebook's reading view lets the student drag the passage/
    question boundary; .twoColSplit adds a 10px divider track

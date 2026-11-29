@@ -67,6 +67,15 @@
 .sw-prose > p:last-child {
   margin-bottom: 0;
 }
+
+/* Each paragraph in an authored stanza is one verse line. Its first
+   line keeps the author's indent; a soft wrap starts farther in. */
+.sw-prose .sw-verse-stanza > p {
+  margin: 0;
+  padding-inline-start: 1.25em;
+  text-indent: -1.25em;
+  text-wrap: pretty;
+}
 .sw-prose strong { color: var(--fg1); font-weight: 700; }
 .sw-prose em     { font-style: italic; }
 .sw-prose ul, .sw-prose ol { margin: 8px 0 12px; padding-left: 1.25em; }
