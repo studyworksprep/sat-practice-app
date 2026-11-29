@@ -4,7 +4,7 @@
 // then open work, then everything already reviewed.
 
 import Link from 'next/link';
-import { formatRelativeShort } from '@/lib/formatters';
+import { formatReportTimestamp } from '@/lib/practice/report-dates';
 import { splitForReview } from '@/lib/tutor/assignment-review';
 import type { StudentDetail } from '../load';
 import { AssignmentRow, CardHead } from './parts';
@@ -86,10 +86,10 @@ export function PracticeTab({ d }: { d: StudentDetail }) {
         <ul className={s.sessionList}>
           {d.sessions.map((row) => (
             <li key={row.id}>
-              <Link href={row.completed ? `/tutor/sessions/${row.id}` : `/tutor/students/${id}?tab=practice`} className={s.sessionRow}>
+              <Link href={`/tutor/sessions/${row.id}`} className={s.sessionRow}>
                 <div className={s.sessionRowLeft}>
                   <div className={s.sessionRowDate}>
-                    {formatRelativeShort(row.createdAt) ?? '—'}
+                    {formatReportTimestamp(row.createdAt) || '—'}
                     {row.testType === 'act' && <span className={s.actPill}>ACT</span>}
                   </div>
                   <div className={s.sessionRowMeta}>
@@ -97,9 +97,7 @@ export function PracticeTab({ d }: { d: StudentDetail }) {
                     {!row.completed && <span className={s.sessionRowTag}> · In progress</span>}
                   </div>
                 </div>
-                {row.completed
-                  ? <span className={s.reportPill}>View report →</span>
-                  : <span className={s.sessionRowChevron} aria-hidden="true">→</span>}
+                <span className={s.reportPill}>{row.completed ? 'View report' : 'View progress'} →</span>
               </Link>
             </li>
           ))}

@@ -85,6 +85,30 @@ function database(tables: Record<string, Row[]>) {
   } };
 }
 
+test('self-guided reports show only answers recorded for the selected session', async () => {
+  const question = { id: 'shared', question_type: 'mcq', options: [] };
+  const answer = { user_id: 'student', question_id: question.id, created_at: '2026-05-03T17:30:00Z' };
+  const session = { id: 'first', created_at: '2026-05-03T17:25:00Z', question_ids: [question.id], mode: 'practice' };
+  const supabase = database({
+    questions_v2: [question],
+    attempts: [
+      { ...answer, context_type: 'practice', context_id: 'first', is_correct: false },
+      { ...answer, context_type: 'review', context_id: 'later', is_correct: true },
+      { ...answer, context_type: 'assignment', context_id: 'homework', is_correct: true },
+      { ...answer, context_type: null, context_id: null, is_correct: true },
+    ],
+  });
+  const args = { supabase, user: { id: 'tutor' }, target: { id: 'student' } };
+  const first = await buildSessionReview({ ...args, session });
+  assert.equal(first.items[0].status, 'incorrect');
+  assert.equal(first.items[0].additionalAttempts.length, 0);
+  const later = await buildSessionReview({ ...args, session: { ...session, id: 'later', mode: 'review' } });
+  assert.equal(later.items[0].status, 'correct');
+  const untouched = await buildSessionReview({ ...args, session: { ...session, id: 'untouched' } });
+  assert.equal(untouched.metrics.attempted, 0);
+  assert.equal(untouched.items[0].status, 'unanswered');
+});
+
 test('overlapping assignments cannot borrow correctness, time, dates, or reattempts', async () => {
   const session = { id: 'session-b', user_id: 'student', created_at: '2026-10-31T14:00:00Z',
     question_ids: ['shared'], filter_criteria: { assignment_id: 'b' }, mode: 'practice', test_type: 'sat' };
