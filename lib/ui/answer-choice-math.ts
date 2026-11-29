@@ -32,9 +32,12 @@ export function observeAnswerChoiceMath(root: HTMLElement) {
         // Inline MathJax containers can have zero scrollWidth. The visual
         // bounds also account for page/presenter zoom on both sides.
         const width = Math.max(math.getBoundingClientRect().width, math.scrollWidth * scale);
-        if (width > available) {
+        const group = math.closest('.sw-math-with-punctuation');
+        const marksWidth = group?.lastElementChild?.getBoundingClientRect().width ?? 0;
+        const availableForMath = Math.max(1, available - marksWidth);
+        if (width > availableForMath) {
           const fontSize = parseFloat(getComputedStyle(math).fontSize);
-          math.style.setProperty('font-size', `${fontSize * (available - 1) / width}px`, original.priority);
+          math.style.setProperty('font-size', `${fontSize * Math.max(1, availableForMath - 1) / width}px`, original.priority);
         }
       }
     }

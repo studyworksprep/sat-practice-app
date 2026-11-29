@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { sanitizeQuestionHtml } from '@/lib/sanitize';
+import { questionDisplayHtml } from '@/lib/sanitize';
 import { typesetMath } from '@/lib/ui/mathjax-loader';
 
 const ENABLE_MATHJAX = process.env.NEXT_PUBLIC_ENABLE_MATHJAX !== 'false';
@@ -14,7 +14,7 @@ function cleanHtml(raw) {
   if (!raw) return '';
   let s = raw;
   if (s.startsWith('"') && s.endsWith('"')) s = s.slice(1, -1);
-  return sanitizeQuestionHtml(s);
+  return questionDisplayHtml(s);
 }
 
 function HtmlBlockImpl({ html, className, imgMaxWidth }) {
