@@ -17,6 +17,7 @@
 // the composite. Attempts started before Phase 3 (plan = []) keep the
 // single-session path in finalizeLegacyActSession.
 
+import { actSessionClock, remainingActTime } from '@/lib/practice/act-session-clock';
 import { satisfiesActAssignmentScope } from '@/lib/practice/act-assignment-scope';
 import { ACT_SECTIONS, type ActSection } from '@/lib/practice/act-taxonomy';
 import {
@@ -187,21 +188,36 @@ export async function completeActSection(
   return { ok: true, attemptId, redirectTo: attemptPath(attemptId), done: false };
 }
 
-/** A section whose deadline passed while the student was away: the
- *  runner never got to auto-submit, so close the session here and
- *  score what was answered. */
-export async function expireOverdueSection(
+/** Route an unfinished section using its live session clock, including after a pause. */
+export async function enterActSection(
   supabase: Db,
   userId: string,
-  section: PlanSection,
-): Promise<SectionResult> {
-  if (!section.session_id) return { ok: false, error: 'Section has no session' };
-  await supabase
-    .from('practice_sessions')
-    .update({ status: 'completed', last_activity_at: new Date().toISOString() })
-    .eq('id', section.session_id)
-    .eq('status', 'in_progress');
-  return completeActSection(supabase, userId, section.session_id);
+  sessionId: string,
+): Promise<{ ok: true; redirectTo: string } | { ok: false; error: string }> {
+  const { data: session, error } = await supabase.from('practice_sessions')
+    .select('status, current_position, test_type, filter_criteria')
+    .eq('id', sessionId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error || !session) return { ok: false, error: 'Could not load the section.' };
+  if (session.status === 'completed') return completeActSection(supabase, userId, sessionId);
+  if (session.status !== 'in_progress') return { ok: false, error: 'This section has ended.' };
+
+  const clock = actSessionClock(session.test_type, session.filter_criteria);
+  if (!clock) return { ok: false, error: 'Could not load the section clock.' };
+  if (!clock.pausedAt && remainingActTime(clock, Date.now()) === 0) {
+    const { data, error: closeError } = await supabase.from('practice_sessions')
+      .update({ status: 'completed', last_activity_at: new Date().toISOString() })
+      .eq('id', sessionId)
+      .eq('user_id', userId)
+      .eq('status', 'in_progress')
+      .eq('filter_criteria', JSON.stringify(clock))
+      .select('id')
+      .maybeSingle();
+    if (closeError) return { ok: false, error: 'Could not finish the expired section.' };
+    if (data) return completeActSection(supabase, userId, sessionId);
+  }
+  return { ok: true, redirectTo: `/practice/s/${sessionId}/${session.current_position ?? 0}` };
 }
 
 /** Scaled lookups for every scored section, composite per the

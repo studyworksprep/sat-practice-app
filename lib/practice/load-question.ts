@@ -41,6 +41,7 @@ import { loadDesmosSavedState } from '@/lib/practice/load-desmos-saved-state';
 import { loadConceptTags } from '@/lib/practice/load-concept-tags';
 import { loadQuestionNotes } from '@/lib/practice/load-question-notes';
 import { inferLayoutMode } from '@/lib/ui/question-layout';
+import { actSessionClock, remainingActTime } from './act-session-clock';
 import { isCalculatorEligible } from '@/lib/practice/act-taxonomy';
 import {
   loadActQuestionContent,
@@ -197,6 +198,7 @@ export interface QuestionPayload {
    *  §3.4. */
   practiceTest: {
     deadlineIso: string | null;
+    clockVersion: string;
     sectionLabel: string | null;
     sourceTest: string | null;
     attemptId: string | null;
@@ -208,6 +210,7 @@ export interface QuestionPayload {
 export type LoadQuestionResult =
   | { kind: 'ok'; payload: QuestionPayload }
   | { kind: 'removed'; mapItems: MapItem[]; total: number; sessionMode: SessionMode }
+  | { kind: 'paused'; pausedAt: string; position: number; section: string | null; remainingMs: number | null }
   | { kind: 'expired'; redirectTo: string }
   | { kind: 'completed'; redirectTo: string }
   | { kind: 'abandoned'; redirectTo: string }
@@ -240,6 +243,16 @@ export async function loadQuestion(
 
   const sessionMode: SessionMode = session.mode;
 
+  const actClock = actSessionClock(session.test_type, session.filter_criteria);
+  if (session.status === 'in_progress' && actClock?.pausedAt) {
+    return {
+      kind: 'paused',
+      pausedAt: actClock.pausedAt,
+      position: session.current_position ?? 0,
+      section: actClock.sectionsOnly ?? null,
+      remainingMs: remainingActTime(actClock, Date.now()),
+    };
+  }
   if (new Date(session.expires_at) < new Date()) {
     return {
       kind: 'expired',
@@ -275,7 +288,7 @@ export async function loadQuestion(
   if (position >= questionIds.length) {
     // Idempotent close-out — guarded on status='in_progress' so a
     // racing reload doesn't double-flip.
-    await supabase
+    const close = supabase
       .from('practice_sessions')
       .update({
         status: 'completed',
@@ -283,6 +296,7 @@ export async function loadQuestion(
       })
       .eq('id', sessionId)
       .eq('status', 'in_progress');
+    await (actClock ? close.eq('filter_criteria', JSON.stringify(actClock)) : close);
     return {
       kind: 'past_end',
       redirectTo: completedRedirect(sessionMode, sessionId, expectedMode, actAttemptId),
@@ -300,13 +314,14 @@ export async function loadQuestion(
   // Plan sessions save the actual question on exit. A prefetched
   // neighbor must not overwrite that resume position.
   if (!session.plan_task_id && position !== session.current_position) {
-    void supabase
+    const cursor = supabase
       .from('practice_sessions')
       .update({
         current_position: position,
         last_activity_at: new Date().toISOString(),
       })
-      .eq('id', sessionId)
+      .eq('id', sessionId);
+    void (actClock ? cursor.eq('filter_criteria', JSON.stringify(actClock)) : cursor)
       .then(({ error }: { error: { message: string } | null }) => {
         if (error) {
           console.error(
@@ -622,6 +637,7 @@ export async function loadQuestion(
   // the ACT branch that strips grading from the payload.
   const practiceTest = isPracticeTest
     ? {
+        clockVersion: actClock?.clockVersion ?? '',
         deadlineIso: typeof fcAny?.deadlineAt === 'string' ? fcAny.deadlineAt : null,
         sectionLabel: typeof fcAny?.sectionsOnly === 'string' ? fcAny.sectionsOnly : null,
         sourceTest: typeof fcAny?.source_test === 'string' ? fcAny.source_test : null,

@@ -22,6 +22,7 @@ import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/api/auth';
 import { actionFail, ApiError } from '@/lib/api/response';
 import { rateLimit } from '@/lib/api/rateLimit';
+import { actSessionClock, matchesActRunner } from './act-session-clock';
 import { completeActSection, finalizeLegacyActSession } from '@/lib/practice-test/act-attempt';
 import { applyWatermark } from '@/lib/content/watermark';
 import { extractMcqCorrectId, formatSprCorrect } from '@/lib/practice/correct-answer';
@@ -161,7 +162,7 @@ export async function submitAnswer(
     rateLimit(`practice-submit:${user.id}`, { limit: 120, windowMs: 60_000 }),
     supabase
       .from('practice_sessions')
-      .select('id, user_id, question_ids, filter_criteria, created_at, test_type, mode')
+      .select('id, user_id, status, question_ids, filter_criteria, created_at, test_type, mode')
       .eq('id', sessionId)
       .maybeSingle(),
   ]);
@@ -182,7 +183,11 @@ export async function submitAnswer(
   // ACT practice tests run the shared runner in test mode: answers
   // can be changed until the set is submitted (last answer wins, as
   // on the real test) and no grading leaves the server per question.
-  const isTestMode = isAct && sessionCriteria(session.filter_criteria)?.kind === 'practice_test';
+  const clock = actSessionClock(session.test_type, session.filter_criteria);
+  const isTestMode = !!clock;
+  if (clock && (session.status !== 'in_progress' || !matchesActRunner(clock, formData.get('clockVersion')))) {
+    return actionFail('This section has changed. Reopen it from Practice Tests.');
+  }
   const sessionFloor = session.created_at ?? '1970-01-01T00:00:00Z';
 
   let isCorrect = false;
@@ -480,21 +485,26 @@ export async function submitPracticeSession(
   if (session.user_id !== user.id) return actionFail('Session not found');
   if (session.status === 'abandoned') return actionFail('Session was abandoned');
 
+  const clock = actSessionClock(session.test_type, session.filter_criteria);
+  if (clock && session.status !== 'completed' && !matchesActRunner(clock, formData.get('clockVersion'))) {
+    return actionFail('This section has changed. Reopen it from Practice Tests.');
+  }
+
   // Flip the session to completed if it isn't already. The
   // ownership check above covers the security gate; the status
   // guard here just means a re-submit is a no-op write rather
   // than a redundant flip.
   if (session.status !== 'completed') {
-    const { data: completed, error } = await supabase
+    const close = supabase
       .from('practice_sessions')
       .update({
         status: 'completed',
         last_activity_at: new Date().toISOString(),
       })
       .eq('id', sessionId)
-      .eq('status', 'in_progress')
-      .select('id')
-      .maybeSingle();
+      .eq('status', 'in_progress');
+    const { data: completed, error } = await (clock
+      ? close.eq('filter_criteria', JSON.stringify(clock)) : close).select('id').maybeSingle();
     if (error) return actionFail(`Could not submit session: ${error.message}`);
     if (!completed) {
       // A concurrent Finish may already have succeeded.

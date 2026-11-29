@@ -324,10 +324,3 @@ export function minutesLabel(ms: number): string {
   const sec = seconds % 60;
   return [h ? h + ' h' : '', m ? m + ' min' : '', sec ? sec + ' sec' : ''].filter(Boolean).join(' ') || '0 min';
 }
-
-/** True once an in-progress section's deadline has passed. */
-export function sectionOverdue(section: PlanSection, nowMs: number = Date.now()): boolean {
-  return section.status === 'in_progress'
-    && section.deadline_at != null
-    && Date.parse(section.deadline_at) <= nowMs;
-}
