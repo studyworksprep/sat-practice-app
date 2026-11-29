@@ -122,6 +122,7 @@ export function TestResultsInteractive({
     // Dense (presenter) maps stack the two modules of each subject
     // into one column - an RW column beside a Math column.
     column: group.subject,
+    moduleLabel: `${SUBJECT_NAME[group.subject] ?? group.subject} · Module ${group.moduleNumber}`,
     label: (
       <>
         <span className={s.mapModuleSubject}>

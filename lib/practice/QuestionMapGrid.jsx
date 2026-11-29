@@ -38,6 +38,7 @@ const DIFF_CLASS = {
  *   label: React.ReactNode,
  *   countNote?: string,
  *   column?: string,
+ *   moduleLabel?: string,
  *   items: Array<{
  *     id: string | number,
  *     ordinalLabel: string | number,
