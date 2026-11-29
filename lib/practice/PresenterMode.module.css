@@ -145,14 +145,34 @@
   display: flex;
   align-items: center;
   flex: none;
+  min-width: 0;
+  gap: 8px;
+  padding-inline: 12px;
+  border-bottom: 1px solid var(--border, #d9e2ec);
+  background: var(--card, #fff);
+}
+
+.moduleSelect {
+  flex: none;
+  max-width: 54%;
+  font: 600 12px/1.2 var(--font-sans, system-ui, sans-serif);
+  color: var(--color-navy-900, #102a43);
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #d9e2ec);
+  border-radius: 5px;
+  padding: 3px;
+}
+
+.stripTrack {
+  display: flex;
+  flex: 1;
+  min-width: 0;
   gap: 4px;
-  padding: 5px 12px;
+  padding: 5px 2px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-padding-inline: 12px;
   scrollbar-width: thin;
-  border-bottom: 1px solid var(--border, #d9e2ec);
-  background: var(--card, #fff);
 }
 
 .stripItem {
@@ -175,6 +195,7 @@
 }
 
 .stripItem:hover { background: var(--color-slate-100, #f1f5f9); }
+.moduleSelect + .stripTrack .stripItem { flex-basis: 32px; }
 .stripItem[aria-current="step"] { outline: 2px solid var(--color-navy-900, #102a43); }
 .stripItem:focus-visible { outline: 2px solid var(--color-navy-900, #102a43); outline-offset: 2px; }
 .stripCorrect { color: var(--color-diff-easy-fg, #17683a); }

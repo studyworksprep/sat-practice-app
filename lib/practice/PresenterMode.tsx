@@ -205,6 +205,13 @@ export function PresenterMode({
   }, [commitCalcWidth]);
 
   const index = Math.max(0, positions.indexOf(selectedPosition));
+  const activeModule = groups.find(group => group.moduleLabel &&
+    group.items.some(item => Number(item.id) === selectedPosition));
+  const currentNumber = activeModule?.items.find(item => Number(item.id) === selectedPosition)?.ordinalLabel ?? index + 1;
+  const questionCount = activeModule?.items.length ?? positions.length;
+  const counterLabel = [activeModule?.moduleLabel, `Question ${currentNumber} of ${questionCount}`].filter(Boolean).join(', ');
+  const topicLabel = [!stripVisible && activeModule?.moduleLabel, taxonomy?.domainName, taxonomy?.skillName]
+    .filter(Boolean).join(' · ');
   const isRevealed = revealed.has(selectedPosition);
   const allRevealed = revealed.size >= positions.length;
 
@@ -359,10 +366,10 @@ export function PresenterMode({
             }}
             aria-controls={mapOpen ? 'presenter-question-map' : undefined}
             aria-expanded={mapOpen}
-            aria-label={`Question ${index + 1} of ${positions.length}, toggle question map`}
-            title="Question map"
+            aria-label={`${counterLabel}, toggle question map`}
+            title={`${counterLabel} · Question map`}
           >
-            <span className={s.counterLong}>Question </span>{index + 1} / {positions.length} <span aria-hidden="true">{mapOpen ? '▴' : '▾'}</span>
+            <span className={s.counterLong}>Question </span>{currentNumber} / {questionCount} <span aria-hidden="true">{mapOpen ? '▴' : '▾'}</span>
           </button>
           {mapOpen && (
             <div ref={mapPanelRef} id="presenter-question-map" className={s.mapPanel} role="region" aria-label="Question map" tabIndex={-1}>
@@ -471,12 +478,10 @@ export function PresenterMode({
       </div>
 
       {/* Topic and recorded activity for the selected question. */}
-      {(taxonomy?.domainName || taxonomy?.skillName || taxonomy?.scoreBand != null || timestamp || timeSpentMs != null) && (
+      {(topicLabel || taxonomy?.scoreBand != null || timestamp || timeSpentMs != null) && (
         <div className={s.metaBar}>
           <div className={s.metaContext}>
-            <span className={s.metaTopic} title={[taxonomy?.domainName, taxonomy?.skillName].filter(Boolean).join(' · ')}>
-              {[taxonomy?.domainName, taxonomy?.skillName].filter(Boolean).join(' · ')}
-            </span>
+            <span className={s.metaTopic} title={topicLabel}>{topicLabel}</span>
             {taxonomy?.scoreBand != null && <span className={s.metaBand}>Band {taxonomy.scoreBand}</span>}
           </div>
           <div className={s.activityMeta}>
@@ -488,6 +493,7 @@ export function PresenterMode({
 
       {stripVisible && (
         <PresenterQuestionStrip
+          activeModule={activeModule}
           groups={groups}
           positions={positions}
           selectedPosition={selectedPosition}
