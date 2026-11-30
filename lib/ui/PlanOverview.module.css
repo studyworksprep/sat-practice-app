@@ -116,7 +116,8 @@
   padding-top: var(--s2);
   border-top: 1px solid var(--border);
 }
-.taskDone { opacity: 0.6; }
+.taskDone .taskTitle { color: var(--fg2); }
+.reportLink { color: var(--color-app-accent); font-weight: 600; text-underline-offset: .18em; white-space: nowrap; }
 .typeTag {
   font-size: 0.7rem;
   font-weight: 600;
@@ -151,6 +152,7 @@
   padding: 3px 10px;
   border-radius: 999px;
   cursor: pointer;
+  text-decoration: none;
 }
 .startBtn:hover { background: var(--color-app-accent); color: #fff; }
 
@@ -162,3 +164,54 @@
 .why { font-size: 0.85rem; }
 .whySummary { cursor: pointer; color: var(--color-app-accent); font-weight: 600; }
 .why .rationale { margin-top: var(--s2); }
+
+.weekHeading { display: grid; gap: 2px; min-width: 0; }
+.focus { color: var(--fg2); font-size: .86rem; overflow-wrap: anywhere; }
+.week[id] { scroll-margin-top: 5rem; }
+.week[id] .weekTitle::before { content: '▸'; color: var(--fg3); }
+.week[id][open] .weekTitle::before { content: '▾'; }
+.taskBody, .taskMeta { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .taskMeta { flex-wrap: wrap; }
+}
+
+.phaseTabs {
+  display: flex;
+  gap: clamp(4px, 1vw, 10px);
+  align-items: stretch;
+  padding: 3px 2px 0;
+  border-bottom: 1px solid var(--border-strong, #b9c3cf);
+}
+.phaseTabs button {
+  appearance: none;
+  display: flex;
+  flex: 0 1 12rem;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  padding: .6rem clamp(.35rem, 1.5vw, 1rem);
+  margin-bottom: -1px;
+  border: 1px solid var(--border-strong, #b9c3cf);
+  border-radius: 8px 8px 0 0;
+  background: var(--color-navy-50, #eff3f8);
+  color: var(--fg2);
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.phaseTabs button[aria-selected="true"] {
+  color: var(--color-app-accent);
+  background: var(--bg-white);
+  border-bottom-color: var(--bg-white);
+  box-shadow: inset 0 3px var(--color-app-accent);
+}
+.phaseTabs button:hover:not([aria-selected="true"]) { background: var(--border); }
+.phaseTabs button:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: -4px; }
+.tabPurpose { color: var(--fg2); font-size: .78rem; font-weight: 400; line-height: 1.25; }
+@media (max-width: 560px) {
+  .phaseTabs button { flex: 1 1 0; font-size: .86rem; overflow-wrap: anywhere; }
+}
+.panelMeta { margin: var(--s3) 0; font-size: .8rem; font-weight: 600; color: var(--fg2); }
+.panelSummary { margin: 0 0 var(--s3); color: var(--fg2); font-size: .9rem; line-height: 1.5; }

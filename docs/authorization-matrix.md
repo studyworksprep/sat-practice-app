@@ -74,7 +74,8 @@ Runs on every matched request. Detected: session refresh only.
 | `app/(admin)/admin/users/codes/actions.js` | `createTeacherCode`, `revokeTeacherCode`, `inviteStudent`, `revokeStudentInvite` | requireRole[admin] |
 | `app/(student)/assignments/[id]/actions.js` | `startAssignmentPractice`, `startAssignmentActTest` | requireUser + rateLimit |
 | `app/(student)/dashboard/task-actions.ts` | `startPlanTask`, `markTaskDone` | requireUser + rateLimit |
-| `app/(student)/learn/[lessonId]/actions.js` | `markBlockComplete`, `submitCheckAnswer`, `submitDesmosResult`, `markLessonComplete`, `createLessonPracticeDrill` | requireUser + rateLimit |
+| `app/(student)/learn/[lessonId]/actions.js` | `markBlockComplete`, `markLessonComplete`, `createLessonPracticeDrill` | requireUser + rateLimit |
+| `app/(student)/learn/[lessonId]/page.js` | — | requireUser |
 | `app/(student)/notes/actions.ts` | `createNote`, `updateNote`, `deleteNote`, `upsertNoteForQuestion` | requireUser |
 | `app/(student)/performance/actions.ts` | `addTestDateAction`, `studyForDateAction`, `removeTestDateAction`, `addOfficialScoreAction`, `removeOfficialScoreAction` | requireRole[practice|student] + assertWriter |
 | `app/(student)/plan/actions.ts` | `adjustPlanAction`, `rebuildPlanAction` | requireUser |
@@ -98,7 +99,7 @@ Runs on every matched request. Detected: session refresh only.
 | `app/(tutor)/tutor/session/[studentId]/actions.ts` | `addTutorNote`, `deleteTutorNote` | requireRole[admin|manager|teacher] |
 | `app/(tutor)/tutor/students/[studentId]/actions.js` | `importStudentPracticeHistory`, `addTestRegistration`, `removeTestRegistration`, `addOfficialScore`, `deleteStudentPracticeTest`, `removeOfficialScore` | requireUser + requireServiceRole |
 | `app/(tutor)/tutor/students/[studentId]/foundation-actions.ts` | `markLessonCovered`, `unmarkLessonCovered` | requireRole[admin|manager|teacher] + assertWriter |
-| `app/(tutor)/tutor/students/[studentId]/plan/actions.ts` | `generatePlanAction`, `activatePlanAction`, `moveTaskAction`, `removeTaskAction`, `swapSkillAction`, `addTaskAction`, `regenerateWeekAction` | requireUser |
+| `app/(tutor)/tutor/students/[studentId]/plan/actions.ts` | `generatePlanAction`, `activatePlanAction`, `moveTaskAction`, `removeTaskAction`, `swapSkillAction`, `addTaskAction`, `regenerateWeekAction`, `moveUnitAction`, `removeUnitAction` | requireRole[admin|manager|teacher] |
 | `app/(tutor)/tutor/tagging/[unitId]/actions.ts` | `loadTaggingQuestion` | requireRole[admin|manager] |
 | `app/(tutor)/tutor/training/assignments/[id]/actions.js` | `startTrainingAssignment` | requireUser + rateLimit |
 | `app/(tutor)/tutor/training/practice/actions.js` | `createTrainingSession`, `countAvailable` | requireUser + rateLimit |
@@ -107,9 +108,10 @@ Runs on every matched request. Detected: session refresh only.
 | `lib/bluebook/submission-actions.ts` | `crossCheckAttempt`, `loadAttemptEntryView`, `createHtmlUploadSubmission`, `createAttemptLinkedSubmission`, `createManualGridSubmission`, `reviewSubmission`, `artifactDownloadUrl`, `promoteSubmission` | requireRole[...CONTRIBUTOR_ROLES|...STAFF_ROLES] + requireServiceRole |
 | `lib/lesson/editor-question-actions.ts` | `searchLessonEditorQuestions`, `getLessonEditorQuestion` | requireRole[admin|manager|teacher] |
 | `lib/plan/plan-actions.ts` | `generateStudyPlan`, `activatePlan`, `proposeRepace` | requireUser |
-| `lib/plan/plan-edit-actions.ts` | `movePlanTask`, `addManualPlanTask`, `addUnitSyllabusToWeek`, `removePlanTask`, `swapPlanTaskSkill`, `regeneratePlanWeek` | requireUser |
+| `lib/plan/plan-edit-actions.ts` | `movePlanTask`, `addManualPlanTask`, `addUnitSyllabusToWeek`, `removePlanTask`, `swapPlanTaskSkill`, `movePlanUnit`, `removePlanUnit`, `regeneratePlanWeek` | requireUser |
 | `lib/practice-test/load-test-question-action.ts` | `loadTestQuestionAction` | requireUser |
 | `lib/practice-test/score-actions.ts` | `recalculateScore` | requireServiceRole |
+| `lib/practice/act-session-clock-actions.ts` | `pauseActSession`, `resumeActSession` | requireUser |
 | `lib/practice/broken-actions.js` | `loadBrokenDataAction`, `flagQuestionBroken`, `saveQuestionCorrections` | requireRole[admin|manager] |
 | `lib/practice/concept-tags-actions.ts` | `addConceptTag`, `removeConceptTagFromQuestion` | requireRole[admin|manager] |
 | `lib/practice/desmos-actions.ts` | `saveDesmosState`, `deleteDesmosState` | requireRole[admin|manager] |
@@ -120,7 +122,7 @@ Runs on every matched request. Detected: session refresh only.
 | `lib/practice/question-search-actions.ts` | `searchQuestions`, `listConceptTagsForSearch` | requireUser |
 | `lib/practice/question-stats-actions.ts` | `loadQuestionStatsAction` | requireRole[admin|manager|teacher] |
 | `lib/practice/question-technique-actions.ts` | `setQuestionTechniques` | requireRole[admin|manager] |
-| `lib/practice/session-actions.ts` | `submitAnswer`, `submitPracticeSession`, `abandonPracticeSession`, `togglePracticeMark`, `getDetourOptions`, `injectEasierQuestion` | requireUser + rateLimit |
+| `lib/practice/session-actions.ts` | `submitAnswer`, `submitPracticeSession`, `savePlanPracticePosition`, `abandonPracticeSession`, `togglePracticeMark`, `getDetourOptions`, `injectEasierQuestion` | requireUser + rateLimit |
 | `lib/practice/test-type-actions.ts` | `switchTestType` | requireUser |
 | `lib/tutor/review-actions.ts` | `setAssignmentReviewed` | requireRole[admin|manager|teacher] + assertWriter |
 
@@ -132,4 +134,4 @@ deliberately public, or fix):
 - Route `/auth/callback` (app/auth/callback/route.js)
 - Route `/auth/confirm/verify` (app/auth/confirm/verify/route.ts)
 
-_22 route handlers, 79 server-action modules enumerated._
+_22 route handlers, 81 server-action modules enumerated._

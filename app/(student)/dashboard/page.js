@@ -1,43 +1,20 @@
-// Student dashboard — the landing page and command center. Server
-// Component-first per docs/architecture-plan.md §3.4: every block reads
-// from the server in this one page and hands shaped props to
-// DashboardView (a Server Component too; the only client island on the
-// page is the first-visit HelpNudge). No useEffect + fetch.
-//
-// Boxes (see DashboardView.tsx for the layout):
-//   Banner   — greeting, plan week/phase line, target / accuracy /
-//              days-to-test chips, Resume + Free-practice links.
-//   Tasks    — today's plan tasks via the pure buildTodayView
-//              (lib/plan/today.ts). Assignments arrive as mirrored plan
-//              tasks (migration 20260919120000); without a plan the box
-//              is the setup callout plus the raw open assignments.
-//   Progress — three stat tiles + per-domain accuracy bars; the full
-//              statistics live on /performance.
-//   Recently finished — completed sessions, tests, and assignments.
-//
-// The test-date countdown reads the plan's date first, then a tutor-
-// registered exam, then the profile's personal date — the same
-// precedence the sidebar footer uses, so the two never disagree.
-
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
-import { hasAssignedTutor } from '@/lib/api/hasAssignedTutor';
-import { buildTodayView } from '@/lib/plan/today';
+import { fetchAll } from '@/lib/supabase/fetchAll';
+import { dashboardTasks, dashboardTutorNames } from '@/lib/plan/dashboard-tasks';
+import { buildTodayView, taskTitle } from '@/lib/plan/today';
+import { loadPlanTaskResumes } from '@/lib/plan/student-task';
 import { loadDashboardAggregate } from '@/lib/practice/load-dashboard-aggregate';
 import { loadDashboardAggregateAct } from '@/lib/practice/load-dashboard-aggregate-act';
 import { loadDashboardRecentAccuracy } from '@/lib/practice/load-dashboard-recent-accuracy';
 import { accuracyKey, dashboardAccuracyMetric } from '@/lib/practice/dashboard-summary';
 import { DashboardView } from './DashboardView';
-import { resolveTestDate } from '@/lib/practice/official-tests';
-import { defaultActFormName } from '@/lib/practice/act-form-names';
+import { actTestAssignmentTitle, defaultActFormName } from '@/lib/practice/act-form-names';
 
 export const dynamic = 'force-dynamic';
 
 const RECENT_FINISHED_CAP = 6;
 const RECENT_FINISHED_PER_TYPE = 10;
-// Open assignments listed in the Tasks box when there is no plan to
-// mirror them into. Newest first; the header link exposes the inbox.
-const PENDING_DISPLAY_CAP = 3;
 
 export default async function StudentDashboardPage({ searchParams }) {
   const { user, profile, supabase } = await requireUser();
@@ -64,6 +41,18 @@ export default async function StudentDashboardPage({ searchParams }) {
   // is loaded as compact counts once the displayed item IDs are known.
   const ASSIGNMENT_LINKED_SESSIONS_CAP = 100;
   const TREND_WEEKS = 13;
+  const visibleAssignments = () => supabase
+    .from('assignment_students_v2')
+    .select(`
+      completed_at,
+      assignment:assignments_v2!inner (
+        id, teacher_id, assignment_type, title, due_date, act_source_test, question_ids,
+        lesson:lessons (title), practice_test:practice_tests_v2 (name)
+      )
+    `)
+    .eq('student_id', user.id)
+    .is('assignment.archived_at', null)
+    .is('assignment.deleted_at', null);
 
   const [
     aggregate,
@@ -72,11 +61,11 @@ export default async function StudentDashboardPage({ searchParams }) {
     { data: recentSessions },
     { data: recentActSessions },
     { data: recentTestAttempts },
-    { data: assignmentRows },
+    openAssignmentRows,
+    { data: finishedAssignmentRows },
     { data: activeSession },
-    { data: nextRegistrationRow },
-    { data: assignmentLinkedSessions },
-    hasTutor,
+    openAssignmentSessions,
+    { data: tutorLinks },
     { data: activePlanRow },
     { data: trendRows },
   ] = await Promise.all([
@@ -93,12 +82,12 @@ export default async function StudentDashboardPage({ searchParams }) {
     // belong in Practice hub's list, not here).
     supabase
       .from('practice_sessions')
-      .select('id, created_at, question_ids, mode, status, filter_criteria')
+      .select('id, created_at, last_activity_at, plan_task_id, question_ids, mode, status, filter_criteria')
       .eq('user_id', user.id)
       .in('mode', ['practice', 'review'])
       .eq('status', 'completed')
       .eq('test_type', 'sat')
-      .order('created_at', { ascending: false })
+      .order('last_activity_at', { ascending: false })
       .limit(RECENT_FINISHED_PER_TYPE),
     // Sibling ACT read. Same shape, same cap — the entries merge into
     // the single "Recently finished" list and sort by finish time
@@ -107,12 +96,12 @@ export default async function StudentDashboardPage({ searchParams }) {
     // buildSessionEntries drops them in memory.
     supabase
       .from('practice_sessions')
-      .select('id, created_at, question_ids, mode, status, filter_criteria')
+      .select('id, created_at, last_activity_at, plan_task_id, question_ids, mode, status, filter_criteria')
       .eq('user_id', user.id)
       .in('mode', ['practice', 'review'])
       .eq('status', 'completed')
       .eq('test_type', 'act')
-      .order('created_at', { ascending: false })
+      .order('last_activity_at', { ascending: false })
       .limit(RECENT_FINISHED_PER_TYPE),
     // Recent completed practice-test attempts.
     supabase
@@ -126,61 +115,45 @@ export default async function StudentDashboardPage({ searchParams }) {
       .eq('status', 'completed')
       .order('finished_at', { ascending: false })
       .limit(RECENT_FINISHED_PER_TYPE),
-    // Assignments (pending + recently-completed — split in memory),
-    // SAT and ACT (Phase 4B).
-    supabase
-      .from('assignment_students_v2')
-      .select(`
-        completed_at,
-        assignment:assignments_v2 (
-          id, assignment_type, title, due_date, created_at, archived_at, deleted_at,
-          question_ids, act_source_test,
-          lesson:lessons (title),
-          practice_test:practice_tests_v2 (name)
-        )
-      `)
-      .eq('student_id', user.id),
-    // Active session for the Resume link (Up next card or header). SAT-only.
+    fetchAll((from, to) => visibleAssignments()
+      .is('completed_at', null)
+      .order('assignment_id')
+      .range(from, to)),
+    visibleAssignments().not('completed_at', 'is', null)
+      .order('completed_at', { ascending: false }).limit(RECENT_FINISHED_PER_TYPE),
+    // Independent sessions have their own resume row. Linked sessions resume from their task.
     supabase
       .from('practice_sessions')
-      .select('id, current_position, question_ids, last_activity_at')
+      .select('id, mode, test_type, current_position, question_ids, last_activity_at, filter_criteria')
       .eq('user_id', user.id)
       .in('mode', ['practice', 'review'])
       .eq('status', 'in_progress')
-      .eq('test_type', 'sat')
+      .is('plan_task_id', null)
+      .is('filter_criteria->>assignment_id', null)
+      .is('filter_criteria->>plan_task_id', null)
+      .or('filter_criteria->>kind.is.null,filter_criteria->>kind.neq.practice_test')
       .gt('expires_at', nowIso)
       .order('last_activity_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
-    // Soonest upcoming SAT registration — fills in the countdown when
-    // the student hasn't chosen a date to study for (resolveTestDate).
-    supabase
-      .from('sat_test_registrations')
-      .select('test_date')
-      .eq('student_id', user.id)
-      .gte('test_date', today)
-      .order('test_date', { ascending: true })
-      .limit(1)
-      .maybeSingle(),
-    // This user's assignment-linked practice sessions, recent first;
-    // the latest per assignment_id is the "View report" click-through.
-    supabase
+    fetchAll((from, to) => supabase
       .from('practice_sessions')
-      .select('id, created_at, filter_criteria')
+      .select('id, current_position, filter_criteria')
       .eq('user_id', user.id)
-      .eq('test_type', 'sat')
       .not('filter_criteria->>assignment_id', 'is', null)
+      .eq('status', 'in_progress')
+      .gt('expires_at', nowIso)
+      .or('filter_criteria->>kind.is.null,filter_criteria->>kind.neq.practice_test')
       .order('created_at', { ascending: false })
-      .limit(ASSIGNMENT_LINKED_SESSIONS_CAP),
-    // Self-studiers (no row in teacher_student_assignments) never see
-    // assignment rows in the Tasks box.
-    hasAssignedTutor(supabase, user.id),
+      .order('id')
+      .range(from, to)),
+    supabase.from('teacher_student_assignments').select('teacher_id').eq('student_id', user.id),
     // The active study plan drives the Tasks box, the header line, and
     // the countdown's first-choice date. SAT first if a student somehow
     // has both.
     supabase
       .from('study_plans')
-      .select('id, test_type, goal_score, test_date, phases, created_by, created_at')
+      .select('id, test_type, goal_score, test_date, phases, created_by, created_at, config')
       .eq('student_id', user.id)
       .eq('status', 'active')
       .order('test_type', { ascending: false }) // 'sat' > 'act'
@@ -192,9 +165,12 @@ export default async function StudentDashboardPage({ searchParams }) {
     }),
   ]);
 
-  const allAssignments = (assignmentRows ?? [])
-    .map((r) => ({ ...r.assignment, student_completed_at: r.completed_at }))
-    .filter((a) => a && a.id && !a.deleted_at && !a.archived_at);
+  // If an assignment finishes between the parallel reads, keep the completion.
+  const assignmentsById = new Map();
+  for (const row of [...openAssignmentRows, ...(finishedAssignmentRows ?? [])]) {
+    assignmentsById.set(row.assignment.id, { ...row.assignment, student_completed_at: row.completed_at });
+  }
+  const allAssignments = [...assignmentsById.values()];
   const completedAssignments = allAssignments.filter((a) => a.student_completed_at);
   const accuracySessionIds = [...(recentSessions ?? []), ...(recentActSessions ?? [])]
     .filter(s => Array.isArray(s.question_ids) && s.question_ids.length > 0
@@ -203,7 +179,8 @@ export default async function StudentDashboardPage({ searchParams }) {
   const accuracyAssignmentIds = completedAssignments.slice(0, RECENT_FINISHED_PER_TYPE)
     .filter(a => ['questions', 'lesson_pack'].includes(a.assignment_type) && Array.isArray(a.question_ids))
     .map(a => a.id);
-  const [recentAccuracy, { data: taskRows }] = await Promise.all([
+  const tutorIds = [...new Set([...(tutorLinks ?? []).map(t => t.teacher_id), ...allAssignments.map(a => a.teacher_id)].filter(Boolean))];
+  const [recentAccuracy, { data: taskRows }, resumes, { data: tutorCards }, { data: reportSessions }] = await Promise.all([
     loadDashboardRecentAccuracy(supabase, user.id, accuracySessionIds, accuracyAssignmentIds),
     activePlanRow ? supabase
       .from('plan_tasks')
@@ -211,13 +188,22 @@ export default async function StudentDashboardPage({ searchParams }) {
       .eq('plan_id', activePlanRow.id)
       .order('scheduled_date', { ascending: true, nullsFirst: true })
       .order('created_at', { ascending: true }) : Promise.resolve({ data: [] }),
+    activePlanRow ? loadPlanTaskResumes(supabase, user.id, nowIso) : new Map(),
+    tutorIds.length ? supabase.from('profile_cards').select('id, first_name, last_name, tutor_name').in('id', tutorIds) : { data: [] },
+    completedAssignments.length ? supabase.from('practice_sessions')
+      .select('id, filter_criteria')
+      .eq('user_id', user.id)
+      .in('filter_criteria->>assignment_id', completedAssignments.map(a => a.id))
+      .order('created_at', { ascending: false })
+      .limit(ASSIGNMENT_LINKED_SESSIONS_CAP) : { data: [] },
   ]);
 
   // ---------- Tasks box: the plan's daily view ----------
   let view = null;
+  let tasks = [];
   let wasAutoRepaced = false;
   if (activePlanRow) {
-    const tasks = (taskRows ?? []).map((t) => ({
+    tasks = (taskRows ?? []).map((t) => ({
       id: t.id,
       weekIndex: t.week_index,
       scheduledDate: t.scheduled_date,
@@ -226,8 +212,9 @@ export default async function StudentDashboardPage({ searchParams }) {
       status: t.status ?? 'pending',
       completedAt: t.completed_at,
       source: t.source ?? 'generated',
+      resumeHref: resumes.get(t.id)?.href,
     }));
-    view = buildTodayView(tasks, today, activePlanRow.test_date);
+    view = buildTodayView(tasks, today, activePlanRow.test_date, activePlanRow.config?.plan_start ?? null);
 
     // §2.5: the weekly job auto-applies re-paced plans for self-serve
     // students, marked by created_by = null. Tell the student their
@@ -254,54 +241,35 @@ export default async function StudentDashboardPage({ searchParams }) {
     : null;
 
   // ---------- Header + Up next ----------
-  // Plan, then the date they chose, then a registration — the same
-  // order as the sidebar and Performance (lib/practice/official-tests.ts).
-  const testDateIso = resolveTestDate({
-    planDate: activePlanRow?.test_date,
-    profileDate: fullProfile?.sat_test_date,
-    nextRegistration: typeof nextRegistrationRow?.test_date === 'string' ? nextRegistrationRow.test_date : null,
-    today,
-  });
-  const daysToTest = daysUntil(testDateIso, nowMs);
   const targetScore = activePlanRow?.goal_score ?? fullProfile?.target_sat_score ?? null;
 
   const eyebrow = headerEyebrow(view, activePlanRow, targetScore);
-  const description = view
-    ? planDescription(view, today)
-    : statusLine({ weekAttempts: aggregate.weekAttempts, totalAttempts: aggregate.totalAttempts, accuracy }, daysToTest);
-
-  const resume = activeSession && Array.isArray(activeSession.question_ids) && activeSession.question_ids.length > 0
-    ? {
-        sessionId: activeSession.id,
-        position: activeSession.current_position,
-        total: activeSession.question_ids.length,
-      }
-    : null;
-
-  // Up next: the oldest due task, else the next one scheduled ahead.
-  const heroTask = view ? (view.due[0] ?? view.upNext ?? null) : null;
-
-  // ---------- Assignments: pending (no-plan Tasks box) + completed (Recently finished) ----------
-  const openAssignments = allAssignments
-    .filter((a) => !a.student_completed_at)
-    .sort((a, b) => {
-      const ac = a.created_at ? Date.parse(a.created_at) : 0;
-      const bc = b.created_at ? Date.parse(b.created_at) : 0;
-      return bc - ac;
-    });
-  const pendingAssignments = openAssignments
-    .slice(0, PENDING_DISPLAY_CAP)
-    .map((a) => ({
-      id: a.id,
-      title: assignmentTitle(a),
-      dueDate: a.due_date ?? null,
-    }));
+  const tutorNames = dashboardTutorNames(tutorCards ?? []);
+  const tutors = (tutorLinks ?? []).map(link => tutorNames.get(link.teacher_id)?.display).filter(Boolean).sort();
+  const assignmentResumes = new Map();
+  for (const session of openAssignmentSessions) {
+    const id = session.filter_criteria.assignment_id;
+    if (!assignmentResumes.has(id)) {
+      assignmentResumes.set(id, `/practice/s/${session.id}/${session.current_position}`);
+    }
+  }
+  const agenda = dashboardTasks(tasks, allAssignments.map(a => ({
+    ...a, title: assignmentTitle(a), resumeHref: assignmentResumes.get(a.id),
+  })), tutorNames, today);
+  const titlesByTask = new Map(tasks.map(t => [t.id, taskTitle(t)]));
+  const sessionTotal = Array.isArray(activeSession?.question_ids) ? activeSession.question_ids.length : 0;
+  const resume = activeSession && sessionTotal ? {
+    id: activeSession.id,
+    title: `${activeSession.test_type.toUpperCase()} ${activeSession.mode === 'review' ? 'review' : 'practice'}`,
+    position: activeSession.current_position,
+    total: sessionTotal,
+  } : null;
 
   // Latest session per assignment id — for the click-through link.
-  // assignmentLinkedSessions is already ordered created_at desc, so
+  // reportSessions is already ordered created_at desc, so
   // the first row seen for each assignment_id is the latest.
   const latestSessionByAssignment = new Map();
-  for (const row of assignmentLinkedSessions ?? []) {
+  for (const row of reportSessions ?? []) {
     const aid = row.filter_criteria?.assignment_id;
     if (!aid) continue;
     if (!latestSessionByAssignment.has(aid)) {
@@ -314,11 +282,11 @@ export default async function StudentDashboardPage({ searchParams }) {
 
   finishedEntries.push(
     ...buildSessionEntries(recentSessions, recentAccuracy, {
-      kind: 'session',
+      kind: 'session', titlesByTask,
       titlePrefix: 'Practice',
     }),
     ...buildSessionEntries(recentActSessions, recentAccuracy, {
-      kind: 'act_session',
+      kind: 'act_session', titlesByTask,
       titlePrefix: 'ACT practice',
     }),
   );
@@ -364,6 +332,7 @@ export default async function StudentDashboardPage({ searchParams }) {
       kind: 'assignment',
       id: a.id,
       title: assignmentTitle(a),
+      subtitle: tutorNames.get(a.teacher_id)?.byline ? `Assigned by ${tutorNames.get(a.teacher_id).byline}` : null,
       finishedAt: a.student_completed_at,
       metric,
       tone: 'neutral',
@@ -398,29 +367,15 @@ export default async function StudentDashboardPage({ searchParams }) {
       accountCreatedAt={fullProfile?.created_at ?? null}
       header={{
         firstName: fullProfile?.first_name ?? null,
-        eyebrow,
-        description,
-        resume,
+        tutors,
       }}
-      nextUp={view ? {
-        task: heroTask,
-        ahead: heroTask != null && view.due[0] == null,
-        today,
-        week: view.week,
-        planFinished: view.planFinished,
-        doneTodayCount: view.doneToday.length,
-        resume,
+      resume={resume}
+      showAssignments={Boolean(tutorLinks?.length || allAssignments.length)}
+      nextUp={view || agenda.hero ? {
+        task: agenda.hero, today, hasPlan: Boolean(view), week: view?.week ?? null,
+        planFinished: view?.planFinished ?? false, planContext: eyebrow,
       } : null}
-      tasks={{
-        view,
-        today,
-        error: taskError,
-        wasAutoRepaced,
-        heroTaskId: heroTask?.id ?? null,
-        hasTutor,
-        pendingAssignments,
-        assignmentsTotal: openAssignments.length,
-      }}
+      tasks={{agenda, today, error: taskError, wasAutoRepaced, hasPlan: Boolean(view)}}
       progress={{
         totalAttempts: aggregate.totalAttempts,
         accuracy,
@@ -439,7 +394,7 @@ export default async function StudentDashboardPage({ searchParams }) {
 // finished" cards. Test-type agnostic: the caller supplies the
 // matching compact accuracy summary (SAT / ACT) and
 // the badge kind, so both sides share one accuracy computation.
-function buildSessionEntries(sessions, accuracy, { kind, titlePrefix }) {
+function buildSessionEntries(sessions, accuracy, { kind, titlePrefix, titlesByTask }) {
   const entries = [];
   for (const sess of sessions ?? []) {
     if (!Array.isArray(sess.question_ids) || sess.question_ids.length === 0) continue;
@@ -455,8 +410,8 @@ function buildSessionEntries(sessions, accuracy, { kind, titlePrefix }) {
     entries.push({
       kind,
       id: sess.id,
-      title: `${titlePrefix} · ${total} question${total === 1 ? '' : 's'}`,
-      finishedAt: sess.created_at,
+      title: titlesByTask.get(sess.plan_task_id) ?? `${titlePrefix} · ${total} question${total === 1 ? '' : 's'}`,
+      finishedAt: sess.last_activity_at ?? sess.created_at,
       metric: dashboardAccuracyMetric(counts, total),
       tone: accuracyTone(accuracyPct),
       href: `/practice/review/${sess.id}`,
@@ -473,6 +428,9 @@ function accuracyTone(pct) {
 }
 
 function assignmentTitle(a) {
+  if (a.assignment_type === 'practice_test' && a.act_source_test) {
+    return actTestAssignmentTitle(a.act_source_test, a.title);
+  }
   return a.title
     ?? (a.assignment_type === 'lesson' ? a.lesson?.title : null)
     ?? (a.assignment_type === 'practice_test' ? a.practice_test?.name : null)
@@ -511,45 +469,4 @@ function headerEyebrow(view, plan, targetScore) {
   }
   if (targetScore) bits.push(`Target ${targetScore}`);
   return bits.length > 0 ? bits.join(' · ') : null;
-}
-
-// One line on what's waiting, led by catch-up work from earlier days.
-function planDescription(view, today) {
-  if (view.planFinished) return 'Every task in your plan is done.';
-  const overdue = view.due.filter((t) => t.scheduledDate && t.scheduledDate < today).length;
-  if (overdue > 1) return `${overdue} catch-up tasks from earlier days are waiting. Start with the first one.`;
-  if (overdue === 1) return 'One catch-up task from an earlier day is waiting. Start there.';
-  if (view.due.length > 0) {
-    return `${view.due.length} task${view.due.length === 1 ? '' : 's'} on today's plan.`;
-  }
-  if (view.doneToday.length > 0) return 'That’s today done. You can start the next task early.';
-  return 'Nothing due today. You can start the next task early.';
-}
-
-function statusLine(stats, daysToTest) {
-  const bits = [];
-  if (stats.weekAttempts > 0) {
-    bits.push(`${stats.weekAttempts} attempt${stats.weekAttempts === 1 ? '' : 's'} this week`);
-  }
-  if (stats.totalAttempts > 0 && stats.accuracy != null) {
-    bits.push(`${stats.accuracy}% accuracy overall`);
-  }
-  if (bits.length === 0) {
-    return 'Start your first practice session to see your stats here.';
-  }
-  if (daysToTest != null && daysToTest >= 0 && daysToTest <= 60) {
-    bits.push(`${daysToTest} day${daysToTest === 1 ? '' : 's'} to test day`);
-  }
-  return bits.join(' · ');
-}
-
-// Whole days from today (UTC midnight) to an ISO date — the same
-// arithmetic the sidebar footer strip uses.
-function daysUntil(iso, nowMs) {
-  if (!iso) return null;
-  const target = Date.parse(`${String(iso).slice(0, 10)}T00:00:00Z`);
-  if (Number.isNaN(target)) return null;
-  const now = new Date(nowMs);
-  const todayMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  return Math.round((target - todayMidnight) / 86_400_000);
 }

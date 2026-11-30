@@ -30,6 +30,7 @@ import sanitizeHtml from 'sanitize-html';
 // Relative + extension on purpose: node --test loads this file
 // directly (lib/sat-import/parse.test.mjs) with no `@/` alias.
 import { normalizeMathSvgUnits } from './content/math-svg-units.ts';
+import { keepMathPunctuation } from './content/inline-math-punctuation.ts';
 
 // ──────────────────────────────────────────────────────────────
 // Note profile — what docToFullHtml emits, plus inline SVG so
@@ -186,4 +187,9 @@ export function sanitizeQuestionHtml(html: string | null | undefined): string {
   // its ex-based sizing rewritten to em. See lib/content/math-svg-units.ts
   // for why (Safari page zoom inflates ex-sized boxes).
   return normalizeMathSvgUnits(sanitizeHtml(html, QUESTION_OPTIONS));
+}
+
+// Display-only formatting stays out of the stored question source and caches.
+export function questionDisplayHtml(html: string | null | undefined): string {
+  return sanitizeQuestionHtml(keepMathPunctuation(html ?? ''));
 }

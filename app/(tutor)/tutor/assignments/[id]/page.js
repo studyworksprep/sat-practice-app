@@ -25,7 +25,7 @@ import { LessonChecksRollupSection } from './LessonProgressSections';
 import { ReassignPanel } from './ReassignPanel';
 import { SubmitOnBehalfButton } from './SubmitOnBehalfButton';
 import s from './AssignmentDetail.module.css';
-import { actFormNamer, defaultActFormName } from '@/lib/practice/act-form-names';
+import { actFormNamer, actTestAssignmentTitle, defaultActFormName } from '@/lib/practice/act-form-names';
 
 export const dynamic = 'force-dynamic';
 
@@ -363,7 +363,9 @@ export default async function TutorAssignmentDetailPage({ params }) {
     .filter((p) => p.id)
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  const title = assignment.title
+  const title = (assignment.assignment_type === 'practice_test' && assignment.act_source_test
+    ? actTestAssignmentTitle(assignment.act_source_test, assignment.title)
+    : assignment.title)
     ?? (assignment.assignment_type === 'lesson' ? assignment.lesson?.title : null)
     ?? (assignment.assignment_type === 'practice_test' ? assignment.practice_test?.name : null)
     ?? (assignment.assignment_type === 'practice_test' && assignment.act_source_test
@@ -376,7 +378,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
   let lessonAnswered = 0;
   let lessonFirstTry = 0;
   for (const stats of lessonStatsByStudent.values()) {
-    lessonAnswered += stats.answered;
+    lessonAnswered += stats.tracked;
     lessonFirstTry += stats.firstTryCorrect;
   }
   const lessonFirstTryPctCohort =
@@ -556,9 +558,9 @@ export default async function TutorAssignmentDetailPage({ params }) {
                         )
                       : null;
                   const lessonFirstTryPct =
-                    isLesson && (stu.lesson?.answered ?? 0) > 0
+                    isLesson && (stu.lesson?.tracked ?? 0) > 0
                       ? Math.round(
-                          (stu.lesson.firstTryCorrect / stu.lesson.answered) * 100,
+                          (stu.lesson.firstTryCorrect / stu.lesson.tracked) * 100,
                         )
                       : null;
                   return (

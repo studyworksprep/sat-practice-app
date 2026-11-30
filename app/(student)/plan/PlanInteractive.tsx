@@ -6,7 +6,10 @@
 
 'use client';
 
+import { PlanSectionField } from '@/lib/ui/PlanSectionField';
+import type { SectionFocus } from '@/lib/plan/section-focus';
 import { useActionState, useState } from 'react';
+import Link from 'next/link';
 import type { AdjustResult } from './actions';
 import s from './Plan.module.css';
 
@@ -14,6 +17,17 @@ type Action = (prev: AdjustResult | null, fd: FormData) => Promise<AdjustResult>
 
 const HOUR_OPTIONS = [2, 3, 5, 8, 10, 15];
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export function ViewWeek({ week }: { week: number }) {
+  const id = `plan-week-${week + 1}`;
+  return <a href={`#${id}`} className={s.primaryLink} onClick={() => {
+    const panel = document.getElementById(id);
+    if (panel instanceof HTMLDetailsElement) {
+      panel.open = true;
+      panel.querySelector('summary')?.focus();
+    }
+  }}>View Week {week + 1}</a>;
+}
 
 function Result({ state, verb }: { state: AdjustResult | null; verb: string }) {
   if (!state) return null;
@@ -29,20 +43,23 @@ function Result({ state, verb }: { state: AdjustResult | null; verb: string }) {
 export function AdjustPlanForm({
   action,
   defaults,
+  profileTarget,
 }: {
   action: Action;
-  defaults: { target: number; testDate: string; weeklyHours: number; studyDays: number[] };
+  defaults: { target: number | ''; testDate: string; weeklyHours: number; studyDays: number[]; sectionFocus?: SectionFocus };
+  profileTarget: number | null;
 }) {
   const [state, formAction, pending] = useActionState<AdjustResult | null, FormData>(action, null);
   const [open, setOpen] = useState(false);
   const days = new Set(defaults.studyDays);
   const hoursPreset = HOUR_OPTIONS.includes(defaults.weeklyHours) ? defaults.weeklyHours : 5;
 
+  const scheduleLabel = profileTarget != null ? 'Change date, hours, or days' : 'Change target, date, hours, or days';
   if (!open) {
     return (
       <div className={s.adjustRow}>
         <button type="button" className={s.secondaryBtn} onClick={() => setOpen(true)}>
-          Change target, date, hours, or days
+          {defaults.sectionFocus ? 'Change sections, hours, or study days' : scheduleLabel}
         </button>
         <Result state={state} verb="Plan updated" />
       </div>
@@ -51,11 +68,16 @@ export function AdjustPlanForm({
 
   return (
     <form action={formAction} className={s.form}>
+      {defaults.sectionFocus && <PlanSectionField styles={s} defaultValue={defaults.sectionFocus} />}
       <div className={s.fieldRow}>
-        <label className={s.field}>
+        {profileTarget != null ? <div className={s.field}>
+          <span className={s.label}>Target score</span>
+          <span>{profileTarget} · From your profile</span>
+          <Link href="/account" className={s.inlineLink}>Edit target in your profile</Link>
+        </div> : <label className={s.field}>
           <span className={s.label}>Target score</span>
           <input className={s.input} name="target" type="number" min={400} max={1600} step={10} required defaultValue={defaults.target} />
-        </label>
+        </label>}
         <label className={s.field}>
           <span className={s.label}>Test date</span>
           <input className={s.input} name="testDate" type="date" required defaultValue={defaults.testDate} />

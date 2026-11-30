@@ -32,6 +32,7 @@ import type { QuestionItemType, ReviewItemType, ReviewScheduleState } from './sc
 import type { TypedSupabaseClient } from '@/lib/supabase/server';
 import { rankLeastRecentlyAttempted } from '@/lib/practice/rank-by-attempt.mjs';
 import { visibleActQuestions } from '@/lib/practice/act-visibility';
+import { selectLessonPracticeQuestionIds } from '@/lib/lesson/practice-drill';
 
 /** Which review_queue question type a session's test_type feeds. */
 export function questionItemTypeFor(testType: 'sat' | 'act'): QuestionItemType {
@@ -266,6 +267,25 @@ export async function syncDecayedSkillReviews(
   }
 }
 
+/** A lesson only appears as due when students can actually launch its drill.
+ * Keep unavailable lessons queued so publishing a drill makes them eligible. */
+async function availableLessonChecks(supabase: TypedSupabaseClient, rows: QueueRow[]) {
+  const lessonIds = rows.filter(row => row.item_type === 'lesson_check').map(row => row.item_ref);
+  if (!lessonIds.length) return rows;
+  const { data, error } = await supabase.from('lessons')
+    .select('id, drills:questions_v2!questions_v2_drill_lesson_id_fkey!inner(id)')
+    .in('id', lessonIds)
+    .eq('status', 'published')
+    .eq('drills.pool', 'lesson_drill')
+    .eq('drills.is_published', true)
+    .eq('drills.is_broken', false)
+    .is('drills.deleted_at', null)
+    .limit(1, { referencedTable: 'drills' });
+  if (error) throw error;
+  const available = new Set(data.map(row => row.id));
+  return rows.filter(row => row.item_type !== 'lesson_check' || available.has(row.item_ref));
+}
+
 /** The student's due items, oldest due first. */
 export async function getDueReviewItems(
   supabase: TypedSupabaseClient,
@@ -273,14 +293,20 @@ export async function getDueReviewItems(
   nowIso: string,
   limit = 200,
 ): Promise<ReviewQueueItem[]> {
-  const { data } = await supabase
-    .from('review_queue')
-    .select('id, item_type, item_ref, due_at, interval_days, ease, lapses')
-    .eq('student_id', userId)
-    .lte('due_at', nowIso)
-    .order('due_at', { ascending: true })
-    .limit(limit);
-  return ((data ?? []) as QueueRow[]).map(toItem);
+  const items: ReviewQueueItem[] = [];
+  for (let offset = 0; items.length < limit;) {
+    const pageSize = Math.min(80, limit - items.length);
+    const { data, error } = await supabase.from('review_queue')
+      .select('id, item_type, item_ref, due_at, interval_days, ease, lapses')
+      .eq('student_id', userId).lte('due_at', nowIso)
+      .order('due_at').order('id').range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const rows = data ?? [];
+    items.push(...(await availableLessonChecks(supabase, rows)).map(toItem));
+    if (rows.length < pageSize) break;
+    offset += rows.length;
+  }
+  return items;
 }
 
 export interface DueSummary {
@@ -382,34 +408,20 @@ export async function buildReviewSessionQuestionIds(
     );
   }
 
-  // Lesson retrieval (plan 5.3): a due lesson resolves to a micro-drill
-  // over the skill it teaches, so the two-days-later pass is real SAT
-  // questions rather than a re-read of the lesson. A lesson with no
-  // lesson_topics skill_code contributes nothing and simply waits — it
-  // stays queued rather than being dropped, so tagging it later makes
-  // the item live without re-completing the lesson.
-  const lessonIds = dueItems
-    .filter((i) => i.itemType === 'lesson_check')
-    .slice(0, MAX_LESSONS_PER_SESSION)
-    .map((i) => i.itemRef);
-  if (lessonIds.length > 0 && chosen.length < size) {
-    const { data: topics } = await supabase
-      .from('lesson_topics')
-      .select('lesson_id, skill_code')
-      .in('lesson_id', lessonIds);
-    const skillByLesson = new Map<string, string>();
-    for (const t of topics ?? []) {
-      if (t.skill_code && !skillByLesson.has(t.lesson_id)) {
-        skillByLesson.set(t.lesson_id, t.skill_code);
-      }
-    }
-    for (const lessonId of lessonIds) {
-      if (chosen.length >= size) break;
-      const skillCode = skillByLesson.get(lessonId);
-      if (!skillCode) continue;
-      await appendSkillMicroDrill(
-        supabase, userId, skillCode, LESSON_MICRO_DRILL_COUNT, size, chosen, seen,
-      );
+  // A scheduled lesson review draws from that lesson's later-review
+  // questions first. Lessons awaiting a drill set stay queued.
+  const lessonIds = dueItems.filter((i) => i.itemType === 'lesson_check').map((i) => i.itemRef);
+  let lessonsAdded = 0;
+  for (const lessonId of lessonIds) {
+    if (chosen.length >= size || lessonsAdded >= MAX_LESSONS_PER_SESSION) break;
+    const ids = await selectLessonPracticeQuestionIds(
+      supabase, userId, lessonId, Math.min(LESSON_MICRO_DRILL_COUNT, size - chosen.length),
+      'later_review', seen,
+    );
+    if (ids.length) lessonsAdded++;
+    for (const id of ids) {
+      chosen.push(id);
+      seen.add(id);
     }
   }
 
@@ -419,9 +431,7 @@ export async function buildReviewSessionQuestionIds(
 /**
  * Append up to `count` least-recently-attempted questions from one
  * skill onto `chosen`, skipping anything already `seen` and stopping
- * at the session `size`. Shared by the skill and lesson_check legs —
- * a lesson's retrieval drill and a decayed skill's refresher want the
- * same selection, only a different reason for running.
+ * at the session `size`.
  */
 async function appendSkillMicroDrill(
   supabase: TypedSupabaseClient,
@@ -451,8 +461,6 @@ async function appendSkillMicroDrill(
   if (candidateIds.length === 0) return;
 
   // Least-recently-attempted first (never-attempted counts as oldest).
-  // Shared with the end-of-lesson drill (plan 5.2) so both surfaces
-  // order the same way.
   const { data: attempts } = await supabase
     .from('attempts')
     .select('question_id, created_at')

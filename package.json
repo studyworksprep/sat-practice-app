@@ -37,6 +37,7 @@
     "@tiptap/starter-kit": "^3.22.5",
     "@vercel/analytics": "^2.0.1",
     "fflate": "0.8.2",
+    "htmlparser2": "10.1.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.7",
     "katex": "^0.16.11",

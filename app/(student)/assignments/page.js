@@ -22,7 +22,7 @@ import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
 import { formatDate, isPastDueDate } from '@/lib/formatters';
 import s from './AssignmentsPage.module.css';
-import { defaultActFormName } from '@/lib/practice/act-form-names';
+import { actTestAssignmentTitle, defaultActFormName } from '@/lib/practice/act-form-names';
 
 export const dynamic = 'force-dynamic';
 
@@ -230,9 +230,10 @@ function CompletedCard({ row }) {
   const finishedLabel = row.student_completed_at
     ? formatDate(row.student_completed_at)
     : null;
+  const lessonReport = row.assignment_type === 'lesson' && row.lesson_id ? `/learn/${row.lesson_id}/report` : null;
   const href = row.reportSessionId
     ? `/practice/review/${row.reportSessionId}`
-    : `/assignments/${row.id}`;
+    : lessonReport ?? `/assignments/${row.id}`;
 
   return (
     <Link href={href} className={s.completedCard}>
@@ -260,7 +261,7 @@ function CompletedCard({ row }) {
         <div className={s.completedNote}>Lesson completed</div>
       )}
       <div className={s.completedFooter}>
-        {row.reportSessionId ? 'View report →' : 'View assignment →'}
+        {row.reportSessionId || lessonReport ? 'View report →' : 'View assignment →'}
       </div>
     </Link>
   );
@@ -564,6 +565,9 @@ async function loadAssignmentsData(supabase, userId) {
 // ──────────────────────────────────────────────────────────────
 
 function displayTitle(row) {
+  if (row.assignment_type === 'practice_test' && row.act_source_test) {
+    return actTestAssignmentTitle(row.act_source_test, row.title);
+  }
   if (row.title) return row.title;
   if (row.assignment_type === 'lesson') return row.lesson?.title ?? 'Lesson';
   if (row.assignment_type === 'practice_test') {

@@ -3530,6 +3530,9 @@ export type Database = {
           display_code: string | null
           domain_code: string | null
           domain_name: string | null
+          drill_lesson_id: string | null
+          drill_phase: string | null
+          drill_sequence: number | null
           hints: Json
           id: string
           is_broken: boolean
@@ -3571,6 +3574,9 @@ export type Database = {
           display_code?: string | null
           domain_code?: string | null
           domain_name?: string | null
+          drill_lesson_id?: string | null
+          drill_phase?: string | null
+          drill_sequence?: number | null
           hints?: Json
           id?: string
           is_broken?: boolean
@@ -3612,6 +3618,9 @@ export type Database = {
           display_code?: string | null
           domain_code?: string | null
           domain_name?: string | null
+          drill_lesson_id?: string | null
+          drill_phase?: string | null
+          drill_sequence?: number | null
           hints?: Json
           id?: string
           is_broken?: boolean
@@ -3640,6 +3649,13 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "questions_v2_drill_lesson_id_fkey"
+            columns: ["drill_lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "questions_v2_batch_id_fkey"
             columns: ["batch_id"]
@@ -5182,6 +5198,20 @@ export type Database = {
       }
     }
     Functions: {
+      edit_study_plan: {
+        Args: { p_edit: Json; p_plan_id: string }
+        Returns: number
+      }
+      write_study_plan_draft: {
+        Args: {
+          p_empty?: boolean
+          p_expected_updated_at?: string
+          p_meta: Json
+          p_source_plan_id?: string
+          p_tasks: Json
+        }
+        Returns: string
+      }
       act_question_stats: { Args: { p_question_id: string }; Returns: Json }
       act_question_stats_cut: {
         Args: { p_question_id: string; p_users: string[] }
@@ -5225,6 +5255,33 @@ export type Database = {
           p_weighted_total: number
         }
         Returns: number
+      }
+      record_lesson_step: {
+        Args: { p_lesson_id: string; p_block_id: string; p_complete: boolean; p_expected?: Json; p_entry?: Json }
+        Returns: boolean
+      }
+      complete_study_plan_lesson: {
+        Args: { p_lesson_id: string; p_task_id: string }
+        Returns: undefined
+      }
+      start_study_plan_practice: {
+        Args: {
+          p_filter_criteria: Json
+          p_question_ids: string[]
+          p_task_id: string
+        }
+        Returns: {
+          current_position: number
+          session_id: string
+        }[]
+      }
+      start_study_plan_test: {
+        Args: {
+          p_task_id: string
+          p_test_id: string
+          p_time_multiplier: number
+        }
+        Returns: string
       }
       create_lesson_revision: {
         Args: { p_base_lesson_id?: string; p_title?: string }

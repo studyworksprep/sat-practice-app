@@ -130,7 +130,7 @@ export function ActAttemptPanel({
         <ul className={s.rules}>
           <li>
             {untimed ? `This ${current.label} section is untimed. Work at your own pace and submit the section when you are ready.`
-              : `The ${current.label} clock starts when you press Start and does not pause. When it runs out, the section submits itself.`}
+              : `The ${current.label} clock starts when you press Start. Use Save & exit to pause it. When time runs out, the section submits itself.`}
           </li>
           <li>
             Answers save as you move between questions; you can change an

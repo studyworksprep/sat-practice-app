@@ -27,13 +27,12 @@ import {
   ACT_FORMAT_LABELS,
   breakRemainingMs,
   parsePlan,
-  sectionOverdue,
 } from '@/lib/practice/act-test-plan';
 import {
   attemptFormat,
+  attemptPath,
   attemptResultsPath,
-  completeActSection,
-  expireOverdueSection,
+  enterActSection,
   finalizeActAttempt,
   loadOwnActAttempt,
 } from '@/lib/practice-test/act-attempt';
@@ -83,21 +82,10 @@ export default async function ActAttemptEntryPage({
   let cur = plan[idx];
 
   if (cur?.status === 'in_progress' && cur.session_id) {
-    const overdue = sectionOverdue(cur);
-    const { data: s } = await supabase
-      .from('practice_sessions')
-      .select('current_position, status')
-      .eq('id', cur.session_id)
-      .maybeSingle();
-    if (!overdue && s?.status === 'in_progress') {
-      redirect(`/practice/s/${cur.session_id}/${s.current_position ?? 0}`);
-    }
-    // Deadline passed, or the session closed without the attempt
-    // hearing about it: score the section now and re-read.
-    const res = overdue
-      ? await expireOverdueSection(supabase, user.id, cur)
-      : await completeActSection(supabase, user.id, cur.session_id);
-    if (res.ok && res.done) redirect(attemptResultsPath(attemptId));
+    const result = await enterActSection(supabase, user.id, cur.session_id);
+    if (!result.ok) throw new Error(result.error);
+    if (result.redirectTo !== attemptPath(attemptId)) redirect(result.redirectTo);
+    // Expiry advanced the attempt to its intermission on this same URL.
     attempt = await loadOwnActAttempt(supabase, user.id, attemptId);
     if (!attempt) notFound();
     plan = parsePlan(attempt.sections);

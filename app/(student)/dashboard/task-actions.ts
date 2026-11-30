@@ -6,12 +6,11 @@
 // the right next screen, stamping plan_task_id onto anything it spawns so
 // the §2.1 completion triggers can mark the task done automatically:
 //
-//   drill / practice_set → build a practice_session from the task's
-//        filter_criteria (skill/domain codes straight off questions_v2's
-//        inline taxonomy), plan_task_id set → session runner. Completion
-//        is automatic (trg_plan_task_from_session).
-//   full_test → the test hub (or the specific test when the payload names
-//        one). Completion is automatic via the natural full_test match.
+//   drill / practice_set → open the linked lesson's original drills or
+//        draw from the SAT bank for mixed and standalone skill practice.
+//        plan_task_id links the session runner to automatic completion.
+//   full_test → the test hub (or a pinned test), keeping the checkpoint
+//        linked from launch through completion.
 //   lesson → the specific lesson when payload/lesson_topics resolve one,
 //        else the Learn library filtered to the task's domain.
 //   review → a session built from the §3.1 spaced-repetition queue (due
@@ -20,10 +19,8 @@
 //        hub only when there's nothing to draw.
 //   vocab / flashcards → their hubs.
 //
-// Lessons/vocab/flashcards (and a dry-queue review) have no completion
-// event, so those tasks carry a manual "Mark done" (markTaskDone,
-// completed_via='manual') — the schema documented exactly this escape
-// hatch.
+// The manual "Mark done" also supports lessons, vocab, flashcards,
+// and reviews without enough questions to launch a session.
 //
 // Both actions are plain <form action> handlers: on failure they redirect
 // back to /dashboard?error=… (no client island needed); on success they
@@ -38,6 +35,7 @@ import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/api/auth';
 import { rateLimit } from '@/lib/api/rateLimit';
 import { MANUAL_COMPLETE_TYPES } from '@/lib/plan/today';
+import { openPlanPractice, openPlanTests, parsePlanTaskId } from '@/lib/plan/student-task';
 import { SAT_TAXONOMY } from '@/lib/practice/sat-taxonomy';
 import {
   buildReviewSessionQuestionIds,
@@ -48,8 +46,13 @@ import {
 // scoring is the same intake policy the queue itself grew out of.
 import { buildWeakQueue, selectDrillQuestionIds } from '@/lib/practice/weak-queue';
 import { recommendLessonsForSkills } from '@/lib/lesson/recommend';
+import { selectLessonPracticeQuestionIds } from '@/lib/lesson/practice-drill';
 import { partitionByTechnique } from '@/lib/practice/technique-match';
+import { fetchAll } from '@/lib/api/paginate';
+import { selectMixedQuestions } from '@/lib/plan/mixed-questions';
 import type { PlanTaskType } from '@/lib/plan/generate-plan';
+import type { Json } from '@/lib/types/database';
+import type { TypedSupabaseClient } from '@/lib/supabase/server';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEFAULT_DRILL_COUNT = 8;
@@ -109,6 +112,70 @@ async function loadOwnPendingTask(
   };
 }
 
+async function startPractice(
+  supabase: TypedSupabaseClient, taskId: string, questionIds: string[], criteria: Json,
+): Promise<never> {
+  const { data: session, error } = await supabase.rpc('start_study_plan_practice', {
+    p_task_id: taskId,
+    p_question_ids: questionIds,
+    p_filter_criteria: criteria,
+  }).single();
+  if (error || !session) fail(`Could not open practice: ${error?.message ?? 'unknown error'}`);
+  revalidatePath('/dashboard');
+  revalidatePath('/plan');
+  redirect(`/practice/s/${session.session_id}/${session.current_position}`);
+}
+
+async function openLesson(
+  supabase: TypedSupabaseClient, userId: string, taskId: string, lessonId: string,
+): Promise<never> {
+  const { data: progress } = await supabase.from('lesson_progress').select('completed_at')
+    .eq('student_id', userId).eq('lesson_id', lessonId).maybeSingle();
+  if (progress?.completed_at) {
+    const { error } = await supabase.rpc('complete_study_plan_lesson', { p_task_id: taskId, p_lesson_id: lessonId });
+    if (error) fail(`Could not check off the lesson: ${error.message}`);
+    revalidatePath('/dashboard');
+    revalidatePath('/plan');
+  }
+  redirect(`/learn/${lessonId}?planTask=${taskId}`);
+}
+
+async function resolveDrillLesson(
+  supabase: TypedSupabaseClient,
+  planId: string,
+  taskType: 'drill' | 'practice_set',
+  payload: Record<string, unknown>,
+): Promise<string | null> {
+  if (payload.drill_role === 'mixed') return null;
+  if (payload.lesson_id != null) {
+    return parsePlanTaskId(payload.lesson_id) ?? fail('This drill’s lesson is unavailable.');
+  }
+
+  // Older skills-based plans group the initial lesson and its drill.
+  // Resolve only an unambiguous pair from this plan.
+  const unitKey = str(payload, 'plan_unit_key');
+  const skillCode = str(payload, 'skill_code');
+  if (taskType !== 'drill' || !unitKey || !skillCode) return null;
+  const { data: lessons, error } = await supabase.from('plan_tasks')
+    .select('payload, completed_via')
+    .eq('plan_id', planId)
+    .eq('task_type', 'lesson')
+    .eq('payload->>plan_unit_key', unitKey)
+    .eq('payload->>skill_code', skillCode)
+    .limit(2);
+  if (error) fail('Could not look up the lesson for this drill.');
+  if (lessons?.length !== 1) return null;
+
+  const lesson = lessons[0];
+  const lessonPayload = (lesson.payload ?? {}) as Record<string, unknown>;
+  if (lessonPayload.assignment_id) return null;
+  const completedLesson = lesson.completed_via?.match(/^lesson:(.+)$/)?.[1];
+  const lessonId = parsePlanTaskId(lessonPayload.lesson_id) ?? parsePlanTaskId(completedLesson);
+  if (lessonId) return lessonId;
+  const recommendations = await recommendLessonsForSkills(supabase, [skillCode]);
+  return recommendations.get(skillCode)?.[0]?.lessonId ?? null;
+}
+
 export async function startPlanTask(formData: FormData): Promise<void> {
   let ctx;
   try {
@@ -132,6 +199,12 @@ export async function startPlanTask(formData: FormData): Promise<void> {
     redirect(`/assignments/${assignmentId}`);
   }
 
+  if (task.taskType === 'drill' || task.taskType === 'practice_set' || task.taskType === 'review') {
+    const { data: session } = await openPlanPractice(supabase, user.id, new Date().toISOString())
+      .eq('plan_task_id', task.id).limit(1).maybeSingle();
+    if (session) redirect(`/practice/s/${session.id}/${session.current_position}`);
+  }
+
   switch (task.taskType) {
     case 'drill':
     case 'practice_set': {
@@ -146,6 +219,24 @@ export async function startPlanTask(formData: FormData): Promise<void> {
       if (!rl.ok) fail('Too many session starts. Please wait a moment and try again.');
 
       const fc = (payload.filter_criteria ?? {}) as Record<string, unknown>;
+      const count = Math.min(
+        Math.max(Math.floor(num(fc, 'count') ?? DEFAULT_DRILL_COUNT), 1),
+        MAX_DRILL_COUNT,
+      );
+      const lessonId = await resolveDrillLesson(supabase, plan.id, task.taskType, payload);
+      if (lessonId) {
+        const questionIds = await selectLessonPracticeQuestionIds(supabase, user.id, lessonId, count)
+          .catch(() => fail('Could not load the lesson’s drill questions. Please try again.'));
+        if (questionIds.length === 0) fail('No drill questions are available for this lesson yet.');
+        return startPractice(supabase, task.id, questionIds, {
+          kind: 'lesson_practice',
+          lesson_id: lessonId,
+          drill_role: 'practice',
+          count,
+          actual_size: questionIds.length,
+        });
+      }
+
       const skillCode = str(fc, 'skill_code') ?? str(payload, 'skill_code');
       const domainCode = str(fc, 'domain_code') ?? str(payload, 'domain_code');
       // Syllabus drills (curriculum_unit_steps) may span several skills
@@ -165,32 +256,27 @@ export async function startPlanTask(formData: FormData): Promise<void> {
       if (!skillCodes && !domainCode) {
         fail('This drill has no skill attached — ask your tutor to fix it.');
       }
-      const count = Math.min(
-        Math.max(num(fc, 'count') ?? DEFAULT_DRILL_COUNT, 1),
-        MAX_DRILL_COUNT,
-      );
-
       // Candidates from the inline v2 taxonomy, easy→hard (§3.2
       // difficulty ramping — the drill warms up before it bites;
       // unknown difficulty sorts last), display_code as the
       // deterministic tiebreak.
-      let candidateQuery = supabase
-        .from('questions_v2')
-        .select('id, display_code, skill_code')
-        .eq('is_published', true)
-        .eq('is_broken', false)
-        .is('deleted_at', null)
-        // Opt-in import batches are excluded from every auto-selector.
-        .eq('pool', 'standard')
-        .order('difficulty', { ascending: true, nullsFirst: false })
-        .order('display_code', { ascending: true })
-        .limit(500);
-      candidateQuery = skillCodes
-        ? candidateQuery.in('skill_code', skillCodes)
-        : candidateQuery.eq('domain_code', domainCode!);
-      const { data: candidateRows, error: qErr } = await candidateQuery;
-      if (qErr) fail(`Could not load questions: ${qErr.message}`);
-      let candidates = candidateRows ?? [];
+      const isMixed = payload.drill_role === 'mixed' || (task.taskType === 'practice_set' && !payload.drill_role);
+      const candidateQuery = () => {
+        const query = supabase
+          .from('questions_v2')
+          .select('id, display_code, skill_code, difficulty')
+          .eq('is_published', true)
+          .eq('is_broken', false)
+          .is('deleted_at', null)
+          .eq('pool', 'standard');
+        return skillCodes ? query.in('skill_code', skillCodes) : query.eq('domain_code', domainCode!);
+      };
+      // A cap on the easiest candidates can exclude entire levels and skills.
+      const order = [{ column: 'difficulty' }, { column: 'display_code' }, { column: 'id' }];
+      let candidates = isMixed
+        ? await fetchAll(candidateQuery, { order }).catch(() => fail('Could not load mixed practice questions.'))
+        : await candidateQuery().order('difficulty', { nullsFirst: false }).order('display_code').limit(500)
+          .then(({ data, error }) => error ? fail(`Could not load questions: ${error.message}`) : data ?? []);
       if (candidates.length === 0) {
         fail('No published questions match this drill right now.');
       }
@@ -231,63 +317,48 @@ export async function startPlanTask(formData: FormData): Promise<void> {
       // drill should stretch the student before it repeats them. Within
       // a technique-narrowed drill that ordering applies to the matching
       // questions first, then to the top-up.
-      const { data: answered } = await supabase
+      const attempts = () => supabase
         .from('attempts')
         .select('question_id')
-        .eq('user_id', user.id)
-        .in('question_id', candidateIds);
+        .eq('user_id', user.id);
+      const answered = isMixed
+        ? await fetchAll(attempts, { order: { column: 'id' } })
+          .catch(() => fail('Could not load your practice history. Please try again.'))
+        : (await attempts().in('question_id', candidateIds)).data;
       const answeredSet = new Set((answered ?? []).map((r) => r.question_id));
       const freshFirst = (ids: string[]) => [
         ...ids.filter((id) => !answeredSet.has(id)),
         ...ids.filter((id) => answeredSet.has(id)),
       ];
-      const questionIds = [
+      const questionIds = isMixed ? selectMixedQuestions(candidates, count, skillCodes, answeredSet, matchingIds) : [
         ...freshFirst(candidateIds.filter((id) => matchingIds.has(id))),
         ...freshFirst(candidateIds.filter((id) => !matchingIds.has(id))),
       ].slice(0, count);
       const techniqueMatched = questionIds.filter((id) => matchingIds.has(id)).length;
 
-      const { data: session, error: insErr } = await supabase
-        .from('practice_sessions')
-        .insert({
-          user_id: user.id,
-          test_type: plan.testType,
-          mode: 'practice',
-          question_ids: questionIds,
-          current_position: 0,
-          plan_task_id: task.id,
-          filter_criteria: {
-            source: 'study_plan',
-            plan_task_id: task.id,
-            skill_code: skillCode,
-            skill_codes: skillCodes,
-            domain_code: domainCode,
-            ...(techniqueIds.length > 0 ? { technique_ids: techniqueIds, technique_matched: techniqueMatched } : {}),
-            ...(str(payload, 'drill_role') ? { drill_role: str(payload, 'drill_role') } : {}),
-            count,
-            actual_size: questionIds.length,
-          },
-        })
-        .select('id')
-        .single();
-      if (insErr || !session) {
-        fail(`Could not start the drill: ${insErr?.message ?? 'unknown error'}`);
-      }
-      redirect(`/practice/s/${session.id}/0`);
-      break;
+      return startPractice(supabase, task.id, questionIds, {
+        skill_code: skillCode,
+        skill_codes: skillCodes,
+        domain_code: domainCode,
+        ...(techniqueIds.length > 0 ? { technique_ids: techniqueIds, technique_matched: techniqueMatched } : {}),
+        ...(str(payload, 'drill_role') ? { drill_role: str(payload, 'drill_role') } : {}),
+        count,
+        actual_size: questionIds.length,
+      });
     }
 
     case 'full_test': {
-      const testId = str(payload, 'practice_test_id');
-      // Completion rides the natural full_test match — any completed
-      // full test satisfies the earliest pending checkpoint.
-      redirect(testId ? `/practice/test/${testId}` : '/practice/tests');
-      break;
+      if (plan.testType !== 'sat') redirect('/practice/tests?test=act');
+      const { data: attempt } = await openPlanTests(supabase, user.id)
+        .eq('plan_task_id', task.id).limit(1).maybeSingle();
+      if (attempt) redirect(`/practice/test/attempt/${attempt.id}`);
+      const testId = parsePlanTaskId(payload.practice_test_id);
+      redirect(`${testId ? `/practice/test/${testId}` : '/practice/tests'}?planTask=${task.id}`);
     }
 
     case 'lesson': {
       const lessonId = str(payload, 'lesson_id');
-      if (lessonId && UUID_RE.test(lessonId)) redirect(`/learn/${lessonId}`);
+      if (lessonId && UUID_RE.test(lessonId)) return openLesson(supabase, user.id, task.id, lessonId);
 
       // Resolve by skill code via the shared §3.3 recommender
       // (lesson_topics → published lessons).
@@ -295,7 +366,7 @@ export async function startPlanTask(formData: FormData): Promise<void> {
       if (skillCode) {
         const recs = await recommendLessonsForSkills(supabase, [skillCode]);
         const rec = recs.get(skillCode)?.[0];
-        if (rec) redirect(`/learn/${rec.lessonId}`);
+        if (rec) return openLesson(supabase, user.id, task.id, rec.lessonId);
       }
 
       // Fall back to the library, filtered to the task's domain.
@@ -323,10 +394,13 @@ export async function startPlanTask(formData: FormData): Promise<void> {
       try {
         await syncDecayedSkillReviews(supabase, user.id);
       } catch { /* best-effort — question items still flow */ }
-      const due = await getDueReviewItems(supabase, user.id, nowIso);
-      let questionIds = await buildReviewSessionQuestionIds(
-        supabase, user.id, due, REVIEW_TASK_SIZE,
-      );
+      let questionIds: string[];
+      try {
+        const due = await getDueReviewItems(supabase, user.id, nowIso);
+        questionIds = await buildReviewSessionQuestionIds(supabase, user.id, due, REVIEW_TASK_SIZE);
+      } catch {
+        fail('Could not load your review questions. Please try again.');
+      }
       if (questionIds.length === 0) {
         const scored = await buildWeakQueue(supabase, user.id);
         questionIds = selectDrillQuestionIds(scored, REVIEW_TASK_SIZE);
@@ -335,29 +409,7 @@ export async function startPlanTask(formData: FormData): Promise<void> {
         redirect('/review');
       }
 
-      const { data: session, error: insErr } = await supabase
-        .from('practice_sessions')
-        .insert({
-          user_id: user.id,
-          test_type: 'sat',
-          mode: 'review',
-          question_ids: questionIds,
-          current_position: 0,
-          plan_task_id: task.id,
-          filter_criteria: {
-            kind: 'srs_due',
-            source: 'study_plan',
-            plan_task_id: task.id,
-            size: questionIds.length,
-          },
-        })
-        .select('id')
-        .single();
-      if (insErr || !session) {
-        fail(`Could not start the review: ${insErr?.message ?? 'unknown error'}`);
-      }
-      redirect(`/practice/s/${session.id}/0`);
-      break;
+      return startPractice(supabase, task.id, questionIds, { kind: 'srs_due', size: questionIds.length });
     }
 
     case 'vocab':

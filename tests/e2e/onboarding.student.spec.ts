@@ -170,17 +170,44 @@ test.describe('onboarding intake', () => {
     // Coverage tasks carry no "why" line (owner note 3).
     await expect(page.getByText('Part of covering every topic in order')).toHaveCount(0);
 
-    // Activate → the dashboard, with the plan's tasks under "Coming up".
+    // Activate → the dashboard, with the plan's tasks under "Your tasks".
     await page.getByRole('button', { name: 'Start my plan' }).click();
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: 'Coming up' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your tasks' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Full plan →' })).toBeVisible();
 
     // The plan hub is reachable and shows where the student is.
     await page.goto('/plan');
-    await expect(page.getByRole('heading', { name: /foundations plan/i })).toBeVisible();
-    await expect(page.getByText(/week 1 of/i).first()).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Progress by section' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'My SAT Study Plan' })).toBeVisible();
+    const weeklyCard = page.getByRole('region', { name: 'This week', exact: true });
+    await expect(weeklyCard.getByText(/week 1 of/i)).toBeVisible();
+    await expect(weeklyCard.getByText(/tasks? complete/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your preparation so far' })).toBeVisible();
+
+    await expect(page.getByRole('heading', { name: 'Week by week' })).toBeVisible();
+    const tabs = page.getByRole('tablist', { name: 'Study plan phases' });
+    const coverage = tabs.getByRole('tab', { name: 'Coverage' });
+    const focus = tabs.getByRole('tab', { name: 'Focus' });
+    const rehearsal = tabs.getByRole('tab', { name: 'Rehearsal' });
+    await expect(coverage).toContainText('Learn each topic');
+    await expect(focus).toContainText('Build weaker skills');
+    await expect(rehearsal).toContainText('Practice for test day');
+    await expect(coverage).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#plan-week-1')).toBeVisible();
+    await focus.click();
+    await expect(page.getByRole('tabpanel', { name: 'Focus' })).toBeVisible();
+    await expect(page.locator('#plan-week-1')).toBeHidden();
+    await focus.press('ArrowRight');
+    await expect(rehearsal).toBeFocused();
+    await expect(rehearsal).toHaveAttribute('aria-selected', 'true');
+    const lastWeek = page.getByRole('tabpanel').locator('details').last();
+    const weekId = await lastWeek.getAttribute('id');
+    await coverage.click();
+    await page.goto(`/plan#${weekId}`);
+    await expect(rehearsal).toHaveAttribute('aria-selected', 'true');
+    await expect(lastWeek).toHaveAttribute('open', '');
+    await page.getByText('Plan settings', { exact: true }).click();
+    await expect(page.getByRole('button', { name: /Change .*days/ })).toBeVisible();
 
     // The intake is done: the dashboard no longer bounces.
     await page.goto('/dashboard');

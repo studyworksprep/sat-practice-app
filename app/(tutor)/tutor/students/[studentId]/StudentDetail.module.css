@@ -345,7 +345,6 @@
 .sessionRowDate { font-size: 13px; font-weight: 600; color: var(--fg1); }
 .sessionRowMeta { font-size: 11px; color: var(--fg3); }
 .sessionRowTag  { color: var(--color-diff-med-fg); font-weight: 600; }
-.sessionRowChevron { color: var(--fg3); font-size: 14px; flex-shrink: 0; }
 
 /* ---------- Assignments panel ---------- */
 

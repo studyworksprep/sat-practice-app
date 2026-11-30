@@ -97,7 +97,7 @@
 
 .header {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--s4);
   padding: 10px 14px;
@@ -108,6 +108,7 @@
   margin: var(--s4) var(--s5) var(--s3);
 }
 
+.header:has(.timerSlot) { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 .headerLeft {
   display: flex;
   flex-direction: column;
@@ -115,12 +116,6 @@
   min-width: 0;
 }
 
-.progress {
-  font-size: 13px;
-  color: var(--fg1);
-  font-weight: 700;
-  line-height: 1.2;
-}
 
 .meta {
   font-size: 11px;
@@ -423,10 +418,14 @@
    card. */
 .controls {
   display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
   margin-top: var(--s2);
+}
+
+.controls > .error {
+  flex-basis: 100%;
 }
 
 /* ── Keyboard focus (§6.3) ─────────────────────────────────── */
@@ -437,43 +436,122 @@
   outline-offset: 2px;
 }
 
-/* ── Mobile breakpoints (§6.3) ─────────────────────────────────
-   The runner previously had zero width queries; the content pane
-   already stacks at 820px via QuestionRenderer. These cover the
-   chrome around it: tighter header margins, wrapped toolbars, and
-   no uppercase meta line on phones. */
+/* The same secondary controls stay mounted across desktop and compact layouts. */
+.toolsWrap, .toolsMenu { display: contents; }
+.moreBtn, .savedToolLabel { display: none; }
+.timerSlot, .exitSlot, .inlineTool { display: flex; align-items: center; }
+.mapTrigger { align-items: center; font-family: inherit; cursor: pointer; }
+.mapChevron { transform: rotate(90deg); color: var(--fg3); }
+.mapTrigger:focus-visible, .moreBtn:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: 2px; }
 
-@media (max-width: 720px) {
-  .header {
-    margin: var(--s2) var(--s2) var(--s2);
-    padding: 8px 10px;
-    gap: var(--s2);
+@media (max-width: 75rem), (pointer: coarse) and (max-width: 90rem) {
+  .header, .header:has(.timerSlot) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 12px;
+    padding: 4px 8px;
   }
-  .meta { display: none; }
-  .headerRight { flex-wrap: wrap; row-gap: 4px; }
-  .hintsPanel, .detourPanel { margin-left: var(--s2); margin-right: var(--s2); }
-}
-
-@media (max-width: 560px) {
-  .article { padding: var(--s3); }
-  .header {
-    grid-template-columns: minmax(0, 1fr);
+  .headerLeft, .markBtn > span { display: none; }
+  .headerCenter, .headerRight { gap: 3px; }
+  .headerRight { margin-inline-start: auto; }
+  .headerCenter { border-radius: 10px; background: var(--color-slate-50); }
+  .navArrowBtn, .mapTrigger, .markBtn, .calculatorBtn:global(.sw-tool-btn), .moreBtn {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+    display: inline-flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--color-navy-900);
+    font: 650 13px/1 var(--font-sans);
+    cursor: pointer;
+    white-space: nowrap;
   }
-  .headerLeft { grid-row: 1; }
-  .progress { white-space: nowrap; }
-  .headerCenter {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: start;
-    padding-top: 4px;
+  .navArrowBtn:disabled { background: transparent; border-color: transparent; }
+  .mapTrigger { gap: 4px; }
+  .mapTrigger:hover, .moreBtn:hover, .moreBtn[aria-expanded="true"] { background: var(--color-slate-100); }
+  .mapTrigger .progressPillCurrent { font-size: 18px; }
+  .mapTrigger .progressPillDivider { font-size: 11px; }
+  .markBtnActive { background: #fff4d3; border-color: #e8c46f; }
+  .markBtn svg { color: #966816; }
+  .calculatorBtn:global(.sw-tool-btn-active) { border-color: #b7c8d5; background: #e8f0f5; }
+  .calculatorBtn :global(.sw-tool-btn-label) { font: inherit; }
+  .toolsWrap { display: block; }
+  .toolsMenu { display: none; }
+  .toolsMenu[data-open="true"] {
+    box-sizing: border-box;
+    position: absolute;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-end: 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    width: min(226px, 100%);
+    max-height: 75dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card, white);
+    box-shadow: 0 10px 30px rgb(16 42 67 / 16%);
   }
-  .headerRight {
-    grid-column: 1 / -1;
-    grid-row: 3;
+  .toolsMenu :global(.sw-tool-btn), .inlineTool > div > button:first-child, .exitSlot .saveExitBtn {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
     justify-content: flex-start;
-    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    font: 600 14px/1.2 var(--font-sans);
+    color: var(--fg1);
+    text-align: start;
   }
-  .navBtn { padding: 8px 14px; }
+  .toolsMenu :global(.sw-tool-btn-label), .savedToolLabel { display: inline; font: inherit; }
+  .toolsMenu :global(.sw-tool-btn:hover), .toolsMenu :global(.sw-tool-btn-active), .exitSlot .saveExitBtn:hover { background: var(--color-slate-50); }
+  .toolsMenu .inlineTool, .toolsMenu .inlineTool > div { display: block; }
+  .toolsMenu:has(.inlineTool [role="dialog"]:not([aria-hidden="true"])) { width: min(480px, 100%); }
+  .toolsMenu:has(.inlineTool [role="dialog"]:not([aria-hidden="true"])) > :not(.inlineTool:has([role="dialog"]:not([aria-hidden="true"]))) { display: none; }
+  .inlineTool [role="dialog"] {
+    position: static;
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    border: 0;
+    box-shadow: none;
+    margin: 0;
+  }
+  .exitSlot { margin-top: 3px; padding-top: 4px; border-top: 1px solid var(--border); }
+}
+@media (max-width: 640px) {
+  .header, .header:has(.timerSlot) { flex-wrap: wrap; gap: 0; margin: 6px; padding: 3px 5px; }
+  .headerRight { gap: 0; }
+  .headerCenter { gap: 0; }
+  .calculatorBtn :global(.sw-tool-btn-label), .moreBtn > span { display: none; }
+  .timerSlot { order: 1; flex-basis: 100%; padding-top: 2px; }
+  .hintsPanel, .detourPanel { margin-inline: var(--s2); }
+  .article { padding: var(--s3); }
+}
+@media (max-width: 360px) {
+  .header, .header:has(.timerSlot) { margin-inline: 3px; padding-inline: 2px; }
+  .mapTrigger { padding-inline: 3px; gap: 2px; }
 }
 
 /* §6.3b: name the question card so the View Transition animates

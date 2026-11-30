@@ -3,7 +3,7 @@
 //   rpc(get_plan_inputs) → generatePlan() → write study_plan + plan_tasks
 //
 // The plan is written as a DRAFT (the tutor/student reviews before it
-// goes active, §2.4). Regenerating replaces the prior draft for the same
+// goes active, §2.4). Regenerating updates the prior draft for the same
 // (student, test_type). Authorization rides on RLS: the study_plans /
 // plan_tasks policies gate on can_view(student_id), so a student can
 // generate for themselves and a tutor for a visible student — anyone
@@ -13,14 +13,18 @@
 
 import { requireUser } from '@/lib/api/auth';
 import { actionFail, ApiError } from '@/lib/api/response';
-import { generatePlan, LOW_EVIDENCE_ATTEMPTS } from './generate-plan';
+import { composePhases, daysBetween, generatePlan, LOW_EVIDENCE_ATTEMPTS } from './generate-plan';
 import { applyEvidencePriors, mapSkillRow } from './plan-inputs';
+import { isSectionFocus, storedSectionFocus, type SectionFocus } from './section-focus';
 import { loadSyllabusInputs } from './unit-steps';
+import { editorConfig, filterCustomizedTasks, planStartDate, record, stampGeneratedTasks } from './customization';
+import { loadPlanForGeneration } from './editor-state';
 import { deriveMode, parseIntakeRow } from './intake';
 import { runRepaceForStudent, writeDraftPlan } from './repace-runner';
 import type { PlanMode, PlanPhase, SkillState } from './generate-plan';
 import type { PlanComposition } from './plan-inputs';
 import type { ActionResult } from '@/lib/types';
+import type { Json } from '@/lib/types/database';
 
 type GenerateStudyPlanResult = ActionResult<{
   planId: string;
@@ -32,9 +36,12 @@ type GenerateStudyPlanResult = ActionResult<{
 }>;
 
 export interface GenerateStudyPlanArgs {
+  /** Start a new empty draft; existing drafts are archived for history. */
+  empty?: boolean;
   /** Defaults to the caller (self-serve); a tutor passes a visible student's id. */
   studentId?: string;
-  goalScore: number;
+  /** Omit to use the student's current profile target. */
+  goalScore?: number;
   testDate: string; // ISO yyyy-mm-dd
   weeklyHours: number;
   /** Baseline scaled score; if omitted, the current predicted band total is used. */
@@ -51,6 +58,7 @@ export interface GenerateStudyPlanArgs {
   studyDays?: number[] | null;
   targets?: string[] | null;
   fullTests?: boolean;
+  sectionFocus?: SectionFocus;
   selfRating?: Record<string, number | null> | null;
 }
 
@@ -70,8 +78,15 @@ export async function generateStudyPlan(
   const studentId = args.studentId ?? user.id;
   const testType = args.testType ?? 'sat';
 
+  let goalScore = args.goalScore;
+  if (goalScore == null && testType === 'sat') {
+    const { data: student, error } = await supabase.from('profiles')
+      .select('target_sat_score').eq('id', studentId).maybeSingle();
+    if (error) return actionFail('Could not load the student target score.');
+    goalScore = student?.target_sat_score ?? undefined;
+  }
   // Validate the intake fields.
-  if (!Number.isFinite(args.goalScore) || args.goalScore < 400 || args.goalScore > 1600) {
+  if (goalScore == null || !Number.isFinite(goalScore) || goalScore < 400 || goalScore > 1600) {
     return actionFail('Enter a target score between 400 and 1600.');
   }
   if (!args.testDate || !/^\d{4}-\d{2}-\d{2}$/.test(args.testDate)) {
@@ -80,6 +95,28 @@ export async function generateStudyPlan(
   if (!Number.isFinite(args.weeklyHours) || args.weeklyHours < 1 || args.weeklyHours > 40) {
     return actionFail('Weekly hours must be between 1 and 40.');
   }
+  if (args.sectionFocus !== undefined && !isSectionFocus(args.sectionFocus)) return actionFail('Choose an SAT section.');
+  const today = new Date().toISOString().slice(0, 10);
+  if (args.testDate <= today) return actionFail('Choose a future test date.');
+  if (args.empty) {
+    const result = await writeDraftPlan(supabase, {
+      studentId, createdBy: user.id, testType, goalScore,
+      startingScore: null, testDate: args.testDate, weeklyHours: args.weeklyHours,
+      empty: true, rationale: 'Built by your tutor, one unit or task at a time.',
+    }, []);
+    return result.ok
+      ? { ok: true, planId: result.planId, weeks: Math.ceil(daysBetween(today, args.testDate) / 7), taskCount: 0, rationale: 'Built by your tutor.', mode: 'self_directed', phases: [] }
+      : actionFail(result.error);
+  }
+  let previous: Awaited<ReturnType<typeof loadPlanForGeneration>>;
+  try {
+    previous = await loadPlanForGeneration(supabase, studentId, testType);
+  } catch (err) {
+    return actionFail(err instanceof Error ? err.message : 'Could not load the current plan.');
+  }
+  // Choosing the automatic builder is an explicit switch from a blank
+  // plan. Student rebuilds and cron re-pacing never make that switch.
+  const generationConfig = { ...record(previous.plan?.config), editor: { ...record(record(previous.plan?.config).editor), manual: false } };
 
   // Assemble per-skill inputs (coverage + curriculum + learnability + lessons).
   const { data: rows, error: inErr } = await supabase.rpc('get_plan_inputs', {
@@ -97,7 +134,9 @@ export async function generateStudyPlan(
   let mode = args.mode ?? null;
   let prepLevel = args.prepLevel ?? null;
   let intent = args.intent ?? null;
+  const sectionFocus = args.sectionFocus ?? storedSectionFocus(previous.plan?.config);
   let composition: Omit<PlanComposition, 'mode'> = {
+    sectionFocus,
     studyDays: args.studyDays ?? null,
     targets: args.targets ?? null,
     fullTests: args.fullTests ?? true,
@@ -115,18 +154,20 @@ export async function generateStudyPlan(
       prepLevel = intake.prepLevel;
       intent = intake.intent;
       composition = {
+        sectionFocus,
         studyDays: intake.studyDays,
         targets: intake.targets.map((t) => t.skillCode),
         fullTests: intake.fullTests,
         selfRating: intake.selfRating as Record<string, number | null> | null,
       };
     } else {
-      mode = rawSkills.some((s) => s.attemptsCount >= LOW_EVIDENCE_ATTEMPTS)
+      mode = rawSkills.some((s) => (sectionFocus === 'both' || s.section === sectionFocus) && s.attemptsCount >= LOW_EVIDENCE_ATTEMPTS)
         ? 'targeted'
         : 'foundations';
     }
   }
-  const skills = applyEvidencePriors(rawSkills, composition);
+  const excluded = new Set(editorConfig(previous.plan?.config).excludedSkills);
+  const skills = applyEvidencePriors(rawSkills, composition).filter((s) => !excluded.has(s.skillCode));
   // Unit syllabi (flag `unit_syllabus`): null → pre-syllabus generator.
   const syllabus = await loadSyllabusInputs(supabase, studentId, testType);
 
@@ -140,9 +181,10 @@ export async function generateStudyPlan(
     startingScore = band?.[0]?.total_scaled ?? null;
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const anchor = previous.plan ? planStartDate(previous.plan.config, previous.plan.created_at, previous.tasks.map((t) => t.scheduled_date)) : today;
+  const elapsed = Math.max(0, Math.floor(daysBetween(anchor, today) / 7));
   const draft = generatePlan({
-    goalScore: args.goalScore,
+    goalScore,
     startingScore,
     testDate: args.testDate,
     today,
@@ -153,10 +195,16 @@ export async function generateStudyPlan(
     studyDays: composition.studyDays,
     targets: composition.targets,
     fullTests: composition.fullTests,
+    sectionFocus,
     unitSteps: syllabus?.unitSteps ?? null,
     sectionSteps: syllabus?.sectionSteps ?? null,
     completedLessonIds: syllabus?.completedLessonIds ?? null,
+    elapsedWeeks: elapsed,
   });
+
+  if (sectionFocus !== 'both' && draft.tasks.length === 0) {
+    return actionFail('There are no available units to schedule in this section.');
+  }
 
   const written = await writeDraftPlan(
     supabase,
@@ -164,7 +212,7 @@ export async function generateStudyPlan(
       studentId,
       createdBy: user.id,
       testType,
-      goalScore: args.goalScore,
+      goalScore,
       startingScore,
       testDate: args.testDate,
       weeklyHours: args.weeklyHours,
@@ -172,10 +220,13 @@ export async function generateStudyPlan(
       prepLevel,
       intent,
       rationale: draft.rationale,
-      phases: draft.phases,
+      phases: composePhases(draft.mode, elapsed + draft.weeks, sectionFocus === 'both' && composition.fullTests),
       composition,
+      sourcePlanId: previous.plan?.id,
+      expectedUpdatedAt: previous.plan?.updated_at,
+      editor: generationConfig.editor as Json,
     },
-    draft.tasks,
+    filterCustomizedTasks(stampGeneratedTasks(draft.tasks.map((t) => ({ ...t, weekIndex: t.weekIndex + elapsed }))), generationConfig, previous.existing),
   );
   if (!written.ok) return actionFail(`Could not create the plan: ${written.error}`);
 

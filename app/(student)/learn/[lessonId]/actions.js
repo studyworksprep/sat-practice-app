@@ -14,15 +14,16 @@
 'use server';
 
 import { after } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { requireUser } from '@/lib/api/auth';
 import { actionFail, ApiError } from '@/lib/api/response';
 import { rateLimit } from '@/lib/api/rateLimit';
-import { applyCheckAttempt } from '@/lib/lesson/runtime-progress.mjs';
 import { selectLessonPracticeQuestionIds } from '@/lib/lesson/practice-drill';
 import { markLessonAssignmentsComplete } from '@/lib/lesson/assignment-completion';
 import { enqueueLessonRetrieval } from '@/lib/review/queue';
+import { parsePlanTaskId } from '@/lib/plan/student-task';
 
 async function loadOrCreateProgress(supabase, lessonId, userId) {
   const { data: existing } = await supabase
@@ -67,70 +68,29 @@ async function loadProgress(supabase, lessonId, userId) {
 }
 
 export async function markBlockComplete(lessonId, blockId) {
-  const { user, supabase } = await requireUser();
-  const progress = await loadOrCreateProgress(supabase, lessonId, user.id);
-  const completedSet = new Set(progress.completed_blocks || []);
-  if (!completedSet.has(blockId)) {
-    completedSet.add(blockId);
-    await applyUpdates(supabase, lessonId, user.id, {
-      completed_blocks: [...completedSet],
-    });
-  }
-  return loadProgress(supabase, lessonId, user.id);
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc('record_lesson_step', {
+    p_lesson_id: lessonId, p_block_id: blockId, p_complete: true,
+  });
+  if (error) throw new Error(error.message);
 }
 
-// Both submit actions persist EVERY attempt: the entry accumulates an
-// attempts array via applyCheckAttempt (shared with the slideshow's
-// local state). markComplete=false is the runtime's signal that this
-// attempt doesn't finalize the block — a wrong answer on a retry check
-// or a gated Desmos activity — so the block stays out of
-// completed_blocks and the Continue gate holds across a reload.
-export async function submitCheckAnswer(lessonId, blockId, selected, correct, options = {}) {
-  const markComplete = options?.markComplete !== false;
+export async function markLessonComplete(lessonId, planTaskId = null) {
   const { user, supabase } = await requireUser();
-  const progress = await loadOrCreateProgress(supabase, lessonId, user.id);
-  const completedSet = new Set(progress.completed_blocks || []);
-  if (markComplete) completedSet.add(blockId);
-  const answers = { ...(progress.check_answers || {}) };
-  answers[blockId] = applyCheckAttempt(answers[blockId], {
-    selected,
-    correct,
-    at: new Date().toISOString(),
-  });
-  await applyUpdates(supabase, lessonId, user.id, {
-    completed_blocks: [...completedSet],
-    check_answers: answers,
-  });
-  return loadProgress(supabase, lessonId, user.id);
-}
-
-export async function submitDesmosResult(lessonId, blockId, correct, options = {}) {
-  const markComplete = options?.markComplete !== false;
-  const { user, supabase } = await requireUser();
-  const progress = await loadOrCreateProgress(supabase, lessonId, user.id);
-  const completedSet = new Set(progress.completed_blocks || []);
-  if (markComplete) completedSet.add(blockId);
-  const answers = { ...(progress.check_answers || {}) };
-  answers[blockId] = applyCheckAttempt(answers[blockId], {
-    selected: null,
-    correct,
-    at: new Date().toISOString(),
-    type: 'desmos_interactive',
-  });
-  await applyUpdates(supabase, lessonId, user.id, {
-    completed_blocks: [...completedSet],
-    check_answers: answers,
-  });
-  return loadProgress(supabase, lessonId, user.id);
-}
-
-export async function markLessonComplete(lessonId) {
-  const { user, supabase } = await requireUser();
-  await loadOrCreateProgress(supabase, lessonId, user.id);
   const completedAt = new Date().toISOString();
-  await applyUpdates(supabase, lessonId, user.id, {
-    completed_at: completedAt,
-  });
+  const taskId = parsePlanTaskId(planTaskId);
+  if (taskId) {
+    const { error } = await supabase.rpc('complete_study_plan_lesson', {
+      p_task_id: taskId,
+      p_lesson_id: lessonId,
+    });
+    if (error) throw new Error(error.message);
+    revalidatePath('/dashboard');
+    revalidatePath('/plan');
+  } else {
+    await loadOrCreateProgress(supabase, lessonId, user.id);
+    await applyUpdates(supabase, lessonId, user.id, { completed_at: completedAt });
+  }
   // Any open assignment of this lesson is now complete too. Awaited
   // rather than deferred so the student's assignments page reflects it
   // on their very next navigation; wrapped so a stamping failure can
@@ -154,8 +114,8 @@ export async function markLessonComplete(lessonId) {
   return loadProgress(supabase, lessonId, user.id);
 }
 
-// Practice at the end (plan 5.2). Starts a practice session over the
-// lesson's own pattern/skill and redirects into the runner — the same
+// Practice at the end (plan 5.2). Starts a session over the lesson's
+// authored drill questions and redirects into the runner — the same
 // practice_sessions shape the Review page's drills create, so the
 // runner and its completion flow need no special case.
 //
@@ -182,9 +142,12 @@ export async function createLessonPracticeDrill(lessonId) {
     return actionFail('Too many practice sessions started. Please wait a moment.');
   }
 
-  const questionIds = await selectLessonPracticeQuestionIds(
-    supabase, user.id, lessonId,
-  );
+  let questionIds;
+  try {
+    questionIds = await selectLessonPracticeQuestionIds(supabase, user.id, lessonId);
+  } catch {
+    return actionFail('Could not load the lesson’s drill questions. Please try again.');
+  }
   if (questionIds.length === 0) {
     return actionFail('No practice questions are available for this lesson yet.');
   }

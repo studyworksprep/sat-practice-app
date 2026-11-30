@@ -18,9 +18,11 @@
 'use server';
 
 import { after } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/api/auth';
 import { actionFail, ApiError } from '@/lib/api/response';
 import { rateLimit } from '@/lib/api/rateLimit';
+import { actSessionClock, matchesActRunner } from './act-session-clock';
 import { completeActSection, finalizeLegacyActSession } from '@/lib/practice-test/act-attempt';
 import { applyWatermark } from '@/lib/content/watermark';
 import { extractMcqCorrectId, formatSprCorrect } from '@/lib/practice/correct-answer';
@@ -160,7 +162,7 @@ export async function submitAnswer(
     rateLimit(`practice-submit:${user.id}`, { limit: 120, windowMs: 60_000 }),
     supabase
       .from('practice_sessions')
-      .select('id, user_id, question_ids, filter_criteria, created_at, test_type, mode')
+      .select('id, user_id, status, question_ids, filter_criteria, created_at, test_type, mode')
       .eq('id', sessionId)
       .maybeSingle(),
   ]);
@@ -181,7 +183,11 @@ export async function submitAnswer(
   // ACT practice tests run the shared runner in test mode: answers
   // can be changed until the set is submitted (last answer wins, as
   // on the real test) and no grading leaves the server per question.
-  const isTestMode = isAct && sessionCriteria(session.filter_criteria)?.kind === 'practice_test';
+  const clock = actSessionClock(session.test_type, session.filter_criteria);
+  const isTestMode = !!clock;
+  if (clock && (session.status !== 'in_progress' || !matchesActRunner(clock, formData.get('clockVersion')))) {
+    return actionFail('This section has changed. Reopen it from Practice Tests.');
+  }
   const sessionFloor = session.created_at ?? '1970-01-01T00:00:00Z';
 
   let isCorrect = false;
@@ -472,19 +478,24 @@ export async function submitPracticeSession(
 
   const { data: session } = await supabase
     .from('practice_sessions')
-    .select('id, user_id, status, filter_criteria, test_type')
+    .select('id, user_id, status, filter_criteria, test_type, plan_task_id')
     .eq('id', sessionId)
     .maybeSingle();
   if (!session) return actionFail('Session not found');
   if (session.user_id !== user.id) return actionFail('Session not found');
   if (session.status === 'abandoned') return actionFail('Session was abandoned');
 
+  const clock = actSessionClock(session.test_type, session.filter_criteria);
+  if (clock && session.status !== 'completed' && !matchesActRunner(clock, formData.get('clockVersion'))) {
+    return actionFail('This section has changed. Reopen it from Practice Tests.');
+  }
+
   // Flip the session to completed if it isn't already. The
   // ownership check above covers the security gate; the status
   // guard here just means a re-submit is a no-op write rather
   // than a redundant flip.
   if (session.status !== 'completed') {
-    const { error } = await supabase
+    const close = supabase
       .from('practice_sessions')
       .update({
         status: 'completed',
@@ -492,8 +503,20 @@ export async function submitPracticeSession(
       })
       .eq('id', sessionId)
       .eq('status', 'in_progress');
+    const { data: completed, error } = await (clock
+      ? close.eq('filter_criteria', JSON.stringify(clock)) : close).select('id').maybeSingle();
     if (error) return actionFail(`Could not submit session: ${error.message}`);
+    if (!completed) {
+      // A concurrent Finish may already have succeeded.
+      const { data: current } = await supabase.from('practice_sessions')
+        .select('status').eq('id', sessionId).eq('user_id', user.id).maybeSingle();
+      if (current?.status !== 'completed') return actionFail('Could not confirm that this session finished.');
+    }
   }
+  revalidatePath('/dashboard');
+  revalidatePath('/practice/history');
+  if (sessionCriteria(session.filter_criteria)?.kind === 'srs_due') revalidatePath('/review');
+  if (session.plan_task_id) revalidatePath('/plan');
 
   // Assignment completion. Submit Set is the explicit "I'm done"
   // signal — bump completed_at on every submit (even re-submits)
@@ -548,6 +571,46 @@ export async function submitPracticeSession(
   }
 
   return { ok: true, sessionId, actAttemptId, redirectTo };
+}
+
+/** Save the question the student is viewing before leaving a plan session. */
+export async function savePlanPracticePosition(
+  sessionId: string,
+  position: number,
+): Promise<ActionResult> {
+  let ctx;
+  try {
+    ctx = await requireUser();
+  } catch (err) {
+    if (err instanceof ApiError) return err.toActionResult();
+    return actionFail('Could not save your place. Try again.');
+  }
+  const { user, supabase } = ctx;
+  const now = new Date().toISOString();
+  const { data: session } = await supabase.from('practice_sessions')
+    .select('question_ids')
+    .eq('id', sessionId)
+    .eq('user_id', user.id)
+    .eq('status', 'in_progress')
+    .gt('expires_at', now)
+    .maybeSingle();
+  if (!Array.isArray(session?.question_ids) || !Number.isInteger(position)
+    || position < 0 || position >= session.question_ids.length) {
+    return actionFail('Could not save your place. This session may have ended.');
+  }
+
+  const { data: saved, error } = await supabase.from('practice_sessions')
+    .update({ current_position: position, last_activity_at: now })
+    .eq('id', sessionId)
+    .eq('user_id', user.id)
+    .eq('status', 'in_progress')
+    .gt('expires_at', now)
+    .select('id')
+    .maybeSingle();
+  if (error || !saved) return actionFail('Could not save your place. Try again.');
+  revalidatePath('/dashboard');
+  revalidatePath('/plan');
+  return { ok: true };
 }
 
 /**
@@ -762,7 +825,7 @@ async function loadDetourSession(
   };
 }
 
-/** Current question's taxonomy, for the easier-candidate query. */
+/** Current question's scope, for the easier-candidate query. */
 async function loadDetourAnchor(
   supabase: Awaited<ReturnType<typeof requireUser>>['supabase'],
   questionIds: string[],
@@ -773,36 +836,38 @@ async function loadDetourAnchor(
   }
   const { data: q } = await supabase
     .from('questions_v2')
-    .select('id, skill_code, difficulty')
+    .select('skill_code, difficulty, drill_lesson_id')
     .eq('id', questionIds[position])
     .maybeSingle();
-  if (!q?.skill_code) return null;
-  return { skillCode: q.skill_code, difficulty: q.difficulty ?? DETOUR_UNRATED_DIFFICULTY };
+  if (!q || (!q.skill_code && !q.drill_lesson_id)) return null;
+  return {
+    skillCode: q.skill_code,
+    lessonId: q.drill_lesson_id,
+    difficulty: q.difficulty ?? DETOUR_UNRATED_DIFFICULTY,
+  };
 }
 
-/** Easier same-skill candidates, easiest first, excluding the walk. */
+/** Easier questions from the same lesson or standard-bank skill. */
 async function findEasierCandidates(
   supabase: Awaited<ReturnType<typeof requireUser>>['supabase'],
-  anchor: { skillCode: string; difficulty: number },
+  anchor: { skillCode: string | null; lessonId: string | null; difficulty: number },
   excludeIds: string[],
   limit: number,
 ) {
-  const { data } = await supabase
+  const query = supabase
     .from('questions_v2')
     .select('id, difficulty, display_code')
-    .eq('skill_code', anchor.skillCode)
     .eq('is_published', true)
     .eq('is_broken', false)
     .is('deleted_at', null)
-    // Opt-in import batches are excluded from every auto-selector —
-    // a detour must not pull in questions the student never opted
-    // into.
-    .eq('pool', 'standard')
     .not('difficulty', 'is', null)
     .lt('difficulty', anchor.difficulty)
     .order('difficulty', { ascending: true })
     .order('display_code', { ascending: true })
     .limit(limit + excludeIds.length);
+  const { data } = await (anchor.lessonId
+    ? query.eq('pool', 'lesson_drill').eq('drill_lesson_id', anchor.lessonId)
+    : query.eq('pool', 'standard').eq('skill_code', anchor.skillCode!));
   const excluded = new Set(excludeIds);
   return (data ?? []).filter((q) => !excluded.has(q.id)).slice(0, limit);
 }
@@ -837,9 +902,9 @@ export async function getDetourOptions(
 
   const [candidates, lessonRecs] = await Promise.all([
     findEasierCandidates(supabase, anchor, loaded.session.question_ids, 1),
-    recommendLessonsForSkills(supabase, [anchor.skillCode]),
+    recommendLessonsForSkills(supabase, [anchor.lessonId ? null : anchor.skillCode]),
   ]);
-  const lesson = lessonRecs.get(anchor.skillCode)?.[0] ?? null;
+  const lesson = anchor.skillCode ? lessonRecs.get(anchor.skillCode)?.[0] : null;
 
   return {
     ok: true,

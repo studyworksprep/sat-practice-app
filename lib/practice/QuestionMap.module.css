@@ -277,27 +277,33 @@
   font-family: var(--font-sans);
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(16, 42, 67, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  padding: var(--s4);
-}
-
 .modal {
-  background: var(--card);
-  border-radius: var(--radius-xl);
-  padding: var(--s4);
-  max-width: 520px;
-  width: 100%;
-  max-height: 80vh;
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 24px));
+  max-height: min(85dvh, 680px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--card, #fff);
   box-shadow: var(--shadow-lg);
   font-family: var(--font-sans);
+}
+.modal::backdrop { background: rgb(16 42 67 / 42%); }
+.modalBody { padding: 18px; }
+.modal .track { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
+.modal .cell, .modal .finishPill, .modal .closeBtn { min-height: 44px; }
+.modalBody > .stripLegend { gap: 6px 12px; margin-bottom: 12px; }
+.legendFlag { width: 9px; height: 9px; border-radius: 50%; background: var(--color-amber, #c48d24); }
+.modalHeader .stripCount { margin-top: 3px; }
+@media (max-width: 75rem), (pointer: coarse) and (max-width: 90rem) {
+  .toolbarMap { display: none; }
+}
+@media (max-width: 560px) {
+  .modal { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 18px 18px 0 0; }
+  .modalBody { padding: 16px 16px max(20px, env(safe-area-inset-bottom)); }
 }
 
 .modalHeader {

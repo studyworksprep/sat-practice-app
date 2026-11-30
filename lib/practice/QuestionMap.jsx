@@ -5,11 +5,8 @@
 // status, highlights current position, and links each pill to
 // the corresponding session URL.
 //
-// Responsive: on wide viewports the footer strip is visible and
-// the collapsed "Map" button is hidden; on narrow viewports it
-// flips. The switch happens in CSS (@media) rather than JS, so
-// the server HTML is already correct for both shapes and there's
-// no post-hydration flicker.
+// The practice toolbar opens the map from its progress counter. Standalone
+// callers keep the narrow-screen Map button.
 //
 // Status data is supplied by the server (pre-computed from
 // attempts rows) rather than fetched client-side, so the strip
@@ -25,7 +22,7 @@
 // button on the question card. The server action is idempotent
 // so a double-click is safe.
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { submitPracticeSession } from './session-actions';
 import { domainSection } from '@/lib/ui/question-layout';
@@ -42,6 +39,8 @@ import s from './QuestionMap.module.css';
  *   status: 'unanswered' | 'answered' | 'correct' | 'incorrect' | 'removed'
  *   ('answered' is the test-mode value — saved, correctness withheld)
  * }>} props.items
+ * @param {boolean} [props.open] — controlled by the runner's counter when supplied.
+ * @param {(open: boolean) => void} [props.onOpenChange]
  * @param {boolean} [props.canSubmit=true] — hide the Submit button
  *   when the page doesn't own the session (review mode), etc.
  * @param {(position: number) => void} [props.onJump] — when supplied,
@@ -62,9 +61,13 @@ export function QuestionMap({
   // when onFinish is provided.
   testMode = false,
   onFinish = null,
+  open,
+  onOpenChange,
 }) {
   const router = useRouter();
-  const [modalOpen, setModalOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const modalOpen = open ?? localOpen;
+  const setModalOpen = onOpenChange ?? setLocalOpen;
   const [isPending, startTransition] = useTransition();
   const [confirm, confirmDialog] = useConfirm();
   const [submitError, setSubmitError] = useState(null);
@@ -135,7 +138,7 @@ export function QuestionMap({
   ) : null;
 
   const grid = (
-    <div className={s.track} role="list">
+    <div className={s.track}>
       {items.map((it) => (
         <Cell
           key={it.position}
@@ -149,79 +152,106 @@ export function QuestionMap({
     </div>
   );
 
+  const progress = `${answeredCount} answered · ${remainingCount} remaining`;
+  const legend = (
+    <div className={s.stripLegend}>
+      <span className={s.legendItem}>
+        <span className={`${s.legendDot} ${s.legendCurrent}`} />
+        Current
+      </span>
+      {withholdGrading ? (
+        <span className={s.legendItem}>
+          <span className={`${s.legendDot} ${s.legendAnswered}`} />
+          Answered
+        </span>
+      ) : (
+        <>
+          <span className={s.legendItem}>
+            <span className={`${s.legendDot} ${s.legendCorrect}`} />
+            Correct
+          </span>
+          <span className={s.legendItem}>
+            <span className={`${s.legendDot} ${s.legendIncorrect}`} />
+            Incorrect
+          </span>
+        </>
+      )}
+      <span className={s.legendItem}>
+        <span className={`${s.legendDot} ${s.legendUnanswered}`} />
+        Unanswered
+      </span>
+      {items.some(item => item.marked) && (
+        <span className={s.legendItem}><span className={s.legendFlag} />Marked for review</span>
+      )}
+    </div>
+  );
   const stripHeader = (
     <div className={s.stripHeader}>
       <div className={s.stripTitle}>
         <span className={s.stripEyebrow}>Question navigator</span>
         <span className={s.stripCount}>
-          {answeredCount} answered · {remainingCount} remaining
+          {progress}
         </span>
       </div>
-      <div className={s.stripLegend}>
-        <span className={s.legendItem}>
-          <span className={`${s.legendDot} ${s.legendCurrent}`} />
-          Current
-        </span>
-        {withholdGrading ? (
-          <span className={s.legendItem}>
-            <span className={`${s.legendDot} ${s.legendAnswered}`} />
-            Answered
-          </span>
-        ) : (
-          <>
-            <span className={s.legendItem}>
-              <span className={`${s.legendDot} ${s.legendCorrect}`} />
-              Correct
-            </span>
-            <span className={s.legendItem}>
-              <span className={`${s.legendDot} ${s.legendIncorrect}`} />
-              Incorrect
-            </span>
-          </>
-        )}
-        <span className={s.legendItem}>
-          <span className={`${s.legendDot} ${s.legendUnanswered}`} />
-          Unanswered
-        </span>
-      </div>
+      {legend}
     </div>
   );
 
   return (
     <>
-      <nav aria-label="Question navigation" className={s.footerWide}>
+      <nav aria-label="Question navigation" className={`${s.footerWide} ${onOpenChange ? s.toolbarMap : ''}`}>
         {stripHeader}
         {grid}
         {submitError && <div className={s.submitError} role="alert">{submitError}</div>}
       </nav>
 
-      <div className={s.footerNarrow}>
+      {!onOpenChange && <div className={s.footerNarrow}>
         <button type="button" onClick={() => setModalOpen(true)} className={s.mapBtn}>
           Map ({currentPosition + 1}/{items.length})
         </button>
-      </div>
+      </div>}
 
       {modalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Question navigation"
-          className={s.overlay}
-          onClick={() => setModalOpen(false)}
-        >
-          <div className={s.modal} onClick={(e) => e.stopPropagation()}>
-            <header className={s.modalHeader}>
-              <strong>Questions</strong>
-              <button type="button" onClick={() => setModalOpen(false)} className={s.closeBtn}>
-                Close
-              </button>
-            </header>
-            {grid}
-          </div>
-        </div>
+        <QuestionMapDialog onDismiss={() => setModalOpen(false)} progress={progress}>
+          {legend}
+          {grid}
+          {submitError && <div className={s.submitError} role="alert">{submitError}</div>}
+        </QuestionMapDialog>
       )}
       {confirmDialog}
     </>
+  );
+}
+
+function QuestionMapDialog({ onDismiss, progress, children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    const opener = document.activeElement;
+    dialog.showModal();
+    dialog.querySelector('[aria-current="step"]')?.focus();
+    return () => {
+      dialog.close();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className={s.modal}
+      aria-label="Question map"
+      onCancel={event => { event.preventDefault(); onDismiss(); }}
+      onClick={event => { if (event.target === event.currentTarget) onDismiss(); }}
+    >
+      <div className={s.modalBody}>
+        <header className={s.modalHeader}>
+          <div><strong>Questions</strong><div className={s.stripCount}>{progress}</div></div>
+          <button type="button" onClick={onDismiss} className={s.closeBtn}>Close</button>
+        </header>
+        {children}
+      </div>
+    </dialog>
   );
 }
 
@@ -246,15 +276,12 @@ function Cell({ item, isCurrent, href, onClick }) {
   const subject = item.domainCode ? domainSection(item.domainCode) : null;
   return (
     <a
-      role="listitem"
       href={href}
       onClick={onClick}
       className={cellClass}
       data-subject={subject ?? undefined}
       aria-current={isCurrent ? 'step' : undefined}
-      aria-label={item.marked
-        ? `Question ${item.position + 1}, marked for review`
-        : undefined}
+      aria-label={[`Question ${item.position + 1}`, item.status, item.marked && 'marked for review'].filter(Boolean).join(', ')}
     >
       <span className={s.cellNum}>{item.position + 1}</span>
       {item.marked && <span className={s.cellFlag} aria-hidden="true" />}
