@@ -45,6 +45,14 @@ test.describe('Teacher — page-level access', () => {
     }
   });
 
+  test('Assignments opens from the tutor navigation', async ({ page }) => {
+    await page.goto('/tutor/dashboard');
+    await page.getByRole('navigation').getByRole('link', { name: /^Assignments\b/i }).click();
+    await expect(page).toHaveURL(/\/tutor\/assignments$/);
+    await expect(page.getByRole('heading', { name: 'Your assignments', exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Active', exact: true })).toBeVisible();
+  });
+
   test('GET /tutor/roster lists students', async ({ page }) => {
     await page.goto('/tutor/roster');
     await expect(page.getByRole('heading', { name: /roster/i })).toBeVisible();
