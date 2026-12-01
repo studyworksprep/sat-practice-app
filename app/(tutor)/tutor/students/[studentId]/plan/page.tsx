@@ -17,6 +17,7 @@ import { notFound } from 'next/navigation';
 import { requireRole } from '@/lib/api/auth';
 import { adherenceSummaryLine, ADHERENCE_LABELS } from '@/lib/plan/adherence';
 import { loadStudentPlanState } from '@/lib/plan/load-plan-state';
+import { resolveTestDate, soonestUpcoming } from '@/lib/practice/official-tests';
 import { generatePlanAction, activatePlanAction } from './actions';
 import { GeneratePlanForm, ActivatePlanButton } from './StudyPlanInteractive';
 import { PlanSchedule } from './PlanSchedule';
@@ -53,11 +54,16 @@ export default async function StudentPlanPage({ params }: PageProps) {
   if (!student) notFound();
 
   const today = new Date().toISOString().slice(0, 10);
-  const { draft, active, tasksByPlan, adherence } = await loadStudentPlanState(
-    supabase,
-    studentId,
-    today,
-  );
+  const [{ draft, active, tasksByPlan, adherence }, { data: registrationRows }] = await Promise.all([
+    loadStudentPlanState(supabase, studentId, today),
+    // The soonest upcoming registration fills in when the student never
+    // chose a date (lib/practice/official-tests.ts resolveTestDate).
+    supabase
+      .from('sat_test_registrations')
+      .select('test_date')
+      .eq('student_id', studentId)
+      .gte('test_date', today),
+  ]);
 
   // Unit options for the editor's skill selects (swap + manual drill/lesson).
   const { data: unitRows } = await supabase
@@ -74,7 +80,18 @@ export default async function StudentPlanPage({ params }: PageProps) {
   const name = studentName(student);
   const defaults = {
     goalScore: (student.target_sat_score ?? draft?.goal_score ?? active?.goal_score ?? '') as number | '',
-    testDate: (draft?.test_date ?? active?.test_date ?? student.sat_test_date ?? '') as string,
+    // Main's order (draft, then live plan); with neither, the date the
+    // student chose, else their soonest upcoming registration.
+    testDate: (
+      draft?.test_date
+      ?? active?.test_date
+      ?? resolveTestDate({
+        profileDate: student.sat_test_date,
+        nextRegistration: soonestUpcoming((registrationRows ?? []).map((r) => r.test_date), today),
+        today,
+      })
+      ?? ''
+    ) as string,
     sectionFocus: storedSectionFocus((draft ?? active)?.config),
     weeklyHours: num(draft?.config, 'weekly_hours') ?? num(active?.config, 'weekly_hours') ?? 5,
   };
