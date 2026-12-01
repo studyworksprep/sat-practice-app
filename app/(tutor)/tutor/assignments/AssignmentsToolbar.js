@@ -15,7 +15,7 @@
 // collide in the URL.
 //
 // The pure filter / sort / paginate helpers the server page also
-// uses live in ./helpers.js — kept out of this file because once
+// uses live in ./helpers.ts — kept out of this file because once
 // a module is marked 'use client', every export becomes a client
 // reference and the server can no longer invoke them as plain JS
 // functions.
