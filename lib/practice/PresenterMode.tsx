@@ -590,7 +590,16 @@ export function PresenterMode({
               }}
               initialData={
                 sceneRef.current ?? {
-                  appState: { viewBackgroundColor: 'transparent', currentItemStrokeColor: '#e03131' },
+                  appState: {
+                    viewBackgroundColor: 'transparent',
+                    currentItemStrokeColor: '#e03131',
+                    // Excalidraw's default sloppiness ("Artist", roughness 1)
+                    // traces every shape twice with jitter, so circles and
+                    // boxes show doubled, diverging edges. "Architect" (0)
+                    // draws clean geometry; the tutor can still switch it
+                    // in the shape's Sloppiness control.
+                    currentItemRoughness: 0,
+                  },
                 }
               }
               onChange={(
