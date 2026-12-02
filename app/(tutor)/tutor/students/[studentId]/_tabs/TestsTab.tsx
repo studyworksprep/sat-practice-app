@@ -2,13 +2,16 @@
 // impact / reach), the official-score progress chart, recent practice
 // tests, and the official records (registrations, scores, Bluebook
 // upload). Students with ACT tests also get ACT scores, a category-by-
-// test grid and form coverage (./ActTestsCards, ../load-act-tests.ts);
-// an ACT-only student loses the SAT score summary and Bluebook upload.
+// test grid and form coverage (./ActTestsCards, ../load-act-tests.ts),
+// and any student with ACT activity gets official ACT scores
+// (../ActOfficialScoresCard); an ACT-only student loses the SAT score
+// summary and Bluebook upload.
 
 import Link from 'next/link';
 import { formatRelativeShort } from '@/lib/formatters';
 import { DeletePracticeTestButton } from '../DeletePracticeTestButton';
 import { OfficialScoresCard } from '../OfficialScoresCard';
+import { ActOfficialScoresCard } from '../ActOfficialScoresCard';
 import { ScoreProgressChart } from '../ScoreProgressChart';
 import { TestRegistrationsCard } from '../TestRegistrationsCard';
 import { UploadBluebookCard } from '../UploadBluebookCard';
@@ -118,6 +121,7 @@ export function TestsTab({ d, act }: { d: StudentDetail; act: StudentActTests | 
       </div>
 
       <aside className={s.colSide}>
+        {d.hasActActivity && <ActOfficialScoresCard studentId={student.id} scores={d.actOfficialScores} />}
         {act && <ActFormCoverageCard data={act} />}
         {d.officialScores.length > 0 && (
           <section className={s.card}>

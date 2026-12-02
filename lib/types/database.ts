@@ -184,6 +184,45 @@ export type Database = {
         }
         Relationships: []
       }
+      act_official_scores: {
+        Row: {
+          composite_score: number
+          created_at: string
+          created_by: string | null
+          english_score: number
+          id: string
+          math_score: number
+          reading_score: number
+          science_score: number | null
+          student_id: string
+          test_date: string
+        }
+        Insert: {
+          composite_score: number
+          created_at?: string
+          created_by?: string | null
+          english_score: number
+          id?: string
+          math_score: number
+          reading_score: number
+          science_score?: number | null
+          student_id: string
+          test_date: string
+        }
+        Update: {
+          composite_score?: number
+          created_at?: string
+          created_by?: string | null
+          english_score?: number
+          id?: string
+          math_score?: number
+          reading_score?: number
+          science_score?: number | null
+          student_id?: string
+          test_date?: string
+        }
+        Relationships: []
+      }
       act_practice_test_attempts: {
         Row: {
           composite_score: number | null

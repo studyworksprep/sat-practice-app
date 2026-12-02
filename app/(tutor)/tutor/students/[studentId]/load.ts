@@ -20,6 +20,7 @@ import { actTestAssignmentTitle, loadActFormNamer } from '@/lib/practice/act-for
 import { ACT_SECTIONS, sectionLabel } from '@/lib/practice/act-taxonomy';
 import { isUntimedPlan, parsePlan } from '@/lib/practice/act-test-plan';
 import { timingLabel } from '@/lib/practice-test/act-report-insights';
+import type { ActOfficialScoreRow } from '@/lib/practice/act-official-scores';
 import {
   buildFoundationRows,
   foundationSyllabusTitle,
@@ -92,6 +93,7 @@ export async function loadStudentDetail(supabase: TypedSupabaseClient, studentId
     { data: sessionRows },
     { data: registrations },
     { data: officialScores },
+    { data: actOfficialRows },
     { data: publishedTests },
     aggregate,
     aggregateAct,
@@ -166,6 +168,10 @@ export async function loadStudentDetail(supabase: TypedSupabaseClient, studentId
         domain_ini, domain_cas, domain_eoi, domain_sec,
         domain_alg, domain_atm, domain_pam, domain_geo
       `)
+      .eq('student_id', studentId)
+      .order('test_date', { ascending: false }),
+    supabase.from('act_official_scores')
+      .select('id, student_id, test_date, english_score, math_score, reading_score, science_score, composite_score, created_by')
       .eq('student_id', studentId)
       .order('test_date', { ascending: false }),
     supabase.from('practice_tests_v2')
@@ -392,7 +398,10 @@ export async function loadStudentDetail(supabase: TypedSupabaseClient, studentId
   // Which test the student works on, from what they've done: the SAT/ACT
   // switch is a per-device cookie, so there is no stored choice to read.
   // ACT-only students get ACT score tiles and lose the SAT-only cards.
+  const actOfficialScores = ((actOfficialRows ?? []) as ActOfficialScoreRow[])
+    .map((r) => ({ ...r, self_reported: isSelfReported(r) }));
   const actActivity = (actTestAttemptRows ?? []).length > 0
+    || actOfficialScores.length > 0
     || (aggregateAct?.totalAttempts ?? 0) > 0
     || assignments.some((a) => a.test_type === 'act');
   const satActivity = (satAttemptProbe ?? []).length > 0
@@ -418,6 +427,8 @@ export async function loadStudentDetail(supabase: TypedSupabaseClient, studentId
     student,
     scoreSummary,
     actOnly: actActivity && !satActivity,
+    hasActActivity: actActivity,
+    actOfficialScores,
     hasActTests: (actTestAttemptRows ?? []).length > 0,
     latestAct,
     testRows,
