@@ -12,6 +12,7 @@ import { TeX } from 'mathjax-full/js/input/tex.js';
 import { CHTML } from 'mathjax-full/js/output/chtml.js';
 import { liteAdaptor } from 'mathjax-full/js/adaptors/liteAdaptor.js';
 import { MATH_SCALE } from '../../lib/content/math-svg-units';
+import sharp from 'sharp';
 import ts from 'typescript';
 
 // Render the actual shared component and CSS without a database or login.
@@ -102,6 +103,14 @@ test('projected inline equations enclose their glyphs at every presentation size
           && math.left >= box.left - 1 && math.right <= box.right + 1;
       });
       expect(enclosesMath).toBe(true);
+      // The reported crop left the bottoms of the first letters visible.
+      // Check actual painted pixels in the upper left of each expression.
+      const capture = await formula.screenshot({ scale: 'css' });
+      const { width, height } = await sharp(capture).metadata();
+      const ink = await sharp(capture).extract({
+        left: 0, top: 0, width: Math.floor(width! / 2), height: Math.floor(height! / 2),
+      }).removeAlpha().greyscale().raw().toBuffer();
+      expect(ink.filter(value => value < 120).length).toBeGreaterThan(3);
     }
   }
 });
