@@ -11,6 +11,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  presenter-webkit-verification:
+    if: github.event_name == 'pull_request' && github.head_ref == 'fix/presenter-inline-equation-clipping'
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npx playwright install webkit
+      - name: Verify painted glyphs in WebKit
+        run: |
+          cat > playwright.projected-math.config.ts <<'CONFIG'
+          import { defineConfig } from '@playwright/test';
+          export default defineConfig({
+            testDir: './tests/e2e',
+            testMatch: 'question-renderer-overflow.anon.spec.ts',
+            reporter: 'line',
+            use: { browserName: 'webkit' },
+          });
+          CONFIG
+          npx playwright test --config=playwright.projected-math.config.ts -g 'projected inline equations'
+
   lint-and-build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
