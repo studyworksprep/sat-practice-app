@@ -18,6 +18,7 @@ import { formatCalendarDate, formatRelativeShort } from '@/lib/formatters';
 import { adherenceSummaryLine, ADHERENCE_LABELS } from '@/lib/plan/adherence';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import { loadStudentDetail, type StudentDetail } from './load';
+import { loadStudentActTests } from './load-act-tests';
 import { OverviewTab } from './_tabs/OverviewTab';
 import { AssignmentsTab, PracticeTab } from './_tabs/WorkTabs';
 import { TestsTab } from './_tabs/TestsTab';
@@ -49,6 +50,8 @@ export default async function TutorStudentDetailPage({ params, searchParams }: P
   if (result.kind === 'error') return <ErrorState message={result.message} />;
   const d = result;
   const { student } = d;
+  // The ACT history is the heaviest read on the page; only its tab needs it.
+  const act = tab === 'tests' && d.hasActTests ? await loadStudentActTests(supabase, studentId) : null;
 
   const tabHref = (t: string) => (t === 'overview' ? `/tutor/students/${student.id}` : `/tutor/students/${student.id}?tab=${t}`);
   const tabLabels: Record<Tab, string> = {
@@ -100,7 +103,7 @@ export default async function TutorStudentDetailPage({ params, searchParams }: P
 
       {tab === 'overview' && <OverviewTab d={d} tabHref={tabHref} />}
       {tab === 'assignments' && <AssignmentsTab d={d} />}
-      {tab === 'tests' && <TestsTab d={d} />}
+      {tab === 'tests' && <TestsTab d={d} act={act} />}
       {tab === 'practice' && <PracticeTab d={d} />}
       {tab === 'settings' && <SettingsTab d={d} />}
     </main>
@@ -120,11 +123,13 @@ function SnapshotTiles({ d }: { d: StudentDetail }) {
 
   return (
     <section aria-label="Snapshot" className={s.tiles}>
-      <Tile label="Latest score" value={scoreSummary.finalScore ?? '—'} sub={scoreSub} />
+      {d.actOnly ? <LatestActTile d={d} /> : <Tile label="Latest score" value={scoreSummary.finalScore ?? '—'} sub={scoreSub} />}
       <Tile
         label="Test date"
         value={days == null ? 'Not set' : days < 0 ? 'Past' : days === 0 ? 'Today' : `${days} day${days === 1 ? '' : 's'}`}
-        sub={student.satTestDate ? `SAT · ${formatCalendarDate(student.satTestDate)}` : 'Add one under Tests & scores'}
+        sub={student.satTestDate
+          ? `SAT · ${formatCalendarDate(student.satTestDate)}`
+          : d.actOnly ? 'ACT test dates can’t be recorded yet' : 'Add one under Tests & scores'}
       />
       <Tile
         label="Plan"
@@ -149,6 +154,17 @@ function SnapshotTiles({ d }: { d: StudentDetail }) {
       />
     </section>
   );
+}
+
+/** ACT-only students: the latest ACT practice test's composite, or its
+ *  one section score for a single-section test. */
+function LatestActTile({ d }: { d: StudentDetail }) {
+  const latest = d.latestAct;
+  if (!latest) return <Tile label="Latest ACT" value="—" sub="No ACT practice tests yet" />;
+  const single = latest.composite == null && latest.sections.length === 1 ? latest.sections[0] : null;
+  const value = latest.composite ?? single?.[1] ?? '—';
+  const what = latest.composite != null ? 'Composite' : single ? `${single[0]} only` : 'No composite';
+  return <Tile label="Latest ACT" value={value} sub={`${what} · ${latest.formName}`} />;
 }
 
 function Tile({ label, value, sub, tone }: { label: string; value: string | number; sub?: string; tone?: 'good' | 'bad' }) {
