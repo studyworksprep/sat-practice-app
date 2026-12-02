@@ -1,0 +1,54 @@
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  color: var(--fg1);
+  background: var(--card);
+  box-shadow: var(--shadow-lg);
+}
+.dialog::backdrop { background: rgb(16 42 67 / 45%); }
+
+.panel {
+  display: grid;
+  gap: var(--s4);
+  padding: clamp(18px, 5vw, 28px);
+  font: 14px/1.5 var(--font-sans);
+}
+.panel h2 { margin: 0; font: 700 24px/1.2 var(--font-serif); color: var(--color-navy-900); }
+.panel p { margin: 0; }
+.choices { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.choices legend, .field { font-weight: 600; }
+.choices legend { padding: 0 0 6px; }
+.choices label {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.choices label:has(:checked) { background: var(--color-app-highlight-soft); border-color: var(--color-gold-700); }
+.choices input { accent-color: var(--color-app-primary); }
+.field { display: grid; gap: 6px; }
+.field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--fg1);
+  background: var(--bg-white);
+  font: 400 16px/1.45 var(--font-sans);
+  resize: vertical;
+}
+.context { font-size: 12px; color: var(--fg2); overflow-wrap: anywhere; }
+.context code { margin-left: 4px; }
+.context p { margin-top: 4px; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content: flex-end; }
+.error { color: var(--color-diff-hard-fg); }

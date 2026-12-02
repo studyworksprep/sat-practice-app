@@ -209,6 +209,7 @@ export default async function AdminLandingPage() {
           dedicated pages ship.
         </p>
         <div className={s.navGrid}>
+          <NavCard href="/admin/feedback" title="Website feedback" desc="Read bug reports and feature requests from teachers." />
           <NavCard href="/admin/users" title="User management" desc="Create, edit, and assign users." />
           <NavCard href="/admin/questions" title="Question content" desc="Browse and edit the question bank." />
           <NavCard href="/admin/questions/new" title="Write a question" desc="Author a new Studyworks question." />

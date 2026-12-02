@@ -1,0 +1,16 @@
+.report {
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.report summary { color: var(--color-navy-900); cursor: pointer; }
+.summary { display: inline-grid; vertical-align: top; gap: 4px; max-width: calc(100% - 24px); }
+.meta { font-size: 13px; color: var(--fg2); }
+.message { white-space: pre-wrap; line-height: 1.55; }
+.diagnostics { font-size: 13px; border-top: 1px solid var(--border); margin-bottom: 0; padding-top: 8px; }
+.diagnostics div { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+.diagnostics dt { font-weight: 600; }
+.diagnostics dd { margin: 0; }
+.pager { display: flex; gap: var(--s4); }

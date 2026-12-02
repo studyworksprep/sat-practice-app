@@ -37,6 +37,7 @@ export default async function TutorTreeLayout({ children }) {
     email: user.email,
     role: profile.role,
     firstName: profile.first_name ?? null,
+    isDemo: profile.is_demo,
   };
   // Outside (non-Studyworks) teachers don't get Studyworks-internal
   // tools such as Contribute.

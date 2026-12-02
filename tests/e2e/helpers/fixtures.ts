@@ -79,6 +79,7 @@ export const EXTERNAL_KEY_ROUTES: ReadonlyArray<{ url: string; method: 'GET' }> 
  *  teacher) must be redirected/blocked by the (admin) layout — never see
  *  the admin surface. Anonymous callers are redirected to /login. */
 export const ADMIN_ONLY_PAGES: ReadonlyArray<{ path: string; heading: RegExp }> = [
+  { path: '/admin/feedback', heading: /website feedback/i },
   { path: '/admin/users', heading: /users/i },
   { path: '/admin/lessons/generate', heading: /generate lesson with ai/i },
   // Catalog-wide tag management: rename/merge/delete reach every
