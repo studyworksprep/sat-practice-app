@@ -33,7 +33,9 @@ test('the desktop rail and mobile drawer both open the feedback dialog', async (
   const collapse = page.getByRole('button', { name: 'Collapse sidebar' });
   test.skip(await collapse.count() === 0, 'This deployment uses the legacy top navigation.');
   await collapse.click();
-  await page.getByRole('button', { name: 'Send feedback' }).click();
+  const railButton = page.getByRole('button', { name: 'Send feedback' });
+  await expect(railButton).toBeVisible();
+  await railButton.press('Enter');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
