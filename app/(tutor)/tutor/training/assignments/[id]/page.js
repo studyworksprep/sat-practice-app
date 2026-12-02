@@ -261,6 +261,10 @@ function QuestionsView({ assignmentId, rows, completed }) {
 function PracticeTestView({ assignment }) {
   const pt = assignment.practice_test;
   const sections = assignment.filter_criteria?.sections;
+  const testHref = `/practice/test/${assignment.practice_test_id}`;
+  const launchHref = sections && sections !== 'both'
+    ? `${testHref}?sections=${encodeURIComponent(sections)}`
+    : testHref;
   return (
     <section className={s.card}>
       <div className={s.h2}>{pt?.name ?? 'Practice Test'}</div>
@@ -270,7 +274,7 @@ function PracticeTestView({ assignment }) {
       )}
       <div className={s.ctaRow}>
         <Link
-          href={`/practice/test/${assignment.practice_test_id}`}
+          href={launchHref}
           className={s.startBtn}
         >
           Launch practice test
