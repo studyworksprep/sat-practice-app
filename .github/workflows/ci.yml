@@ -11,47 +11,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  presenter-webkit-verification:
-    if: github.event_name == 'pull_request' && github.head_ref == 'fix/presenter-inline-equation-clipping'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-      - run: npm ci
-      - run: npx playwright install --with-deps webkit
-      - name: Verify painted glyphs in WebKit
-        run: |
-          cat > playwright.projected-math.config.ts <<'CONFIG'
-          import { defineConfig } from '@playwright/test';
-          export default defineConfig({
-            testDir: './tests/e2e',
-            testMatch: 'question-renderer-overflow.anon.spec.ts',
-            reporter: 'line',
-            use: { browserName: 'webkit' },
-          });
-          CONFIG
-          npx playwright test --config=playwright.projected-math.config.ts -g 'projected inline equations'
-      - name: Compare painting with the previous presenter CSS
-        continue-on-error: true
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          css = Path("lib/practice/PresenterMode.module.css")
-          text = css.read_text()
-          start = text.index('.content mjx-container[jax="CHTML"]')
-          css.write_text(text[:start] + text[text.index('}', start) + 1:])
-          spec = Path("tests/e2e/question-renderer-overflow.anon.spec.ts")
-          lines = [s for s in spec.read_text().splitlines() if "await expect(formula).toHaveCSS" not in s and "expect(enclosesMath)" not in s]
-          spec.write_text('\n'.join(lines) + '\n')
-          PY
-          npx playwright test --config=playwright.projected-math.config.ts -g 'projected inline equations'
-
   lint-and-build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
