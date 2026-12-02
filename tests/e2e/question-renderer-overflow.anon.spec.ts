@@ -75,6 +75,37 @@ function fixture(layout: string, reveal: boolean, contentHtml = equation, mode =
   return chtmlStyles + '<style>' + css + '*{box-sizing:border-box}body{margin:0;font:16px Arial}main{max-width:1000px;margin:auto;padding:20px}</style><main>' + content + '</main>';
 }
 
+test('projected inline equations enclose their glyphs at every presentation size', async ({ page }) => {
+  const stem = renderCHTML(questionDisplayHtml(String.raw`The height is 4 cm, and \(BC=AE=15\) cm. The area of pentagon \(ABCDE\) is 200 square centimeters. Find \(\overline{CE}\)?`));
+  const presenterCSS = readFileSync(resolve('lib/practice/PresenterMode.module.css'), 'utf8');
+  await page.setViewportSize({ width: 760, height: 600 });
+  await page.setContent(fixture('single', false, '1', 'review'));
+  await page.addStyleTag({ content: presenterCSS });
+  // Exercise MathJax 3's Safari-only opacity hint in Chromium CI as well.
+  await page.addStyleTag({ content: ':root mjx-container { will-change: opacity; }' });
+  await page.locator('main').evaluate(el => el.classList.add('content'));
+  await page.locator('.stem').evaluate((el, html) => { el.innerHTML = html; }, stem);
+  await page.evaluate(() => document.fonts.ready);
+
+  const formulas = page.locator('.stem mjx-container[jax="CHTML"]');
+  await expect(formulas).toHaveCount(3);
+  for (const scale of [1, 1.15, 1.3, 1.5]) {
+    await page.locator('main').evaluate((el, zoom) => el.style.setProperty('--presenter-scale', String(zoom)), scale);
+    for (const formula of await formulas.all()) {
+      await expect(formula).toHaveCSS('display', 'inline-block');
+      await expect(formula).toHaveCSS('will-change', 'auto');
+      const enclosesMath = await formula.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        const math = el.querySelector('mjx-math')!.getBoundingClientRect();
+        return math.height > 0 && math.width > 0
+          && math.top >= box.top - 1 && math.bottom <= box.bottom + 1
+          && math.left >= box.left - 1 && math.right <= box.right + 1;
+      });
+      expect(enclosesMath).toBe(true);
+    }
+  }
+});
+
 for (const viewport of [320, 1440]) {
   test('circle question keeps punctuation on the equation line at ' + viewport + 'px', async ({ page }) => {
     const stem = renderHtml(String.raw`<p>In the \(xy\)-plane, the graph of the equation above is a circle. Point \(P\) is on the circle and has coordinates \((10,-5)\). If \(\overline{PQ}\) is a diameter of the circle, what are the coordinates of point \(Q\)?</p>`);
