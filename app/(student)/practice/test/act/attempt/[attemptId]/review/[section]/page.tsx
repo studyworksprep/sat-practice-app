@@ -10,10 +10,16 @@ export const dynamic = 'force-dynamic';
 
 export default async function ActSectionReviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ attemptId: string; section: string }>;
+  searchParams: Promise<{ q?: string | string[] }>;
 }) {
   const { attemptId, section } = await params;
+  // `?q=N` (1-based) opens the review on question N; the score
+  // report's question strip and review list link here.
+  const { q } = await searchParams;
+  const questionNumber = Number.parseInt(typeof q === 'string' ? q : '', 10);
   const { user, profile, supabase } = await requireUser();
   if (profile.role === 'admin') redirect('/admin');
   if (profile.role === 'teacher' || profile.role === 'manager') redirect('/tutor/dashboard');
@@ -60,6 +66,7 @@ export default async function ActSectionReviewPage({
     <ReviewInteractive
       key={section}
       {...review}
+      initialPosition={Number.isInteger(questionNumber) && questionNumber > 0 ? questionNumber - 1 : null}
       sessionMeta={{
         ...review.sessionMeta,
         sourceTest: result.attempt.formName,

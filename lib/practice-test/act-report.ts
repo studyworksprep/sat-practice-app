@@ -5,6 +5,11 @@ export type ActReportQuestion = {
   section: string;
   category?: string | null;
   subcategory?: string | null;
+  /** 1 (easiest) – 5 (hardest); null when the import carried none. */
+  difficulty?: number | null;
+  /** ACT tags Math items that model a real situation; reported as an
+   *  extra category that overlaps the others. */
+  is_modeling?: boolean | null;
 };
 export type ActReportAnswer = {
   question_id: string;
@@ -14,6 +19,20 @@ export type ActReportAnswer = {
 };
 export type ActReportMetric = { name: string; total: number; correct: number };
 export type ActReportCategory = ActReportMetric & { subcategories?: ActReportMetric[] };
+export type ActItemResult = 'correct' | 'incorrect' | 'unanswered';
+
+/** One question as the report draws it: position is 1-based within
+ *  the section, in the order the student saw the questions. */
+export type ActReportItem = {
+  position: number;
+  questionId: string;
+  category: string;
+  subcategory: string | null;
+  difficulty: number | null;
+  isModeling: boolean;
+  result: ActItemResult;
+  timeMs: number;
+};
 
 export function buildActSectionRows(
   questionIds: string[],
@@ -32,6 +51,7 @@ export function buildActSectionRows(
   }
   return ACT_SECTIONS.map((section) => {
     const categories = new Map<string, ActReportCategory>();
+    const items: ActReportItem[] = [];
     let total = 0;
     let correct = 0;
     let attempted = 0;
@@ -40,11 +60,23 @@ export function buildActSectionRows(
       const question = questionById.get(questionId);
       if (question?.section !== section) continue;
       const answer = answerById.get(questionId);
+      const itemTime = Math.max(0, answer?.time_spent_ms ?? 0);
       total += 1;
       if (answer) attempted += 1;
       if (answer?.is_correct) correct += 1;
-      timeMs += Math.max(0, answer?.time_spent_ms ?? 0);
+      timeMs += itemTime;
       const name = question.category || 'Uncategorized';
+      items.push({
+        position: items.length + 1,
+        questionId,
+        category: name,
+        subcategory: question.subcategory || null,
+        difficulty: typeof question.difficulty === 'number' && Number.isFinite(question.difficulty)
+          ? question.difficulty : null,
+        isModeling: question.is_modeling === true,
+        result: !answer ? 'unanswered' : answer.is_correct ? 'correct' : 'incorrect',
+        timeMs: itemTime,
+      });
       const category = categories.get(name) ?? { name, total: 0, correct: 0 };
       category.total += 1;
       if (answer?.is_correct) category.correct += 1;
@@ -61,6 +93,9 @@ export function buildActSectionRows(
       categories.set(name, category);
     }
     const scaled = scores[`${section}_scaled`];
+    // Modeling only exists on Math, and only forms whose import tagged
+    // it; an untagged form reports nothing rather than 0 of 0.
+    const modelingItems = section === 'math' ? items.filter((item) => item.isModeling) : [];
     return {
       section,
       label: sectionLabel(section),
@@ -72,6 +107,14 @@ export function buildActSectionRows(
         ...category,
         ...(category.subcategories ? { subcategories: category.subcategories.sort((left, right) => left.name.localeCompare(right.name)) } : {}),
       })).sort((left, right) => left.name.localeCompare(right.name)),
+      items,
+      modeling: modelingItems.length > 0
+        ? {
+          name: 'Modeling',
+          total: modelingItems.length,
+          correct: modelingItems.filter((item) => item.result === 'correct').length,
+        } satisfies ActReportMetric
+        : null,
     };
   }).filter((row) => row.raw.total > 0);
 }

@@ -41,7 +41,11 @@ import s from './SkillBreakdownCard.module.css';
  *     isPriority?: boolean,
  *   }>,
  *   subcategories?: Array<{ name: string, correct: number, total: number }>,
- * }>} props.domains
+ *   note?: string,
+ *   excludeFromTotal?: boolean,
+ * }>} props.domains - `excludeFromTotal` marks an overlapping row (ACT's
+ *   Modeling) that is drawn but left out of the card's percentage; `note`
+ *   is a caption under the row's name.
  * @param {Array<{
  *   skill_name: string,
  *   domain_name: string,
@@ -58,6 +62,7 @@ export function SkillBreakdownCard({ title, tone, domains, opportunities = [], s
   let sectCorrect = 0;
   let sectTotal = 0;
   for (const d of domains) {
+    if (d.excludeFromTotal) continue;
     sectCorrect += d.correct ?? 0;
     sectTotal += d.total ?? 0;
   }
@@ -97,6 +102,7 @@ export function SkillBreakdownCard({ title, tone, domains, opportunities = [], s
                   {correct}/{total} · <span className={s.domainPct}>{pct}%</span>
                 </div>
               </div>
+              {d.note && <div className={s.domainNote}>{d.note}</div>}
               <div
                 className={s.bar}
                 role="img"
@@ -135,6 +141,12 @@ export function SkillBreakdownCard({ title, tone, domains, opportunities = [], s
                     return (
                       <li key={subcategory.name} className={s.subcategory}>
                         <span className={s.subcategoryName}>{subcategory.name}</span>
+                        <span className={s.subcategoryTrack} aria-hidden="true">
+                          <span
+                            className={`${s.subcategoryFill} ${bucketClass(s, accuracy)}`}
+                            style={{ width: `${accuracy}%` }}
+                          />
+                        </span>
                         <span className={s.subcategoryStat}>
                           {subcategory.correct}/{subcategory.total} · <span className={s.domainPct}>{accuracy}%</span>
                         </span>

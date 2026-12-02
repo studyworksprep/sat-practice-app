@@ -33,7 +33,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function TutorSessionReviewPage({ params, searchParams }) {
   const { sessionId } = await params;
-  const { section } = await searchParams;
+  const { section, q } = await searchParams;
   const { user, profile, supabase } = await requireUser();
 
   if (profile.role === 'student' || profile.role === 'practice') {
@@ -105,12 +105,24 @@ export default async function TutorSessionReviewPage({ params, searchParams }) {
       ? `/tutor/teachers/${session.user_id}`
       : `/tutor/students/${session.user_id}`;
 
-  const backHref = assignmentId
-    ? `/tutor/assignments/${assignmentId}`
-    : ownerHomeHref;
-  const backLabel = assignmentId
-    ? '← Back to assignment'
-    : '← Back to profile';
+  // A section of an ACT practice test goes back to that test's score
+  // report, which carries the assignment's Reviewed checkbox too.
+  const actAttemptId = session.test_type === 'act'
+    && session.filter_criteria?.kind === 'practice_test'
+    && typeof session.filter_criteria.attempt_id === 'string'
+    && ownerIsStudent
+    ? session.filter_criteria.attempt_id
+    : null;
+  const backHref = actAttemptId
+    ? `/tutor/students/${session.user_id}/tests/${actAttemptId}/results`
+    : assignmentId
+      ? `/tutor/assignments/${assignmentId}`
+      : ownerHomeHref;
+  const backLabel = actAttemptId
+    ? '← Back to ACT score report'
+    : assignmentId
+      ? '← Back to assignment'
+      : '← Back to profile';
 
   // Rebuild URL — only meaningful when the session is tied to an
   // assignment. Points at the per-trainee assignment route with
@@ -125,6 +137,7 @@ export default async function TutorSessionReviewPage({ params, searchParams }) {
     <AssignmentReport
       sessionMeta={sessionMeta}
       initialSection={section ?? null}
+      initialPosition={questionPosition(q)}
       items={items}
       metrics={metrics}
       timing={timing}
@@ -156,4 +169,10 @@ export default async function TutorSessionReviewPage({ params, searchParams }) {
       )}
     />
   );
+}
+
+/** `?q=N` (1-based, from the ACT score report) → 0-based position. */
+function questionPosition(q) {
+  const n = Number.parseInt(typeof q === 'string' ? q : '', 10);
+  return Number.isInteger(n) && n > 0 ? n - 1 : null;
 }
