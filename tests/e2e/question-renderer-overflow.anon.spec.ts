@@ -12,6 +12,7 @@ import { TeX } from 'mathjax-full/js/input/tex.js';
 import { CHTML } from 'mathjax-full/js/output/chtml.js';
 import { liteAdaptor } from 'mathjax-full/js/adaptors/liteAdaptor.js';
 import { MATH_SCALE } from '../../lib/content/math-svg-units';
+import sharp from 'sharp';
 import ts from 'typescript';
 
 // Render the actual shared component and CSS without a database or login.
@@ -74,6 +75,45 @@ function fixture(layout: string, reveal: boolean, contentHtml = equation, mode =
   }));
   return chtmlStyles + '<style>' + css + '*{box-sizing:border-box}body{margin:0;font:16px Arial}main{max-width:1000px;margin:auto;padding:20px}</style><main>' + content + '</main>';
 }
+
+test('projected inline equations enclose their glyphs at every presentation size', async ({ page }) => {
+  const stem = renderCHTML(questionDisplayHtml(String.raw`The height is 4 cm, and \(BC=AE=15\) cm. The area of pentagon \(ABCDE\) is 200 square centimeters. Find \(\overline{CE}\)?`));
+  const presenterCSS = readFileSync(resolve('lib/practice/PresenterMode.module.css'), 'utf8');
+  await page.setViewportSize({ width: 760, height: 600 });
+  await page.setContent(`${chtmlStyles}<style>${css}\n${presenterCSS}</style>
+    <div class="root"><div class="stage"><div class="scroll"><main class="content">
+      <div class="stem sw-prose">${stem}</div>
+    </main></div></div></div>`);
+  // Exercise MathJax 3's Safari-only opacity hint in Chromium CI as well.
+  await page.addStyleTag({ content: ':root mjx-container { will-change: opacity; }' });
+  await page.evaluate(() => document.fonts.ready);
+
+  const formulas = page.locator('.stem mjx-container[jax="CHTML"]');
+  await expect(formulas).toHaveCount(3);
+  for (const scale of [1, 1.15, 1.3, 1.5]) {
+    await page.locator('.scroll').evaluate((el, zoom) => el.style.setProperty('--presenter-scale', String(zoom)), scale);
+    for (const formula of await formulas.all()) {
+      await expect(formula).toHaveCSS('display', 'inline-block');
+      await expect(formula).toHaveCSS('will-change', 'auto');
+      const enclosesMath = await formula.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        const math = el.querySelector('mjx-math')!.getBoundingClientRect();
+        return math.height > 0 && math.width > 0
+          && math.top >= box.top - 1 && math.bottom <= box.bottom + 1
+          && math.left >= box.left - 1 && math.right <= box.right + 1;
+      });
+      expect(enclosesMath).toBe(true);
+      // The reported crop left the bottoms of the first letters visible.
+      // Check actual painted pixels in the upper left of each expression.
+      const capture = await formula.screenshot({ scale: 'css' });
+      const { width, height } = await sharp(capture).metadata();
+      const ink = await sharp(capture).extract({
+        left: 0, top: 0, width: Math.floor(width! / 2), height: Math.floor(height! / 2),
+      }).removeAlpha().greyscale().raw().toBuffer();
+      expect(ink.filter(value => value < 120).length).toBeGreaterThan(3);
+    }
+  }
+});
 
 for (const viewport of [320, 1440]) {
   test('circle question keeps punctuation on the equation line at ' + viewport + 'px', async ({ page }) => {

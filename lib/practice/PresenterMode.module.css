@@ -408,6 +408,15 @@
   zoom: var(--presenter-scale, 1);
 }
 
+/* MathJax's live HTML output gives inline formulas zero line-height and
+   requests a separate opacity layer in WebKit. In the zoomed scroller that
+   layer can crop the glyphs. Give the whole formula a box on the text
+   baseline and paint it in the same layer as the surrounding sentence. */
+.content mjx-container[jax="CHTML"]:not([display="true"]) {
+  display: inline-block;
+  will-change: auto;
+}
+
 /* While drawing, Excalidraw's floating toolbar sits top-center of
    the stage; push the question down so it never covers the text. */
 .contentDrawing {
