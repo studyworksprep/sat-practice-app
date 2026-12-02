@@ -57,7 +57,7 @@ export default async function TutorStudentDetailPage({ params, searchParams }: P
   const tabLabels: Record<Tab, string> = {
     overview: 'Overview',
     assignments: `Assignments · ${d.assignments.length}`,
-    tests: `Tests & scores · ${d.testRows.length + d.officialScores.length}`,
+    tests: `Tests & scores · ${d.testRows.length + d.officialScores.length + d.actOfficialScores.length}`,
     practice: 'Practice',
     settings: 'Settings',
   };
@@ -156,9 +156,20 @@ function SnapshotTiles({ d }: { d: StudentDetail }) {
   );
 }
 
-/** ACT-only students: the latest ACT practice test's composite, or its
- *  one section score for a single-section test. */
+/** ACT-only students: the latest official ACT composite when there is
+ *  one, else the latest practice test's composite, or its one section
+ *  score for a single-section test. */
 function LatestActTile({ d }: { d: StudentDetail }) {
+  const official = d.actOfficialScores[0];
+  if (official) {
+    return (
+      <Tile
+        label="Latest ACT"
+        value={official.composite_score}
+        sub={`Official · ${formatCalendarDate(official.test_date)}${official.self_reported ? ' · self-reported' : ''}`}
+      />
+    );
+  }
   const latest = d.latestAct;
   if (!latest) return <Tile label="Latest ACT" value="—" sub="No ACT practice tests yet" />;
   const single = latest.composite == null && latest.sections.length === 1 ? latest.sections[0] : null;

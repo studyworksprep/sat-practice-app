@@ -38,8 +38,8 @@ export function ActScoresCard({ data }: { data: StudentActTests }) {
         </p>
       )}
       <p className={detail.cardFoot}>
-        From completed ACT practice tests. Hollow dots are extended-time or untimed tests.
-        Official ACT scores and ACT test dates can&apos;t be recorded yet.
+        From completed ACT practice tests; official results are under Official ACT scores.
+        Hollow dots are extended-time or untimed tests.
       </p>
     </section>
   );

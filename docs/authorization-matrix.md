@@ -98,6 +98,7 @@ Runs on every matched request. Detected: session refresh only.
 | `app/(tutor)/tutor/roster/invite-actions.ts` | `inviteStudentToRoster`, `revokeRosterInvitation` | requireRole[admin|manager|teacher] + assertWriter |
 | `app/(tutor)/tutor/roster/membership-actions.ts` | `removeStudentFromRoster` | requireRole[admin|manager|teacher] + assertWriter |
 | `app/(tutor)/tutor/session/[studentId]/actions.ts` | `addTutorNote`, `deleteTutorNote` | requireRole[admin|manager|teacher] |
+| `app/(tutor)/tutor/students/[studentId]/act-score-actions.ts` | `addActOfficialScore`, `removeActOfficialScore` | requireRole[admin|manager|teacher] + assertWriter |
 | `app/(tutor)/tutor/students/[studentId]/actions.js` | `importStudentPracticeHistory`, `addTestRegistration`, `removeTestRegistration`, `addOfficialScore`, `deleteStudentPracticeTest`, `removeOfficialScore` | requireUser + requireServiceRole |
 | `app/(tutor)/tutor/students/[studentId]/foundation-actions.ts` | `markLessonCovered`, `unmarkLessonCovered` | requireRole[admin|manager|teacher] + assertWriter |
 | `app/(tutor)/tutor/students/[studentId]/plan/actions.ts` | `generatePlanAction`, `activatePlanAction`, `moveTaskAction`, `removeTaskAction`, `swapSkillAction`, `addTaskAction`, `regenerateWeekAction`, `moveUnitAction`, `removeUnitAction` | requireRole[admin|manager|teacher] |
@@ -135,4 +136,4 @@ deliberately public, or fix):
 - Route `/auth/callback` (app/auth/callback/route.js)
 - Route `/auth/confirm/verify` (app/auth/confirm/verify/route.ts)
 
-_23 route handlers, 81 server-action modules enumerated._
+_23 route handlers, 82 server-action modules enumerated._

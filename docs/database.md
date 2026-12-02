@@ -1,6 +1,6 @@
 # Studyworks database operations
 
-> **Status: Living document.** Last verified against code: 2026-07-12
+> **Status: Living document.** Last verified against code: 2026-07-12 (official ACT scores section: 2026-12-02)
 > (question-bank write policies re-verified against production
 > 2026-09-01; attempt-stat read paths re-verified 2026-09-06; ACT union of
 > those paths verified against production 2026-10-13;
@@ -289,6 +289,7 @@ every tutor's question notes. Migration `20261114115428` scoped them:
 | Table | Rule now |
 | --- | --- |
 | `sat_official_scores`, `sat_test_registrations` (INSERT/DELETE) | `is_teacher() and can_view(student_id)` (students: own rows, see "Official test dates and scores") |
+| `act_official_scores` (INSERT/DELETE, created 2026-12-02 with these rules) | same, and a tutor's INSERT also pins `created_by = auth.uid()` |
 | `assignment_students_v2` (INSERT) | assignment's teacher **and** `can_view(student_id)`, or admin |
 | `bluebook_submissions` (staff SELECT/review), `bluebook_calibration_responses` (SELECT) | `is_studyworks_staff()` |
 | `question_notes` (SELECT) | own notes, or `is_studyworks_staff()` |
@@ -343,6 +344,23 @@ Nobody has UPDATE, so a row's author is fixed at insert. A row with
   scores. Scores are checked in the database too (sections 160–800 in
   steps of 10, total = R&W + Math, type SAT or PSAT); the app applies
   the per-test ranges (SAT 200–800, PSAT 160–760).
+
+**Official ACT scores** live in their own table, `act_official_scores`
+(migration `20261202144303`), not in `sat_official_scores`: readers of
+that table (`buildArchiveSummary`, the progress chart, the LessonWorks
+sync) assume every row is on the 1600 scale. One row per sitting
+(`unique (student_id, test_date)`); English, Math and Reading 1–36 are
+required, Science is optional, and the composite is stored as printed
+on the report. A CHECK accepts either rule: the rounded average of
+English, Math and Reading (enhanced ACT, Sept 2025 onward) or of all
+four sections (classic). Access is the same as the SAT scores table
+above, except that a tutor's INSERT also requires
+`created_by = auth.uid()`, so neither side can forge who entered a row;
+`anon` has no grant, and the demo read-only policies apply. Tutors add
+and remove them from the student page's Tests & scores tab
+(`act-score-actions.ts`); rules are in `lib/practice/act-official-scores.ts`.
+Students can't enter ACT scores from the app yet (the policies already
+allow it). No impact number or external sync reads ACT scores.
 
 **Which test date counts.** `profiles.sat_test_date` is the date the
 student is *studying for*. The welcome wizard builds the first plan
