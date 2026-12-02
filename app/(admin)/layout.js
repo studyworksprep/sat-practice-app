@@ -45,6 +45,7 @@ export default async function AdminTreeLayout({ children }) {
     email: user.email,
     role: profile.role,
     firstName: profile.first_name ?? null,
+    isDemo: profile.is_demo,
   };
 
   // No runner surfaces live under (admin), so no shell suppression

@@ -560,3 +560,13 @@
 @media (max-width: 767px) {
   .mobileBarSlot button { min-width: 52px; min-height: 36px; }
 }
+
+.feedbackSlot { padding: 4px 10px; border-top: 1px solid var(--border); }
+.feedbackButton {
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}

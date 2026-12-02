@@ -196,3 +196,20 @@
   .billingLink { display: none; }
   .signOutBtn { padding: 3px 8px; font-size: 11px; }
 }
+
+.feedbackButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg2);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .feedbackLabel { display: none; }
+}

@@ -51,6 +51,7 @@ export default async function ContributorTreeLayout({
     email: user.email ?? '',
     role: profile.role,
     firstName: profile.first_name ?? null,
+    isDemo: profile.is_demo,
   };
 
   const sections = isStaff ? tutorSectionsForRole(profile.role) : contributorSections();

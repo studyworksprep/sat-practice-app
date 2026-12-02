@@ -35,6 +35,8 @@ import type { ComponentType, ReactNode } from 'react';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/browser';
+import { canSendFeedback } from '@/lib/feedback/report';
+import { FeedbackButton } from './FeedbackButton';
 import { IconTile } from './IconTile';
 import { StudyworksWordmark } from './StudyworksWordmark';
 import { activeTabHref, isActive, isShellSuppressedPath } from './nav-links';
@@ -113,6 +115,7 @@ interface ShellUser {
   email?: string | null;
   role?: string | null;
   firstName?: string | null;
+  isDemo?: boolean;
 }
 
 /** A small count shown on a nav link, e.g. "6 due" on Review. */
@@ -274,6 +277,11 @@ export function AppShell({ user, sections, headerSlot, badges, footer, tabs, chi
           ))}
         </nav>
 
+        {canSendFeedback(user) && (
+          <div className={s.feedbackSlot}>
+            <FeedbackButton className={`${s.link} ${s.feedbackButton}`} labelClassName={s.linkLabel} />
+          </div>
+        )}
         {footer && <div className={s.footerSlot}>{footer}</div>}
 
         <div className={s.userBox}>

@@ -33,6 +33,7 @@ Runs on every matched request. Detected: session refresh only.
 | `/api/public/students/provision` | POST | requireExternalApiAccess + service client (RLS bypass) |
 | `/api/public/students/search` | GET | requireExternalApiAccess + service client (RLS bypass) |
 | `/api/signup` | POST | rateLimit + service client (RLS bypass) |
+| `/api/teacher/feedback` | POST | requireRole(FEEDBACK_ROLES) + assertWriter |
 | `/api/teacher/student/[studentId]/upload-bluebook` | — | requireServiceRole |
 | `/api/webhooks/stripe` | POST | stripe signature + service client (RLS bypass) |
 | `/auth/callback` | GET | ⚠️ **none detected** |
@@ -134,4 +135,4 @@ deliberately public, or fix):
 - Route `/auth/callback` (app/auth/callback/route.js)
 - Route `/auth/confirm/verify` (app/auth/confirm/verify/route.ts)
 
-_22 route handlers, 81 server-action modules enumerated._
+_23 route handlers, 81 server-action modules enumerated._

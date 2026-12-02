@@ -76,6 +76,7 @@ export default async function StudentTreeLayout({ children }) {
     email: user.email,
     role: profile.role ?? 'student',
     firstName: profile.first_name ?? null,
+    isDemo: profile.is_demo,
   };
 
   // On shared-infra paths, render the nav appropriate for the user's

@@ -1109,31 +1109,56 @@ export type Database = {
       }
       bug_reports: {
         Row: {
+          app_revision: string | null
+          browser: string | null
+          category: string | null
           created_at: string
           created_by: string | null
           description: string
           id: string
           image_url: string | null
+          page_path: string | null
+          reporter_id: string | null
+          reporter_role: string | null
           status: string
+          submission_key: string | null
           title: string
+          viewport: string | null
         }
+        ComputedFields: never
         Insert: {
+          app_revision?: string | null
+          browser?: string | null
+          category?: string | null
           created_at?: string
           created_by?: string | null
           description: string
           id?: string
           image_url?: string | null
+          page_path?: string | null
+          reporter_id?: string | null
+          reporter_role?: string | null
           status?: string
+          submission_key?: string | null
           title?: string
+          viewport?: string | null
         }
         Update: {
+          app_revision?: string | null
+          browser?: string | null
+          category?: string | null
           created_at?: string
           created_by?: string | null
           description?: string
           id?: string
           image_url?: string | null
+          page_path?: string | null
+          reporter_id?: string | null
+          reporter_role?: string | null
           status?: string
+          submission_key?: string | null
           title?: string
+          viewport?: string | null
         }
         Relationships: []
       }

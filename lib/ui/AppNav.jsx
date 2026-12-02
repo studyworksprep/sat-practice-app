@@ -15,13 +15,15 @@
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/browser';
+import { canSendFeedback } from '@/lib/feedback/report';
+import { FeedbackButton } from './FeedbackButton';
 import { isActive } from './nav-links';
 import { StudyworksWordmark } from './StudyworksWordmark';
 import s from './AppNav.module.css';
 
 /**
  * @param {object} props
- * @param {{email: string, role: string, firstName?: string|null}} props.user
+ * @param {{email: string, role: string, firstName?: string|null, isDemo?: boolean}} props.user
  * @param {Array<import('./nav-links').NavItem>} props.links — NavLink entries plus { kind: 'divider' } sentinels
  * @param {React.ReactNode} [props.rightExtras] — optional slot for
  *   role-specific extras (e.g. a "Switch role" toggle for tutors).
@@ -66,6 +68,7 @@ export function AppNav({ user, links, rightExtras = null }) {
         </div>
         <div className={s.navRight}>
           {rightExtras}
+          {canSendFeedback(user) && <FeedbackButton className={s.feedbackButton} labelClassName={s.feedbackLabel} />}
           {user?.email && (
             <span className={s.userEmail} title={user.email}>
               {user.firstName || user.email}
