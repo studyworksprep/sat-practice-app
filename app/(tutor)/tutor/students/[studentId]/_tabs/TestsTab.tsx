@@ -1,7 +1,9 @@
 // Tests & scores tab: the score summary (target / starting / final /
 // impact / reach), the official-score progress chart, recent practice
 // tests, and the official records (registrations, scores, Bluebook
-// upload).
+// upload). Students with ACT tests also get ACT scores, a category-by-
+// test grid and form coverage (./ActTestsCards, ../load-act-tests.ts);
+// an ACT-only student loses the SAT score summary and Bluebook upload.
 
 import Link from 'next/link';
 import { formatRelativeShort } from '@/lib/formatters';
@@ -11,15 +13,17 @@ import { ScoreProgressChart } from '../ScoreProgressChart';
 import { TestRegistrationsCard } from '../TestRegistrationsCard';
 import { UploadBluebookCard } from '../UploadBluebookCard';
 import type { StudentDetail } from '../load';
+import type { StudentActTests } from '../load-act-tests';
+import { ActCategoryGridCard, ActFormCoverageCard, ActScoresCard } from './ActTestsCards';
 import { CardHead, ProfileRow, ScorePill } from './parts';
 import s from '../StudentDetail.module.css';
 
-export function TestsTab({ d }: { d: StudentDetail }) {
+export function TestsTab({ d, act }: { d: StudentDetail; act: StudentActTests | null }) {
   const { student, scoreSummary } = d;
   return (
     <div className={s.contentGrid}>
       <div className={s.colMain}>
-        <section className={s.card}>
+        {!d.actOnly && <section className={s.card}>
           <CardHead title="Score summary" />
           <dl className={s.snapshotList}>
             <ProfileRow label="Target" value={student.targetScore ?? '—'} />
@@ -42,7 +46,10 @@ export function TestsTab({ d }: { d: StudentDetail }) {
             Official scores first, then full SAT practice tests. Self-reported scores aren&apos;t counted.
             Edit the target under Settings.
           </p>
-        </section>
+        </section>}
+
+        {act && <ActScoresCard data={act} />}
+        {act && <ActCategoryGridCard data={act} studentId={student.id} />}
 
         <section className={s.card}>
           <CardHead title="Recent practice tests" />
@@ -62,6 +69,8 @@ export function TestsTab({ d }: { d: StudentDetail }) {
                         {t.sectionsOnly && (
                           <span className={s.sectionsOnlyPill}>{t.sectionsOnly === 'RW' ? 'R&W only' : 'Math only'}</span>
                         )}
+                        {t.kind === 'act' && t.scope && <span className={s.sectionsOnlyPill}>{t.scope}</span>}
+                        {t.kind === 'act' && t.timing && <span className={s.sectionsOnlyPill}>{t.timing}</span>}
                       </div>
                       <div className={s.testRowMeta}>
                         <span className={s.mono}>{t.testCode}</span>
@@ -109,6 +118,7 @@ export function TestsTab({ d }: { d: StudentDetail }) {
       </div>
 
       <aside className={s.colSide}>
+        {act && <ActFormCoverageCard data={act} />}
         {d.officialScores.length > 0 && (
           <section className={s.card}>
             <div className={s.cardHeader}>
@@ -122,7 +132,7 @@ export function TestsTab({ d }: { d: StudentDetail }) {
         )}
         <TestRegistrationsCard studentId={student.id} registrations={d.registrations} />
         <OfficialScoresCard studentId={student.id} scores={d.officialScores} />
-        <UploadBluebookCard studentId={student.id} tests={d.publishedTests} />
+        {!d.actOnly && <UploadBluebookCard studentId={student.id} tests={d.publishedTests} />}
       </aside>
     </div>
   );

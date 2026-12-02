@@ -1,0 +1,133 @@
+/* ACT cards on the tutor student page's Tests & scores tab. */
+
+/* ---------- Scores ---------- */
+
+.scoreGrid {
+  display: grid;
+  /* auto-fill: a lone tile keeps tile width instead of spanning the card. */
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.scoreTile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-white, white);
+  min-width: 0;
+}
+.scoreLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
+.scoreValue {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--fg1);
+  font-variant-numeric: tabular-nums;
+}
+.scoreValue small { font-size: 13px; font-weight: 400; color: var(--fg3); }
+.scoreMeta { font-size: 12px; color: var(--fg2); font-variant-numeric: tabular-nums; }
+.up { color: var(--color-diff-easy-fg); font-weight: 600; }
+.down { color: var(--color-diff-hard-fg); font-weight: 600; }
+
+.superscore {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--fg2);
+  line-height: 1.5;
+}
+.superscore strong { color: var(--fg1); }
+
+/* ---------- Category grid ---------- */
+
+.gridBlock + .gridBlock { margin-top: 18px; }
+.gridTitle {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg1);
+}
+/* A table may scroll sideways on a phone; the page itself must not. */
+.tableScroll { overflow-x: auto; }
+.grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.grid th, .grid td { padding: 6px 8px; text-align: center; white-space: nowrap; }
+.grid thead th {
+  font-weight: 600;
+  color: var(--fg2);
+  vertical-align: bottom;
+  max-width: 120px;
+}
+.rowHead { text-align: left !important; font-weight: 600; color: var(--fg1); min-width: 150px; }
+.subRow { padding-left: 20px !important; font-weight: 400; }
+.rowNote { display: block; font-size: 11px; font-weight: 400; color: var(--fg3); }
+.colLink {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-app-accent);
+  text-decoration: none;
+}
+.colLink:hover { text-decoration: underline; }
+.colMeta { display: block; font-size: 11px; font-weight: 400; color: var(--fg3); }
+.grid td { border-radius: 4px; }
+.high { background: var(--color-diff-easy-bg); color: var(--color-diff-easy-fg); }
+.mid { background: var(--color-diff-med-bg); color: var(--color-diff-med-fg); }
+.low { background: var(--color-diff-hard-bg); color: var(--color-diff-hard-fg); }
+.none { color: var(--fg3); }
+.totalCell { font-weight: 700; }
+.overlapRow th, .overlapRow td { border-top: 1px dashed var(--border); }
+
+/* ---------- Form coverage ---------- */
+
+.forms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.forms li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--fg2);
+}
+.forms li:first-child { border-top: 0; }
+.formTaken { color: var(--fg1) !important; }
+.formName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.formKind {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--color-slate-100);
+  color: var(--fg2);
+  font-size: 10px;
+  font-weight: 600;
+}
+.chips { display: inline-flex; gap: 4px; flex-shrink: 0; }
+.chip, .chipTaken {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 22px;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chip { background: var(--color-slate-100); color: var(--fg3); }
+.chipTaken { background: var(--color-navy-50); color: var(--color-navy-800); }
+.chipTaken b { font-weight: 700; }

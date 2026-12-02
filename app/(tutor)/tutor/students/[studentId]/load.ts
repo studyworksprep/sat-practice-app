@@ -17,6 +17,9 @@ import { parseTimeAccommodation } from '@/lib/practice/time-accommodation';
 import { buildArchiveSummary } from '@/lib/practice/superscore';
 import { isSelfReported } from '@/lib/practice/official-tests';
 import { actTestAssignmentTitle, loadActFormNamer } from '@/lib/practice/act-form-names';
+import { ACT_SECTIONS, sectionLabel } from '@/lib/practice/act-taxonomy';
+import { isUntimedPlan, parsePlan } from '@/lib/practice/act-test-plan';
+import { timingLabel } from '@/lib/practice-test/act-report-insights';
 import {
   buildFoundationRows,
   foundationSyllabusTitle,
@@ -58,6 +61,10 @@ export type TestRow =
   | {
       kind: 'act'; id: string; status: string; timestamp: string | null; composite: number | null;
       sections: Array<[string, number | null]>; sectionsOnly: null; testName: string; testCode: string;
+      /** "Math only", "English + Math"; null for a full test. */
+      scope: string | null;
+      /** "1.5× time", "Untimed"; null at standard time. */
+      timing: string | null;
     };
 
 export type OfficialScore = {
@@ -81,6 +88,7 @@ export async function loadStudentDetail(supabase: TypedSupabaseClient, studentId
     { data: testAttemptRows },
     { data: completedTestRowsForScore },
     { data: actTestAttemptRows },
+    { data: satAttemptProbe },
     { data: sessionRows },
     { data: registrations },
     { data: officialScores },
@@ -126,14 +134,17 @@ export async function loadStudentDetail(supabase: TypedSupabaseClient, studentId
     supabase.from('practice_test_attempts_v2')
       .select('started_at, finished_at, composite_score, rw_scaled, math_scaled')
       .eq('user_id', studentId).eq('status', 'completed'),
+    // Every status, so a test left running shows in the list like SAT's.
     supabase.from('act_practice_test_attempts')
       .select(`
-        id, status, source_test, started_at, finished_at,
+        id, status, source_test, started_at, finished_at, time_multiplier, sections,
         english_scaled, math_scaled, reading_scaled, science_scaled, composite_score
       `)
-      .eq('user_id', studentId).eq('status', 'completed')
-      .order('finished_at', { ascending: false })
+      .eq('user_id', studentId)
+      .order('started_at', { ascending: false })
       .limit(RECENT_TESTS_LIMIT),
+    // One SAT answer is enough to know the student practices SAT.
+    supabase.from('attempts').select('id').eq('user_id', studentId).limit(1),
     // Self-guided sessions (drills included). Assignment-linked
     // sessions are left out: they surface through their assignment.
     supabase.from('practice_sessions')
@@ -263,6 +274,11 @@ export async function loadStudentDetail(supabase: TypedSupabaseClient, studentId
     sectionsOnly: null,
     testName: actFormNameOf(r.source_test),
     testCode: 'ACT',
+    scope: actScopeLabel(r.sections),
+    timing: timingLabel({
+      timeMultiplier: Number(r.time_multiplier ?? 1) || 1,
+      untimed: isUntimedPlan(r.sections),
+    }),
   }));
   const testRows = [...satTests, ...actTests]
     .sort((a, b) => (b.timestamp ?? '').localeCompare(a.timestamp ?? ''))
@@ -373,11 +389,37 @@ export async function loadStudentDetail(supabase: TypedSupabaseClient, studentId
     }))
     .filter((g) => g.rows.length > 0);
 
+  // Which test the student works on, from what they've done: the SAT/ACT
+  // switch is a per-device cookie, so there is no stored choice to read.
+  // ACT-only students get ACT score tiles and lose the SAT-only cards.
+  const actActivity = (actTestAttemptRows ?? []).length > 0
+    || (aggregateAct?.totalAttempts ?? 0) > 0
+    || assignments.some((a) => a.test_type === 'act');
+  const satActivity = (satAttemptProbe ?? []).length > 0
+    || (testAttemptRows ?? []).length > 0
+    || (officialScores ?? []).length > 0
+    || (registrations ?? []).length > 0
+    || student.targetScore != null
+    || student.satTestDate != null
+    || assignments.some((a) => a.test_type === 'sat');
+  const latestActRow = (actTestAttemptRows ?? []).find((r) => r.status === 'completed') ?? null;
+  const latestAct = latestActRow ? {
+    composite: latestActRow.composite_score,
+    sections: ACT_SECTIONS
+      .map((section) => [sectionLabel(section), latestActRow[`${section}_scaled`]] as const)
+      .filter((entry): entry is readonly [string, number] => typeof entry[1] === 'number'),
+    finishedAt: latestActRow.finished_at,
+    formName: actFormNameOf(latestActRow.source_test),
+  } : null;
+
   return {
     kind: 'ok' as const,
     viewerId,
     student,
     scoreSummary,
+    actOnly: actActivity && !satActivity,
+    hasActTests: (actTestAttemptRows ?? []).length > 0,
+    latestAct,
     testRows,
     sessions,
     assignments,
@@ -413,3 +455,13 @@ export async function loadStudentDetail(supabase: TypedSupabaseClient, studentId
 }
 
 export type StudentDetail = Extract<Awaited<ReturnType<typeof loadStudentDetail>>, { kind: 'ok' }>;
+
+/** "Math only" / "English + Math" for a test that ran some sections;
+ *  null for a full test or an attempt without a section plan. */
+function actScopeLabel(sections: unknown): string | null {
+  const plan = parsePlan(sections);
+  if (plan.length === 0) return null;
+  const run = ACT_SECTIONS.filter((section) => plan.some((entry) => entry.section === section));
+  if (run.length >= 3) return null;
+  return run.length === 1 ? `${sectionLabel(run[0])} only` : run.map(sectionLabel).join(' + ');
+}
