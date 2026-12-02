@@ -80,18 +80,18 @@ test('projected inline equations enclose their glyphs at every presentation size
   const stem = renderCHTML(questionDisplayHtml(String.raw`The height is 4 cm, and \(BC=AE=15\) cm. The area of pentagon \(ABCDE\) is 200 square centimeters. Find \(\overline{CE}\)?`));
   const presenterCSS = readFileSync(resolve('lib/practice/PresenterMode.module.css'), 'utf8');
   await page.setViewportSize({ width: 760, height: 600 });
-  await page.setContent(fixture('single', false, '1', 'review'));
-  await page.addStyleTag({ content: presenterCSS });
+  await page.setContent(`${chtmlStyles}<style>${css}\n${presenterCSS}</style>
+    <div class="root"><div class="stage"><div class="scroll"><main class="content">
+      <div class="stem sw-prose">${stem}</div>
+    </main></div></div></div>`);
   // Exercise MathJax 3's Safari-only opacity hint in Chromium CI as well.
   await page.addStyleTag({ content: ':root mjx-container { will-change: opacity; }' });
-  await page.locator('main').evaluate(el => el.classList.add('content'));
-  await page.locator('.stem').evaluate((el, html) => { el.innerHTML = html; }, stem);
   await page.evaluate(() => document.fonts.ready);
 
   const formulas = page.locator('.stem mjx-container[jax="CHTML"]');
   await expect(formulas).toHaveCount(3);
   for (const scale of [1, 1.15, 1.3, 1.5]) {
-    await page.locator('main').evaluate((el, zoom) => el.style.setProperty('--presenter-scale', String(zoom)), scale);
+    await page.locator('.scroll').evaluate((el, zoom) => el.style.setProperty('--presenter-scale', String(zoom)), scale);
     for (const formula of await formulas.all()) {
       await expect(formula).toHaveCSS('display', 'inline-block');
       await expect(formula).toHaveCSS('will-change', 'auto');
