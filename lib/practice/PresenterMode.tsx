@@ -25,7 +25,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { QuestionMapGrid } from './QuestionMapGrid';
 import { PresenterQuestionStrip } from './PresenterQuestionStrip';
@@ -141,6 +141,7 @@ export function PresenterMode({
   const timestamp = formatReportTimestamp(submittedAt);
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const desmosPaneRef = useRef<HTMLDivElement>(null);
   const [scaleIdx, setScaleIdx] = useState(1);
   const [mapOpen, setMapOpen] = useState(false);
@@ -169,6 +170,27 @@ export function PresenterMode({
         setCalcWidth(stored);
       }
     } catch { /* storage unavailable — keep the default */ }
+  }, []);
+
+  // Publish the question column's visible height as
+  // --presenter-stage-h. QuestionRenderer's frameless variant caps
+  // figure height against it, so a tall diagram can't push the stem
+  // and the student's answer below the fold. A CSS container can't
+  // supply this: container-type: size on the scroller would add
+  // layout containment, which re-anchors the concept-tag popover's
+  // position: fixed (the same trap the .content comment in the
+  // stylesheet describes). Written straight to the element, like the
+  // divider drag, so a resize doesn't re-render the presenter. Layout
+  // effect so the first paint already has the real value.
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const publish = () => scroller.style.setProperty('--presenter-stage-h', `${scroller.clientHeight}px`);
+    publish();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(publish);
+    observer.observe(scroller);
+    return () => observer.disconnect();
   }, []);
 
   const commitCalcWidth = useCallback((pct: number) => {
@@ -547,6 +569,7 @@ export function PresenterMode({
             .content, so the staff chrome below can align its padding
             to the scaled question without being scaled itself. */}
         <div
+          ref={scrollRef}
           className={s.scroll}
           style={{ '--presenter-scale': SCALES[scaleIdx] } as React.CSSProperties}
         >

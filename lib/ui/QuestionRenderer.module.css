@@ -25,8 +25,47 @@
   box-shadow: none;
 }
 
+/* The stack is a flex column with the same rhythm as .twoColRight,
+   so the answer block sits visibly apart from the stem's last line
+   instead of running straight into the "Your answer" label. */
 .framelessSingle {
   max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.framelessSingle > .stimulus {
+  margin-bottom: 0;
+}
+
+/* Presenter figures are capped by HEIGHT against the stage, not just
+   by width. On a 1280x720 projector the width cap alone (and the
+   360px max-height in next-prose.css) let a tall diagram fill most of
+   the stage: its labels rendered ~1.8x the stem text and pushed the
+   stem and the student's answer below the fold.
+
+   --presenter-stage-h is the question column's visible height,
+   published by PresenterMode. The cap is 40% of it, held between
+   160px (legible on a short window) and 300px (so a tall monitor
+   doesn't bring the oversized labels back). These are unzoomed CSS
+   px: .content's projection `zoom` scales them with the text, so the
+   A+/A- steps grow and shrink the figure along with everything else.
+   width: auto keeps the aspect ratio; next-prose.css supplies
+   object-fit: contain for a figure with an authored width.
+
+   Inline math PNGs (img[role="math"]) keep their natural size in the
+   sentence, and answer-choice figures keep .optionContent's caps. */
+.frameless .stem img:not([role="math"]),
+.frameless .stimulus img:not([role="math"]),
+.frameless .stimulusColumn img:not([role="math"]) {
+  width: auto;
+  max-height: clamp(160px, calc(var(--presenter-stage-h, 600px) * 0.4), 300px);
+}
+/* A math stimulus centers its text (its "Figure not drawn to scale"
+   caption included), so center the now-narrower figure with it rather
+   than leaving it flush left above a centered caption. */
+.frameless .mathStimulus img:not([role="math"]) {
+  margin-inline: auto;
 }
 
 /* ---------- Taxonomy strip (teacher mode) ---------- */
@@ -694,6 +733,10 @@
   font-size: 12px;
   margin: 0;
 }
+
+/* Entry instructions are for typing; a read-only (reviewed or
+   revealed) answer has nothing left to enter. */
+.sprInput:disabled ~ .sprHint { display: none; }
 
 /* ---------- Result banner ---------- */
 

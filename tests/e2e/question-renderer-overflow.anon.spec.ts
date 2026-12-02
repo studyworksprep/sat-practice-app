@@ -115,6 +115,62 @@ test('projected inline equations enclose their glyphs at every presentation size
   }
 });
 
+test('projected figures are capped against the stage and keep the answer on screen', async ({ page }) => {
+  // The shape of M-01903's triangle (796x649), which filled a 720p stage at
+  // the default scale and pushed the stem and answer below the fold. An
+  // inline math PNG rides along to prove the cap leaves role="math" alone.
+  const png = async (width: number, height: number) => 'data:image/png;base64,' + (await sharp({
+    create: { width, height, channels: 3, background: '#ffffff' },
+  }).png().toBuffer()).toString('base64');
+  const stemHtml = `<p><img src="${await png(796, 649)}" alt="Triangle XYZ" style="max-width:100%;height:auto" />`
+    + ` In triangle XYZ, cos Z = <img role="math" class="math-img" src="${await png(40, 30)}" alt="560 over c">.`
+    + ' What is the value of c?</p>';
+  const question = { questionId: 'figure-fixture', questionType: 'spr', stemHtml, stimulusHtml: null };
+  const render = (props: Record<string, unknown>) => renderToStaticMarkup(React.createElement(QuestionRenderer, { question, layout: 'single', ...props }));
+  const presenterCSS = readFileSync(resolve('lib/practice/PresenterMode.module.css'), 'utf8');
+
+  // A 1280x720 projector leaves a 587px stage under the presenter chrome.
+  await page.setViewportSize({ width: 1280, height: 587 });
+  await page.setContent(`<style>${css}\n${presenterCSS}*{box-sizing:border-box}body{margin:0}</style>
+    <div class="root"><div class="stage"><div class="scroll"><div class="content">
+      ${render({ mode: 'review', frameless: true, responseText: '560' })}
+    </div></div></div></div>`);
+  // PresenterMode publishes the stage height the same way.
+  await page.locator('.scroll').evaluate((el: HTMLElement) => el.style.setProperty('--presenter-stage-h', el.clientHeight + 'px'));
+  const cap = Math.min(Math.max(160, 0.4 * 587), 300);
+
+  for (const scale of [1, 1.15, 1.3, 1.5]) {
+    await page.locator('.scroll').evaluate((el: HTMLElement, zoom) => el.style.setProperty('--presenter-scale', String(zoom)), scale);
+    const m = await page.evaluate(() => {
+      const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+      const figure = box('.stem img:not([role="math"])');
+      return {
+        figure: { width: figure.width, height: figure.height },
+        math: getComputedStyle(document.querySelector('.stem img[role="math"]')!).maxHeight,
+        stemToAnswer: box('.sprLabel').top - box('.stem').bottom,
+        answerBottom: box('.sprInput').bottom,
+        stageBottom: box('.scroll').bottom,
+        hint: getComputedStyle(document.querySelector('.sprHint')!).display,
+      };
+    });
+    expect(m.figure.height).toBeCloseTo(cap * scale, 0);
+    expect(m.figure.width / m.figure.height).toBeCloseTo(796 / 649, 1);
+    expect(m.math).toBe('360px');
+    expect(m.stemToAnswer).toBeGreaterThanOrEqual(16 * scale - 1);
+    if (scale === 1.15) expect(m.answerBottom).toBeLessThanOrEqual(m.stageBottom);
+    expect(m.hint).toBe('none');
+  }
+
+  // Outside the presenter the review card and the practice runner keep the
+  // 360px figure cap, and only an answer that can still be typed shows the hint.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const mode of ['review', 'practice']) {
+    await page.setContent(`<style>${css}*{box-sizing:border-box}body{margin:0}</style><main>${render({ mode, responseText: '560' })}</main>`);
+    await expect(page.locator('.stem img:not([role="math"])')).toHaveCSS('max-height', '360px');
+    await expect(page.locator('.sprHint')).toHaveCSS('display', mode === 'practice' ? 'block' : 'none');
+  }
+});
+
 for (const viewport of [320, 1440]) {
   test('circle question keeps punctuation on the equation line at ' + viewport + 'px', async ({ page }) => {
     const stem = renderHtml(String.raw`<p>In the \(xy\)-plane, the graph of the equation above is a circle. Point \(P\) is on the circle and has coordinates \((10,-5)\). If \(\overline{PQ}\) is a diameter of the circle, what are the coordinates of point \(Q\)?</p>`);
