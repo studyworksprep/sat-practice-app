@@ -109,16 +109,31 @@
   gap: 10px;
 }
 .subcategory {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  display: grid;
+  /* Fixed stat column so every row's bar starts and ends at the same x. */
+  grid-template-columns: minmax(0, 1fr) minmax(48px, 120px) 82px;
+  align-items: center;
   gap: var(--s3);
   font-size: 12px;
   color: var(--fg2);
 }
 .subcategoryName { min-width: 0; }
+.subcategoryTrack {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.subcategoryFill { display: block; height: 100%; border-radius: 999px; }
+.domainNote {
+  margin-top: -2px;
+  font-size: 12px;
+  color: var(--fg3);
+}
 .subcategoryStat {
   flex-shrink: 0;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 

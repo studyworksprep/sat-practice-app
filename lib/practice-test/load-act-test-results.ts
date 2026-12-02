@@ -18,8 +18,14 @@
 // their own ownership check where the viewer must be the owner.
 
 import { sectionLabel, type ActSection } from '@/lib/practice/act-taxonomy';
-import { buildActSectionRows, type ActReportCategory } from './act-report.ts';
-import { isUntimedPlan, parsePlan, type ActFormat } from '@/lib/practice/act-test-plan';
+import {
+  buildActSectionRows,
+  type ActReportCategory,
+  type ActReportItem,
+  type ActReportMetric,
+} from './act-report.ts';
+import { sectionTiming, type ActSectionTiming } from './act-report-insights.ts';
+import { isUntimedPlan, parsePlan, type ActFormat, type PlanSection } from '@/lib/practice/act-test-plan';
 import { actFormName } from '@/lib/practice/act-form-names';
 import {
   ACT_ATTEMPT_COLUMNS,
@@ -52,6 +58,12 @@ export interface ActSectionRow {
   attempted: number;
   timeMs: number;
   categories: ActReportCategory[];
+  /** Every question in the section, in the order it was served. */
+  items: ActReportItem[];
+  /** ACT's overlapping Modeling category (Math, tagged forms only). */
+  modeling: ActReportMetric | null;
+  /** Section clock vs. standard time; null for legacy attempts. */
+  timing: ActSectionTiming | null;
   /** The practice_sessions row that ran this section (review link). */
   sessionId: string | null;
 }
@@ -113,8 +125,12 @@ export async function loadActTestResults({
   const sessionById = new Map<string, { question_ids: string[]; created_at: string }>(
     (sessions ?? []).map((session: { id: string; question_ids: string[]; created_at: string }) => [session.id, session]),
   );
-  const entries = plan.length ? plan : [{
+  const entries: Array<Pick<PlanSection, 'session_id' | 'question_ids' | 'finished_at' | 'raw_correct' | 'raw_total'>
+    & { section: PlanSection['section'] | null; plan: PlanSection | null }> = plan.length
+    ? plan.map((section) => ({ ...section, plan: section }))
+    : [{
     section: null,
+    plan: null,
     session_id: row.practice_session_id,
     question_ids: sessionById.get(row.practice_session_id ?? '')?.question_ids ?? [],
     finished_at: row.finished_at,
@@ -127,7 +143,8 @@ export async function loadActTestResults({
     const questionIds = entry.question_ids;
     const [{ data: questions, error: questionError }, { data: answers, error: answerError }] = await Promise.all([
       questionIds.length
-        ? supabase.from('act_questions').select('id, section, category, subcategory').in('id', questionIds)
+        ? supabase.from('act_questions')
+          .select('id, section, category, subcategory, difficulty, is_modeling').in('id', questionIds)
         : Promise.resolve({ data: [], error: null }),
       questionIds.length && session
         ? supabase.from('act_attempts').select('question_id, is_correct, created_at, time_spent_ms')
@@ -145,7 +162,7 @@ export async function loadActTestResults({
       rows.push({
         section: entry.section, label: sectionLabel(entry.section),
         raw: { correct: 0, total: questionIds.length }, attempted: 0, timeMs: 0,
-        scaled: row[`${entry.section}_scaled`], categories: [],
+        scaled: row[`${entry.section}_scaled`], categories: [], items: [], modeling: null,
       });
     }
     for (const section of rows) {
@@ -154,6 +171,7 @@ export async function loadActTestResults({
         raw: entry.raw_total != null
           ? { correct: entry.raw_correct ?? 0, total: entry.raw_total }
           : section.raw,
+        timing: entry.plan ? sectionTiming(entry.plan, attempt.format, attempt.timeMultiplier) : null,
         sessionId: entry.session_id,
       });
     }

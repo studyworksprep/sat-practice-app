@@ -21,6 +21,7 @@ import { notFound, redirect } from 'next/navigation';
 import { requireRole } from '@/lib/api/auth';
 import { loadTestResults } from '@/lib/practice-test/load-test-results';
 import { loadActTestResults } from '@/lib/practice-test/load-act-test-results';
+import { loadActReportInsights } from '@/lib/practice-test/load-act-report-insights';
 import { ActTestResults } from '@/lib/practice-test/ActTestResults';
 import { TestResultsInteractive } from
   '@/app/(student)/practice/test/attempt/[attemptId]/results/TestResultsInteractive';
@@ -58,12 +59,18 @@ export default async function TutorPracticeTestResultsPage({ params }) {
       redirect(`/tutor/students/${studentId}`);
     }
     if (act.ok && act.attempt.userId === studentId) {
-      const review = await loadPracticeTestReview(supabase, {
-        studentId: act.attempt.userId,
-        testType: 'act',
-        testId: act.attempt.sourceTest,
-        finishedAt: act.attempt.finishedAt,
-      }, user.id);
+      const [review, insights, { data: student }] = await Promise.all([
+        loadPracticeTestReview(supabase, {
+          studentId: act.attempt.userId,
+          testType: 'act',
+          testId: act.attempt.sourceTest,
+          finishedAt: act.attempt.finishedAt,
+        }, user.id),
+        loadActReportInsights({ supabase, attempt: act.attempt, sectionRows: act.sectionRows }),
+        supabase.from('profiles').select('first_name, last_name, email').eq('id', studentId).maybeSingle(),
+      ]);
+      const studentName = [student?.first_name, student?.last_name].filter(Boolean).join(' ')
+        || student?.email || null;
       const reviewLinks = act.sectionRows
         .filter((r) => r.sessionId)
         .map((r) => ({
@@ -75,8 +82,10 @@ export default async function TutorPracticeTestResultsPage({ params }) {
           attempt={act.attempt}
           sectionRows={act.sectionRows}
           reviewLinks={reviewLinks}
-          backHref={`/tutor/students/${studentId}`}
-          backLabel="← Back to student"
+          insights={insights}
+          viewerNote={studentName}
+          backHref={`/tutor/students/${studentId}?tab=tests`}
+          backLabel="← Back to tests & scores"
           headerExtra={reviewControl(review, act.attempt.userId)}
         />
       );

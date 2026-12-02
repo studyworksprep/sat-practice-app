@@ -6,6 +6,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { loadActTestResults } from '@/lib/practice-test/load-act-test-results';
+import { loadActReportInsights } from '@/lib/practice-test/load-act-report-insights';
 import { ActTestResults } from '@/lib/practice-test/ActTestResults';
 import { actSectionReviewPath } from '@/lib/practice-test/act-review-navigation';
 
@@ -34,6 +35,10 @@ export default async function ActPracticeTestResultsPage({ params }) {
   // stray id into a clean 404 rather than a half-rendered page.
   if (result.attempt.userId !== user.id) notFound();
 
+  const insights = await loadActReportInsights({
+    supabase, attempt: result.attempt, sectionRows: result.sectionRows,
+  });
+
   const reviewLinks = result.sectionRows
     .filter((r) => r.sessionId)
     .map((r) => ({
@@ -47,6 +52,7 @@ export default async function ActPracticeTestResultsPage({ params }) {
       attempt={result.attempt}
       sectionRows={result.sectionRows}
       reviewLinks={reviewLinks}
+      insights={insights}
       backHref="/practice/tests?test=act"
       backLabel="← Back to practice tests"
     />

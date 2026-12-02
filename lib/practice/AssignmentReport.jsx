@@ -61,6 +61,9 @@ const MATH_DOMAIN_CODES_FOR_CALC = new Set(['H', 'P', 'Q', 'S', 'math']);
 export function AssignmentReport({
   sessionMeta,
   initialSection = null,
+  // 0-based position to open on; the ACT score report links straight
+  // to a question. Wins over initialSection when it exists.
+  initialPosition = null,
   items,
   metrics,
   timing = null,
@@ -119,7 +122,8 @@ export function AssignmentReport({
 
   const isAct = sessionMeta.testType === 'act';
   const questionPreview = Boolean(assignment && !assignment.completedAt && metrics.attempted === 0);
-  const firstReal = items.find((item) => item.taxonomy?.domain_code === initialSection)
+  const firstReal = items.find((item) => item.position === initialPosition)
+    ?? items.find((item) => item.taxonomy?.domain_code === initialSection)
     ?? items.find((it) => !it.missing) ?? items[0];
   const [selectedPosition, setSelectedPosition] = useState(
     firstReal ? firstReal.position : 0,

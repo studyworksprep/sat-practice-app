@@ -198,3 +198,13 @@
   flex-wrap: wrap;
   gap: var(--s2) var(--s4);
 }
+
+/* Composite trend (full tests with two or more composites). */
+.compositeTrend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.compositeTrend > figure { flex: 0 1 280px; }
