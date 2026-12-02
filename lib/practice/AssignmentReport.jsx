@@ -182,9 +182,9 @@ export function AssignmentReport({
         <Link href={backHref} className={s.breadcrumb}>{backLabel}</Link>
       )}
 
-      {sessionMeta.scoreReportHref && (
-          <Link className={s.breadcrumb} href={sessionMeta.scoreReportHref}>← Back to ACT score report</Link>
-        )}
+      {sessionMeta.scoreReportHref && sessionMeta.scoreReportHref !== backHref && (
+        <Link className={s.breadcrumb} href={sessionMeta.scoreReportHref}>← Back to ACT score report</Link>
+      )}
       <header className={s.header}>
         <div className={s.headerMain}>
           <div className={s.eyebrow}>

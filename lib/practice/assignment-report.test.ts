@@ -141,7 +141,7 @@ test('overlapping assignments cannot borrow correctness, time, dates, or reattem
   assert.equal(view.assignment.completedAt, '2026-10-31T14:42:00Z');
 });
 
-test('report renders separate lifecycle dates and first-answer time in Eastern even on a UTC server', async () => {
+async function loadAssignmentReport() {
   const reactUrl = pathToFileURL(createRequire(import.meta.url).resolve('react')).href;
   const componentSource = (await readFile(new URL('./AssignmentReport.jsx', import.meta.url), 'utf8'))
     .replace(/import \{ ([^}]+) \} from '([^']+)';/g, (_match, names, path) => {
@@ -150,7 +150,7 @@ test('report renders separate lifecycle dates and first-answer time in Eastern e
       if (path === '@/lib/formatters') return `import { ${names} } from ${JSON.stringify(new URL('../formatters.js', import.meta.url).href)};`;
       return names.split(',').map((name: string) => `const ${name.trim()} = () => null;`).join('\n');
     })
-    .replace(/import Link from 'next\/link';/, 'const Link = () => null;')
+    .replace(/import Link from 'next\/link';/, "const Link = 'a';")
     .replace(/import s from '[^']+';/, 'const s = {};');
   const compiled = ts.transpileModule(componentSource, {
     compilerOptions: { module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.React },
@@ -158,6 +158,30 @@ test('report renders separate lifecycle dates and first-answer time in Eastern e
   const { AssignmentReport } = await import(`data:text/javascript;base64,${Buffer.from(
     `import React from ${JSON.stringify(reactUrl)};\n${compiled}`,
   ).toString('base64')}`);
+  return AssignmentReport;
+}
+
+test('ACT section report renders one back link per destination', async () => {
+  const AssignmentReport = await loadAssignmentReport();
+  const report = '/tutor/students/student/tests/attempt/results';
+  const profile = '/tutor/students/student';
+  function backLinks(backHref: string, backLabel: string) {
+    const html = renderToStaticMarkup(React.createElement(AssignmentReport, {
+      sessionMeta: { testType: 'act', scoreReportHref: report, createdAt: '2026-12-02T12:00:00Z' },
+      metrics: { total: 0, attempted: 0, correct: 0, byDomain: [], byScoreBand: [] },
+      items: [],
+      backHref,
+      backLabel,
+    }));
+    return Array.from(html.matchAll(/<a href="([^"]+)">(.*?)<\/a>/g), match => [match[1], match[2]]);
+  }
+  const reportLabel = '← Back to ACT score report';
+  assert.deepEqual(backLinks(report, reportLabel), [[report, reportLabel]]);
+  assert.deepEqual(backLinks(profile, '← Back to profile'), [[profile, '← Back to profile'], [report, reportLabel]]);
+});
+
+test('report renders separate lifecycle dates and first-answer time in Eastern even on a UTC server', async () => {
+  const AssignmentReport = await loadAssignmentReport();
   const props = {
     sessionMeta: { sessionId: 'session', createdAt: '2026-10-15T22:49:00Z' },
     assignment: { title: 'Geometry', assignedAt: '2026-10-15T22:48:00Z', startedAt: '2026-10-15T22:49:00Z', completedAt: '2026-10-25T01:22:00Z' },
