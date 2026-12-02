@@ -8,8 +8,7 @@
 //   - Roster "behind": an active student whose active SAT plan is
 //     `behind` per computeAdherence (the roster's Plan column).
 //   - Assignments "late": an active (not archived) assignment the
-//     tutor sent, past its due date, that at least one student hasn't
-//     finished (the assignments page's Overdue tile).
+//     tutor sent, past its due date, with unfinished, unreviewed work.
 //
 // The pure counting half lives here so it can be unit-tested without
 // a database; loadTutorNavBadges is the I/O half. Every read is
@@ -32,7 +31,7 @@ export interface PlanRow {
 export interface AssignmentRow {
   due_date: string | null;
   archived_at: string | null;
-  assignment_students_v2: readonly { completed_at: string | null }[] | null;
+  assignment_students_v2: readonly { completed_at: string | null; reviewed_at: string | null }[] | null;
 }
 
 export const ROSTER_HREF = '/tutor/roster';
@@ -56,12 +55,12 @@ export function countBehindStudents(
   return behind.size;
 }
 
-/** An assignment that is still open, past due, and not finished by everyone. */
+/** At least one student has unfinished, unreviewed work past its due date. */
 export function isLateAssignment(row: AssignmentRow, nowMs: number): boolean {
   if (row.archived_at || !row.due_date) return false;
   if (!isPastDueDate(row.due_date, nowMs)) return false;
   const students = row.assignment_students_v2 ?? [];
-  return students.some((st) => !st.completed_at);
+  return students.some((st) => !st.completed_at && !st.reviewed_at);
 }
 
 export function countLateAssignments(rows: readonly AssignmentRow[], nowMs: number): number {
@@ -94,7 +93,7 @@ export async function loadTutorNavBadges(
       .select('student_id, plan_tasks(status, scheduled_date)')
       .eq('status', 'active').eq('test_type', 'sat'),
     supabase.from('assignments_v2')
-      .select('due_date, archived_at, assignment_students_v2(completed_at)')
+      .select('due_date, archived_at, assignment_students_v2(completed_at, reviewed_at)')
       .eq('teacher_id', userId)
       .is('deleted_at', null)
       .is('archived_at', null)

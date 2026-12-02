@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/api/auth';
 import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
 import { ClipboardCheckIcon, InboxIcon } from '@/lib/ui/icons';
 import { IconTile } from '@/lib/ui/IconTile';
-import { formatShortDate, isPastDueDate } from '@/lib/formatters';
+import { formatShortDate } from '@/lib/formatters';
 import { ArchiveButton } from './ArchiveButton';
 import { AssignmentsToolbar } from './AssignmentsToolbar';
 import { loadAssignmentList } from './load-assignment-list';
@@ -14,14 +14,26 @@ import { actTestAssignmentTitle, defaultActFormName } from '@/lib/practice/act-f
 
 export const dynamic = 'force-dynamic';
 
+const sections = {
+  active: { label: 'Active', prefix: '', description: 'Work still awaiting review with one or more students.' },
+  reviewed: { label: 'Reviewed', prefix: 'r', description: 'Marked reviewed for every assigned student. Students can still find the work on their Assignments page.' },
+  archived: { label: 'Archived', prefix: 'a', description: 'Hidden from student assignment lists. Restore an assignment to show it again.' },
+};
+
 export default async function TutorAssignmentsPage({ searchParams }) {
   const sp = (await searchParams) ?? {};
-  const activeQ      = typeof sp.q     === 'string' ? sp.q     : '';
-  const activeSort   = typeof sp.sort  === 'string' ? sp.sort  : 'newest';
-  const activePage   = Number(sp.page) || 1;
-  const archivedQ    = typeof sp.aq    === 'string' ? sp.aq    : '';
-  const archivedSort = typeof sp.asort === 'string' ? sp.asort : 'newest';
-  const archivedPage = Number(sp.apage) || 1;
+  // Older bookmarks to the archived search and its pages used only the a-prefixed keys.
+  const section = typeof sp.section === 'string' && Object.hasOwn(sections, sp.section)
+    ? sp.section
+    : sp.aq || sp.asort || sp.apage ? 'archived' : 'active';
+  const { label, prefix, description } = sections[section];
+  const qKey = prefix + 'q';
+  const sortKey = prefix + 'sort';
+  const pageKey = prefix + 'page';
+  const q = typeof sp[qKey] === 'string' ? sp[qKey] : '';
+  const sort = typeof sp[sortKey] === 'string' ? sp[sortKey] : 'newest';
+  const page = Number(sp[pageKey]) || 1;
+  const params = new URLSearchParams(Object.entries(sp).filter(([, value]) => typeof value === 'string'));
 
   const { user, profile, supabase } = await requireUser();
 
@@ -35,20 +47,14 @@ export default async function TutorAssignmentsPage({ searchParams }) {
   // eslint-disable-next-line react-hooks/purity
   const nowMs = Date.now();
   const {
-    activeView, archivedView, activeCount, archivedCount,
-    totalAssignments, totalCompletions, overdueCount,
-  } = await loadAssignmentList(supabase, user.id, {
-    active: { q: activeQ, sort: activeSort, page: activePage },
-    archived: { q: archivedQ, sort: archivedSort, page: archivedPage },
-    nowMs,
-  });
+    view, counts, totalAssignments, totalCompletions, overdueCount,
+  } = await loadAssignmentList(supabase, user.id, { section, q, sort, page, nowMs });
 
   return (
     <main className={s.container}>
       <PageHeader
         eyebrow="Assign · Assignments"
         title="Your assignments"
-        description="Single-student assignments show that student's name and progress; group assignments roll up the cohort."
         actions={
           <>
             <Link href="/tutor/lesson-packs" className={s.secondaryBtn}>
@@ -64,20 +70,16 @@ export default async function TutorAssignmentsPage({ searchParams }) {
       <div className={s.statsStrip}>
         <StatTile
           label="Active assignments"
-          value={activeCount}
-          sub={
-            archivedCount > 0
-              ? `${archivedCount} archived`
-              : 'Nothing archived'
-          }
+          value={counts.active}
+          sub="Awaiting tutor review"
         />
         <StatTile
           label="Student assignments"
           value={totalAssignments}
           sub={
             totalAssignments === 0
-              ? 'No active assignments yet'
-              : `Across ${activeCount} active assignment${activeCount === 1 ? '' : 's'}`
+              ? 'No active assignments'
+              : `Across ${counts.active} active assignment${counts.active === 1 ? '' : 's'}`
           }
         />
         <StatTile
@@ -85,60 +87,65 @@ export default async function TutorAssignmentsPage({ searchParams }) {
           value={totalCompletions}
           sub={
             totalAssignments === 0
-              ? 'Waiting on first completion'
-              : `${Math.round((totalCompletions / totalAssignments) * 100)}% of assigned`
+              ? 'No active student assignments'
+              : `${Math.round((totalCompletions / totalAssignments) * 100)}% of active student assignments`
           }
           tone="good"
         />
         <StatTile
           label="Overdue"
           value={overdueCount}
-          sub={overdueCount === 0 ? 'Cohort is on schedule' : 'Past due, not yet finished'}
+          sub={overdueCount === 0 ? 'Cohort is on schedule' : 'Unfinished work awaiting review'}
           tone={overdueCount > 0 ? 'warn' : 'neutral'}
         />
       </div>
 
-      <section className={s.section} id="active-section">
+      <nav className={s.sectionNav} aria-label="Assignment lists">
+        {Object.entries(sections).map(([key, item]) => {
+          const target = new URLSearchParams(params);
+          target.set('section', key);
+          return (
+            <Link key={key} href={`/tutor/assignments?${target}`} prefetch={false} scroll={false}
+              aria-current={section === key ? 'page' : undefined}>
+              {item.label} <span>{counts[key]}</span>
+            </Link>
+          );
+        })}
+      </nav>
+      <section className={s.section} id={`${section}-section`}>
         <div className={s.sectionHead}>
           <h2 className={s.sectionTitle}>
-            <IconTile icon={InboxIcon} palette="navy" size="md" />
-            Active
+            <IconTile icon={section === 'active' ? InboxIcon : ClipboardCheckIcon} palette={section === 'active' ? 'navy' : 'slate'} size="md" />
+            {label}
           </h2>
-          <span className={s.sectionCount}>
-            {activeCount} open
-            {activeQ && ` · ${activeView.totalCount} match search`}
-          </span>
         </div>
-        {activeCount === 0 ? (
-          <EmptyCard
-            title="Nothing active right now."
-            body="Click + New assignment to send your first one."
-          />
+        <p className={s.sectionDescription}>{description}</p>
+        {counts[section] === 0 ? (
+          <EmptyCard title={`No ${label.toLowerCase()} assignments.`} />
         ) : (
           <>
             <AssignmentsToolbar
-              qKey="q"
-              sortKey="sort"
-              pageKey="page"
-              initialQ={activeQ}
-              initialSort={activeSort}
-              page={activeView.page}
-              totalPages={activeView.totalPages}
-              totalCount={activeView.totalCount}
-              visibleCount={activeView.items.length}
-              anchorId="active-section"
+              key={section}
+              section={section}
+              qKey={qKey}
+              sortKey={sortKey}
+              pageKey={pageKey}
+              initialQ={q}
+              initialSort={sort}
+              page={view.page}
+              totalPages={view.totalPages}
+              totalCount={view.totalCount}
+              visibleCount={view.items.length}
+              anchorId={`${section}-section`}
             />
-            {activeView.items.length === 0 ? (
-              <EmptyCard
-                title="No matches."
-                body="Try a different search term or clear the filter."
-              />
+            {view.items.length === 0 ? (
+              <EmptyCard title="No matches." body="Try a different student name or clear the search." />
             ) : (
               <ul className={s.cardList}>
-                {activeView.items.map((a) => (
+                {view.items.map((a) => (
                   <li key={a.id} className={s.cardRow}>
-                    <AssignmentRow row={a} nowMs={nowMs} />
-                    <ArchiveButton assignmentId={a.id} archived={false} />
+                    <AssignmentRow row={a} archived={section === 'archived'} />
+                    <ArchiveButton assignmentId={a.id} archived={section === 'archived'} />
                   </li>
                 ))}
               </ul>
@@ -146,48 +153,6 @@ export default async function TutorAssignmentsPage({ searchParams }) {
           </>
         )}
       </section>
-
-      {archivedCount > 0 && (
-        <section className={s.section} id="archived-section">
-          <div className={s.sectionHead}>
-            <h2 className={s.sectionTitle}>
-              <IconTile icon={ClipboardCheckIcon} palette="slate" size="md" />
-              Archived
-            </h2>
-            <span className={s.sectionCount}>
-              {archivedCount} stored
-              {archivedQ && ` · ${archivedView.totalCount} match search`}
-            </span>
-          </div>
-          <AssignmentsToolbar
-            qKey="aq"
-            sortKey="asort"
-            pageKey="apage"
-            initialQ={archivedQ}
-            initialSort={archivedSort}
-            page={archivedView.page}
-            totalPages={archivedView.totalPages}
-            totalCount={archivedView.totalCount}
-            visibleCount={archivedView.items.length}
-            anchorId="archived-section"
-          />
-          {archivedView.items.length === 0 ? (
-            <EmptyCard
-              title="No matches."
-              body="Try a different search term or clear the filter."
-            />
-          ) : (
-            <ul className={s.cardList}>
-              {archivedView.items.map((a) => (
-                <li key={a.id} className={s.cardRow}>
-                  <AssignmentRow row={a} nowMs={nowMs} archived />
-                  <ArchiveButton assignmentId={a.id} archived />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
     </main>
   );
 }
@@ -213,7 +178,7 @@ function EmptyCard({ title, body }) {
   );
 }
 
-function AssignmentRow({ row, nowMs, archived = false }) {
+function AssignmentRow({ row, archived }) {
   const title = (row.assignment_type === 'practice_test' && row.act_source_test
     ? actTestAssignmentTitle(row.act_source_test, row.title)
     : row.title)
@@ -224,9 +189,6 @@ function AssignmentRow({ row, nowMs, archived = false }) {
       : null)
     ?? 'Assignment';
   const subtitle = displaySubtitle(row);
-  const isOverdue =
-    !archived && row.due_date && isPastDueDate(row.due_date, nowMs)
-    && row.completedCount < row.studentCount;
   const isSingle = row.studentCount === 1;
   const single = row.single;
 
@@ -268,7 +230,7 @@ function AssignmentRow({ row, nowMs, archived = false }) {
     }
   } else if (row.studentCount > 0) {
     progressPct = Math.round((row.completedCount / row.studentCount) * 100);
-    progressText = `${row.completedCount} of ${row.studentCount} students completed · ${progressPct}%`;
+    progressText = `${row.completedCount} of ${row.studentCount} students completed · ${row.reviewedCount} reviewed`;
   }
 
   return (
@@ -292,8 +254,8 @@ function AssignmentRow({ row, nowMs, archived = false }) {
           )
         )}
         {row.due_date && (
-          <span className={isOverdue ? s.dueOverdue : s.dueOn}>
-            {isOverdue ? 'Overdue' : 'Due'} · {formatShortDate(row.due_date)}
+          <span className={row.overdue ? s.dueOverdue : s.dueOn}>
+            {row.overdue ? 'Overdue' : 'Due'} · {formatShortDate(row.due_date)}
           </span>
         )}
       </div>

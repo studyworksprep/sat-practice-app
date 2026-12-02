@@ -115,13 +115,29 @@
   margin: 0;
 }
 
-.sectionCount {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.sectionDescription {
+  margin: 0;
+  font-size: 14px;
   color: var(--fg3);
 }
+
+.sectionNav { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.sectionNav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--fg2);
+  background: var(--card);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.sectionNav a:hover { border-color: var(--color-app-accent); }
+.sectionNav a[aria-current="page"] { background: var(--color-navy-900); color: white; }
+.sectionNav span { font-variant-numeric: tabular-nums; }
 
 /* ---------- Cards ---------- */
 

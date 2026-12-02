@@ -38,7 +38,7 @@ export function ArchiveButton({ assignmentId, archived }) {
       onClick={onClick}
       disabled={pending}
       className={s.archiveBtn}
-      title={archived ? 'Move back to active' : 'Archive this assignment'}
+      title={archived ? 'Show on student assignment lists again' : 'Hide from all assigned students’ assignment lists'}
       aria-label={archived ? 'Restore assignment' : 'Archive assignment'}
     >
       {pending ? '…' : archived ? 'Restore' : 'Archive'}

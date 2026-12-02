@@ -7,6 +7,8 @@ export type AssignmentSummary = Pick<Tables<'assignments_v2'>,
   studentNames: string[];
   studentCount: number;
   completedCount: number;
+  reviewedCount: number;
+  overdue: boolean;
   single: { studentId: string; studentName: string; completedAt: string | null } | null;
 };
 
