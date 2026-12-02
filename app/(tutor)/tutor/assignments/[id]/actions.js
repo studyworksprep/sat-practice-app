@@ -269,8 +269,7 @@ export async function submitAssignmentOnBehalf(_prev, formData) {
  * Archive (or un-archive) an assignment. Stamps `archived_at` on the
  * assignments_v2 row, which the assignments-list page filters into a
  * separate "Archived" section. Reversible — passing `archive=false`
- * (or omitting it from FormData) clears the timestamp, and the row
- * comes back to the active list.
+ * clears the timestamp and the review state determines its section.
  *
  * Lets a tutor clean stale work — assignments a student abandoned —
  * out of their primary view without losing the row for audit / report

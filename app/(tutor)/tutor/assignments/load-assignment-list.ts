@@ -1,5 +1,5 @@
 import { fetchAll } from '../../../../lib/api/paginate.ts';
-import { isPastDueDate } from '../../../../lib/formatters.js';
+import { isLateAssignment } from '../../../../lib/tutor/nav-badges.ts';
 import type { TypedSupabaseClient } from '@/lib/supabase/server';
 import type { Tables } from '@/lib/types/database';
 import { filterAndSort, paginate, type AssignmentSummary, type SectionOptions } from './helpers.ts';
@@ -11,13 +11,8 @@ function hasQuestions(row: AssignmentSummary) {
   return row.assignment_type === 'questions' || row.assignment_type === 'lesson_pack';
 }
 
-function sectionView(rows: AssignmentSummary[], { q, sort, page }: SectionOptions) {
-  return paginate(filterAndSort(rows, { q, sort }), page);
-}
-
-export async function loadAssignmentList(supabase: TypedSupabaseClient, teacherId: string, { active, archived, nowMs }: {
-  active: SectionOptions;
-  archived: SectionOptions;
+export async function loadAssignmentList(supabase: TypedSupabaseClient, teacherId: string, { section, q, sort, page, nowMs }: SectionOptions & {
+  section: 'active' | 'reviewed' | 'archived';
   nowMs: number;
 }) {
   // Names and completion counts are needed for whole-list search, sorting
@@ -28,7 +23,7 @@ export async function loadAssignmentList(supabase: TypedSupabaseClient, teacherI
       .eq('teacher_id', teacherId).is('deleted_at', null),
     { order: [{ column: 'created_at', ascending: false }, { column: 'id' }] }),
     fetchAll(() => supabase.from('assignment_students_v2')
-      .select(`assignment_id, student_id, completed_at, assignment:assignments_v2!inner(),
+      .select(`assignment_id, student_id, completed_at, reviewed_at, assignment:assignments_v2!inner(),
         student:profiles!assignment_students_v2_student_id_fkey(first_name, last_name, email)`)
       .eq('assignment.teacher_id', teacherId).is('assignment.deleted_at', null),
     { order: [{ column: 'assignment_id' }, { column: 'student_id' }] }),
@@ -49,6 +44,8 @@ export async function loadAssignmentList(supabase: TypedSupabaseClient, teacherI
       studentNames: names,
       studentCount: students.length,
       completedCount: students.filter((student) => student.completed_at).length,
+      reviewedCount: students.filter((student) => student.reviewed_at).length,
+      overdue: isLateAssignment({ ...row, assignment_students_v2: students }, nowMs),
       single: students.length === 1 ? {
         studentId: students[0].student_id,
         studentName: names[0] || 'Student',
@@ -57,22 +54,21 @@ export async function loadAssignmentList(supabase: TypedSupabaseClient, teacherI
     };
   });
 
-  const activeRows = summaries.filter((row) => !row.archived_at);
-  const archivedRows = summaries.filter((row) => row.archived_at);
-  const activeView = sectionView(activeRows, active);
-  const archivedView = sectionView(archivedRows, archived);
-  const visible = [...activeView.items, ...archivedView.items];
-  const cards = await loadVisibleCards(supabase, teacherId, visible);
+  const sections: Record<typeof section, AssignmentSummary[]> = { active: [], reviewed: [], archived: [] };
+  for (const row of summaries) {
+    if (row.archived_at) sections.archived.push(row);
+    else if (row.studentCount > 0 && row.reviewedCount === row.studentCount) sections.reviewed.push(row);
+    else sections.active.push(row);
+  }
+  const view = paginate(filterAndSort(sections[section], { q, sort }), page);
+  const cards = await loadVisibleCards(supabase, teacherId, view.items);
 
   return {
-    activeView: { ...activeView, items: activeView.items.map((row) => cards.get(row.id)).filter(Boolean) },
-    archivedView: { ...archivedView, items: archivedView.items.map((row) => cards.get(row.id)).filter(Boolean) },
-    activeCount: activeRows.length,
-    archivedCount: archivedRows.length,
-    totalAssignments: activeRows.reduce((sum, row) => sum + row.studentCount, 0),
-    totalCompletions: activeRows.reduce((sum, row) => sum + row.completedCount, 0),
-    overdueCount: activeRows.filter((row) =>
-      row.completedCount < row.studentCount && isPastDueDate(row.due_date, nowMs)).length,
+    view: { ...view, items: view.items.flatMap((row) => cards.get(row.id) ?? []) },
+    counts: { active: sections.active.length, reviewed: sections.reviewed.length, archived: sections.archived.length },
+    totalAssignments: sections.active.reduce((sum, row) => sum + row.studentCount, 0),
+    totalCompletions: sections.active.reduce((sum, row) => sum + row.completedCount, 0),
+    overdueCount: sections.active.filter((row) => row.overdue).length,
   };
 }
 

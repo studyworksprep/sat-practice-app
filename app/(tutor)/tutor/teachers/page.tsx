@@ -76,7 +76,7 @@ export default async function TutorTeachersPage() {
       supabase.from('teacher_student_assignments').select('teacher_id, student_id').in('teacher_id', teacherIds),
       // Each teacher's open, dated work, for the overdue count.
       supabase.from('assignments_v2')
-        .select('teacher_id, due_date, archived_at, assignment_students_v2(completed_at)')
+        .select('teacher_id, due_date, archived_at, assignment_students_v2(completed_at, reviewed_at)')
         .in('teacher_id', teacherIds)
         .is('deleted_at', null).is('archived_at', null).not('due_date', 'is', null),
       // Own training: open work assigned to the teacher as a trainee…

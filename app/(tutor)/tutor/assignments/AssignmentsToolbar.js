@@ -8,11 +8,7 @@
 //      the section into view so the user lands on the new rows
 //      rather than at the top of the page.
 //
-// One toolbar component, two instances per page (active +
-// archived) — each instance is parameterized by the prefix it
-// should write under (e.g., 'q' / 'sort' / 'page' for active,
-// 'aq' / 'asort' / 'apage' for archived) so the two states don't
-// collide in the URL.
+// Each list keeps its own search, sort and page in the URL.
 //
 // The pure filter / sort / paginate helpers the server page also
 // uses live in ./helpers.ts — kept out of this file because once
@@ -24,6 +20,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { PAGE_SIZE } from './helpers';
 import s from './AssignmentsToolbar.module.css';
 
 const SORT_OPTIONS = [
@@ -37,6 +34,7 @@ const SORT_OPTIONS = [
 ];
 
 export function AssignmentsToolbar({
+  section,
   qKey,
   sortKey,
   pageKey,
@@ -56,6 +54,7 @@ export function AssignmentsToolbar({
   // Local state keeps the input snappy; debounce pushes to the URL.
   const [q, setQ] = useState(initialQ ?? '');
   const debounceRef = useRef(null);
+  useEffect(() => () => clearTimeout(debounceRef.current), []);
 
   // Sync local state if the URL changes externally (back/forward).
   // The setState-in-effect pattern is intentional here — initialQ
@@ -68,6 +67,7 @@ export function AssignmentsToolbar({
   // to 1 (any filter change invalidates the current page index).
   function pushParams(updates, { resetPage = true } = {}) {
     const next = new URLSearchParams(searchParams.toString());
+    next.set('section', section);
     for (const [k, v] of Object.entries(updates)) {
       if (v == null || v === '') next.delete(k);
       else next.set(k, String(v));
@@ -104,8 +104,8 @@ export function AssignmentsToolbar({
   }
 
   const showPager = totalPages > 1;
-  const startIdx = totalCount === 0 ? 0 : (page - 1) * Math.ceil(totalCount / totalPages) + 1;
-  const endIdx = Math.min(page * Math.ceil(totalCount / totalPages), totalCount);
+  const startIdx = (page - 1) * PAGE_SIZE + 1;
+  const endIdx = startIdx + visibleCount - 1;
 
   return (
     <div className={s.toolbar}>

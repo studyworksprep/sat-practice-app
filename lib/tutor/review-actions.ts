@@ -60,5 +60,6 @@ export async function setAssignmentReviewed(
   if (error) return actionFail(error.message);
 
   revalidatePath(`/tutor/students/${studentId}`);
+  revalidatePath('/tutor/assignments');
   return actionOk({ reviewedAt: str(data, 'reviewed_at'), reviewedByName: str(data, 'reviewed_by_name') });
 }
