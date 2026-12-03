@@ -34,15 +34,21 @@ import s from './SatActComparisonCard.module.css';
 
 const TEST_NAME: Record<ConcordanceTest, string> = { sat: 'SAT', act: 'ACT' };
 
-export function SatActComparisonCard({ records, scale, scaleHref }: {
+export function SatActComparisonCard({ records: loaded, scale, scaleHref, markSelfReported = false }: {
   records: readonly ScoreRecord[];
   /** The y-scale and the side converted to: the sidebar test for a
    *  student, the switch's choice for a tutor. */
   scale: ConcordanceTest;
   /** Tutor only: links that redraw the card on either scale. */
   scaleHref?: (scale: ConcordanceTest) => string;
+  /** Tutor only: label official scores the student entered as
+   *  self-reported (the lib/practice/official-tests.ts convention). */
+  markSelfReported?: boolean;
 }) {
-  if (!hasBothTests(records)) return null;
+  if (!hasBothTests(loaded)) return null;
+  const records = markSelfReported
+    ? loaded.map((r) => (r.selfReported ? { ...r, label: `${r.label} (self-reported)` } : r))
+    : loaded;
   const pairs = buildHeadToHead(records);
   const points = buildTimeline(records, scale);
   const hasSections = pairs.some((h) => h.rows.some((r) => r.measure !== 'total'));
@@ -196,7 +202,7 @@ function pointTitle(p: TimelinePoint, scale: ConcordanceTest): string {
       ? ' (below the concordance table)'
       : ` ≈ ${scoreName(scale, 'total', p.value)}${p.range ? ` (${p.range[0]}–${p.range[1]})` : ''}`
     : '';
-  const source = p.kind === 'official' ? 'Official' : `Practice test (estimate): ${p.label}`;
+  const source = p.kind === 'official' ? p.label : `Practice test (estimate): ${p.label}`;
   return `${native}${onScale} · ${source} · ${formatDate(p.date)}`;
 }
 
@@ -313,7 +319,7 @@ function Timeline({ points, scale }: { points: TimelinePoint[]; scale: Concordan
               <tr key={p.id}>
                 <td>{formatDate(p.date)}</td>
                 <td>{scoreName(p.test, 'total', p.native)}</td>
-                <td>{p.kind === 'official' ? 'Official' : `Practice: ${p.label}`}</td>
+                <td>{p.kind === 'official' ? p.label : `Practice: ${p.label}`}</td>
                 <td>
                   {!p.converted
                     ? p.native

@@ -67,7 +67,7 @@ export function TestsTab({ d, act, satAct }: {
         </section>}
 
         {act && <ActScoresCard data={act} />}
-        {satAct && <SatActComparisonCard {...satAct} />}
+        {satAct && <SatActComparisonCard {...satAct} markSelfReported />}
         {act && <ActCategoryGridCard data={act} studentId={student.id} />}
 
         <section className={s.card}>

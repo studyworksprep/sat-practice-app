@@ -41,6 +41,9 @@ export interface ScoreRecord {
   date: string;
   /** "Official SAT", a practice test's or ACT form's name. */
   label: string;
+  /** Official scores only: the student entered the row themselves
+   *  (lib/practice/official-tests.ts isSelfReported). */
+  selfReported?: boolean;
   /** SAT Total / ACT Composite; null for a section-only test. */
   total: number | null;
   math: number | null;
