@@ -363,7 +363,12 @@ Students add and remove their own (self-reported) ACT scores in the ACT
 view of /performance, on the tab labeled "Official scores"
 (`app/(student)/performance/actions.ts`); tutor-entered rows show there
 but can't be removed by the student. No impact number or external sync
-reads ACT scores.
+reads ACT scores. The one other reader is the SAT vs ACT card
+(`lib/practice/load-sat-act-scores.ts`, on the caller's RLS client),
+which puts them beside SAT scores on one scale with the 2018 ACT/SAT
+concordance. The concordance is a static module
+(`lib/practice/sat-act-concordance.ts`), not a table: it is fixed public
+reference data.
 
 **Which test date counts.** `profiles.sat_test_date` is the date the
 student is *studying for*. The welcome wizard builds the first plan
