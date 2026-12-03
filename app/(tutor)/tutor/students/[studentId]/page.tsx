@@ -6,7 +6,8 @@
 //     accuracy, last active (with curriculum coverage).
 //   Tabs (?tab=) — Overview, Assignments, Tests & scores, Practice,
 //     Settings. Plain links, so a tab is shareable and works without
-//     JavaScript; only the selected tab renders.
+//     JavaScript; only the selected tab renders. On Tests & scores,
+//     ?scale=act redraws the SAT vs ACT card on the ACT scale.
 //
 // Data: ./load.ts (one RLS-scoped batch; a student the caller can't
 // see 404s). Mutations sit on small client islands inside the tabs.
@@ -19,6 +20,7 @@ import { adherenceSummaryLine, ADHERENCE_LABELS } from '@/lib/plan/adherence';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import { loadStudentDetail, type StudentDetail } from './load';
 import { loadStudentActTests } from './load-act-tests';
+import { loadSatActScores } from '@/lib/practice/load-sat-act-scores';
 import { OverviewTab } from './_tabs/OverviewTab';
 import { AssignmentsTab, PracticeTab } from './_tabs/WorkTabs';
 import { TestsTab } from './_tabs/TestsTab';
@@ -32,7 +34,7 @@ type Tab = (typeof TABS)[number];
 
 interface PageProps {
   params: Promise<{ studentId: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; scale?: string }>;
 }
 
 export default async function TutorStudentDetailPage({ params, searchParams }: PageProps) {
@@ -50,8 +52,13 @@ export default async function TutorStudentDetailPage({ params, searchParams }: P
   if (result.kind === 'error') return <ErrorState message={result.message} />;
   const d = result;
   const { student } = d;
-  // The ACT history is the heaviest read on the page; only its tab needs it.
-  const act = tab === 'tests' && d.hasActTests ? await loadStudentActTests(supabase, studentId) : null;
+  // The ACT history is the heaviest read on the page; only its tab needs
+  // it. So do the scores behind the SAT vs ACT card (students with both).
+  const [act, satActScores] = await Promise.all([
+    tab === 'tests' && d.hasActTests ? loadStudentActTests(supabase, studentId) : null,
+    tab === 'tests' && d.hasActActivity && !d.actOnly ? loadSatActScores(supabase, studentId) : null,
+  ]);
+  const scale = sp.scale === 'act' ? 'act' : 'sat';
 
   const tabHref = (t: string) => (t === 'overview' ? `/tutor/students/${student.id}` : `/tutor/students/${student.id}?tab=${t}`);
   const tabLabels: Record<Tab, string> = {
@@ -103,7 +110,17 @@ export default async function TutorStudentDetailPage({ params, searchParams }: P
 
       {tab === 'overview' && <OverviewTab d={d} tabHref={tabHref} />}
       {tab === 'assignments' && <AssignmentsTab d={d} />}
-      {tab === 'tests' && <TestsTab d={d} act={act} />}
+      {tab === 'tests' && (
+        <TestsTab
+          d={d}
+          act={act}
+          satAct={satActScores && {
+            records: satActScores,
+            scale,
+            scaleHref: (t) => `/tutor/students/${student.id}?tab=tests${t === 'act' ? '&scale=act' : ''}`,
+          }}
+        />
+      )}
       {tab === 'practice' && <PracticeTab d={d} />}
       {tab === 'settings' && <SettingsTab d={d} />}
     </main>

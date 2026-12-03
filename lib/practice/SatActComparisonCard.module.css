@@ -1,0 +1,291 @@
+/* SAT vs ACT card (SatActComparisonCard.tsx). Series colors were run
+   through the dataviz validator against the card surface (light): SAT
+   blue and ACT gold (the app's ACT accent) pass lightness, chroma, CVD
+   separation and contrast. Text always wears text tokens; color sits
+   on marks only. */
+
+.card {
+  --cmp-sat: #3b5f9e;
+  --cmp-act: var(--color-gold-700, #cb6e17);
+  --cmp-neutral: var(--fg3, #6b7280);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 24px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-navy-900);
+  margin: 0;
+}
+
+.sub {
+  font-size: 12px;
+  color: var(--fg3);
+  margin: var(--s1) 0 0;
+  line-height: 1.5;
+  max-width: 640px;
+}
+
+.scaleSwitch {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px;
+  background: var(--color-navy-50, #f0f4f8);
+}
+.scaleOpt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg2);
+  padding: 4px 10px;
+  border-radius: 999px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.scaleOpt:hover { color: var(--fg1); }
+.scaleOn {
+  background: var(--card);
+  color: var(--color-navy-900);
+  box-shadow: var(--shadow-sm);
+}
+
+.note {
+  font-size: 13px;
+  color: var(--fg2);
+  line-height: 1.5;
+  margin: 0 0 var(--s3);
+}
+
+.foot {
+  font-size: 12px;
+  color: var(--fg3);
+  line-height: 1.5;
+  margin: var(--s2) 0 0;
+}
+
+/* ---------- Head to head ---------- */
+
+.block + .block { margin-top: var(--s4); }
+
+.blockTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg2);
+}
+
+.estimate {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--fg3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 8px;
+}
+
+.h2h {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.h2h th, .h2h td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.h2h thead th { padding-bottom: 6px; }
+.h2h tbody th {
+  font-weight: 600;
+  color: var(--fg2);
+  width: 30%;
+}
+.h2h tbody tr:last-child th, .h2h tbody tr:last-child td { border-bottom: 0; }
+
+.colTest {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: var(--fg1);
+}
+.colMeta, .cellMeta {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--fg3);
+  margin-top: 2px;
+}
+
+.native {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--fg1);
+}
+.rough .native { font-size: 14px; }
+.equiv {
+  color: var(--fg2);
+  white-space: nowrap;
+}
+.range { color: var(--fg3); }
+.equivOff { white-space: normal; }
+
+.roughTag {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--fg3);
+}
+
+.verdict {
+  margin: var(--s2) 0 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg1);
+  background: var(--color-navy-50, #f0f4f8);
+  border-left: 3px solid var(--cmp-neutral);
+  border-radius: 4px;
+}
+.verdictSat { border-left-color: var(--cmp-sat); }
+.verdictAct { border-left-color: var(--cmp-act); }
+.verdictNeutral { color: var(--fg2); }
+
+/* ---------- Timeline ---------- */
+
+.timeline {
+  margin: var(--s4) 0 0;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
+}
+
+.timelineHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px var(--s3);
+  margin-bottom: var(--s2);
+}
+.timelineTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg1);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--fg2);
+}
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.glyph { display: block; overflow: visible; flex-shrink: 0; }
+
+.chart {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+.yAxis { position: relative; }
+.yAxis span {
+  position: absolute;
+  right: 8px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--fg3);
+  font-variant-numeric: tabular-nums;
+}
+.plot { display: block; overflow: visible; }
+
+.grid { stroke: var(--border); stroke-width: 1; }
+.line { fill: none; stroke-width: 2; stroke-linecap: round; }
+.strokeSat { stroke: var(--cmp-sat); }
+.strokeAct { stroke: var(--cmp-act); }
+
+/* Markers carry a 2px ring in the card color so they read where they
+   cross a line; hollow = practice test. */
+.mk { stroke: var(--card, #fff); stroke-width: 2; }
+.mkSat { fill: var(--cmp-sat); }
+.mkAct { fill: var(--cmp-act); }
+.mkNeutral { fill: var(--cmp-neutral); }
+.mkHollow { fill: var(--card, #fff); stroke-width: 2; }
+.mkHollow.mkSat { stroke: var(--cmp-sat); }
+.mkHollow.mkAct { stroke: var(--cmp-act); }
+.mkHollow.mkNeutral { stroke: var(--cmp-neutral); }
+.mkWrap { overflow: visible; }
+.pt:hover .mk { stroke-width: 3; }
+.hit { fill: transparent; cursor: default; }
+
+.endLabel {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--fg1);
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--card, #fff);
+  stroke-width: 3px;
+}
+.xLabel {
+  font-size: 11px;
+  fill: var(--fg3);
+}
+
+.tableView { margin-top: var(--s2); font-size: 12px; }
+.tableView summary {
+  cursor: pointer;
+  color: var(--fg2);
+  font-weight: 600;
+  width: fit-content;
+}
+.scoreTable {
+  width: 100%;
+  margin-top: var(--s2);
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.scoreTable th, .scoreTable td {
+  text-align: left;
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.scoreTable th { font-weight: 600; color: var(--fg3); }
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 560px) {
+  .card { padding: 16px; }
+  .head { flex-direction: column; }
+  .h2h tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+  .h2h .corner { display: none; }
+  .h2h tbody th { grid-column: 1 / -1; width: auto; border-bottom: 0; padding-bottom: 0; }
+  .h2h tbody tr:last-child td { border-bottom: 0; }
+  .equiv { display: block; white-space: normal; }
+}

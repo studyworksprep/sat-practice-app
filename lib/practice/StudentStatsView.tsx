@@ -16,6 +16,10 @@
 //   - Test dates & scores — student only, when the page passes
 //                    `testsPanel` (app/(student)/performance)
 //
+// With a single focus (the student's SAT or ACT view), the Overview
+// ends with the SAT vs ACT card for a student who has a score on both
+// tests, drawn on the focused test's scale (SatActComparisonCard).
+//
 // `focus` picks the test: the student page follows the sidebar
 // SAT/ACT switch; the tutor sees both. Stat tiles count only the
 // focused test (the view's totals include ACT, so SAT = all − ACT).
@@ -35,6 +39,8 @@ import { formatCalendarDate } from '@/lib/formatters';
 import { sectionLabel } from '@/lib/practice/act-taxonomy';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import { loadDashboardAggregate } from './load-dashboard-aggregate';
+import { loadSatActScores } from './load-sat-act-scores';
+import { SatActComparisonCard } from './SatActComparisonCard';
 import { WeeklyTrendChart } from './WeeklyTrendChart';
 import { ReviewDailyMap } from './ReviewDailyMap';
 import {
@@ -116,6 +122,7 @@ export async function StudentStatsView({
     { data: trendRows },
     { data: extendedRows },
     { data: actRows },
+    satActScores,
   ] = await Promise.all([
     supabase
       .from('student_practice_stats')
@@ -137,6 +144,8 @@ export async function StudentStatsView({
       p_week_ago: sevenDaysAgo,
       p_lookback_start: lookbackStart,
     }),
+    // Every SAT and ACT score, for the SAT vs ACT card.
+    focus === 'both' ? Promise.resolve([]) : loadSatActScores(supabase, userId),
   ]);
 
   if (!studentRows || studentRows.length === 0) notFound();
@@ -413,6 +422,8 @@ export async function StudentStatsView({
               </EmptyCard>
             )
           ))}
+
+          {focus !== 'both' && <SatActComparisonCard records={satActScores} scale={focus} />}
         </>
       )}
 

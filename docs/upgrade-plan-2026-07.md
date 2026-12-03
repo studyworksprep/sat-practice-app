@@ -1,7 +1,7 @@
 # Studyworks Upgrade Plan — July 2026
 
 > **Status: Living document — the active roadmap.** Baseline verified
-> against code + production: 2026-07-12; §6.1 student shell note verified 2026-11-03. Delivery is tracked in the
+> against code + production: 2026-07-12; §6.1 student shell note verified 2026-11-03 (SAT vs ACT card: 2026-12-03). Delivery is tracked in the
 > **Status ledger** below (last updated 2026-08-18) — every phase PR
 > updates it, per the docs rules.
 
@@ -632,6 +632,18 @@ weakest skills with ≥5 answers (`lib/practice/stats-focus.ts`) — and
 each has a Drill link that opens the builder prefilled via
 `/practice/start?skill=`. The tutor's `/tutor/students/[id]/stats`
 renders the same view with SAT and ACT together and no Drill links.
+*2026-12-03:* in the SAT and ACT views, the Overview ends with the **SAT
+vs ACT** card for a student with a total on both tests
+(`lib/practice/SatActComparisonCard.tsx`); the tutor's Tests & scores
+tab shows it too, with a SAT/ACT scale switch (`?scale=act`). It
+converts with the official 2018 ACT/SAT concordance
+(`lib/practice/sat-act-concordance.ts`; the College Board's copy wins on
+the one row where the two publications differ, C2 row 40 → 530). It
+compares like with like (official with official, practice tests with
+practice tests, labeled as estimates), plots both tests on the chosen
+test's scale only (never two y-axes), and names a stronger test only when
+the two latest totals are within 45 days and at least 2 ACT / 70 SAT
+points apart (`lib/practice/sat-act-comparison.ts`).
 `/practice/history` filters by status (`?status=open|done`) and topic
 (`?topic=`, matched in memory on each row's label group), lists open
 sessions first (three shown, the rest folded), then finished sessions

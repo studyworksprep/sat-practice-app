@@ -5,10 +5,15 @@
 // test grid and form coverage (./ActTestsCards, ../load-act-tests.ts),
 // and any student with ACT activity gets official ACT scores
 // (../ActOfficialScoresCard); an ACT-only student loses the SAT score
-// summary and Bluebook upload.
+// summary and Bluebook upload. A student with a score on both tests gets
+// the SAT vs ACT card (lib/practice/SatActComparisonCard), with a switch
+// between the two scales.
 
 import Link from 'next/link';
 import { formatRelativeShort } from '@/lib/formatters';
+import { SatActComparisonCard } from '@/lib/practice/SatActComparisonCard';
+import type { ScoreRecord } from '@/lib/practice/sat-act-comparison';
+import type { ConcordanceTest } from '@/lib/practice/sat-act-concordance';
 import { DeletePracticeTestButton } from '../DeletePracticeTestButton';
 import { OfficialScoresCard } from '../OfficialScoresCard';
 import { ActOfficialScoresCard } from '../ActOfficialScoresCard';
@@ -21,7 +26,17 @@ import { ActCategoryGridCard, ActFormCoverageCard, ActScoresCard } from './ActTe
 import { CardHead, ProfileRow, ScorePill } from './parts';
 import s from '../StudentDetail.module.css';
 
-export function TestsTab({ d, act }: { d: StudentDetail; act: StudentActTests | null }) {
+export function TestsTab({ d, act, satAct }: {
+  d: StudentDetail;
+  act: StudentActTests | null;
+  /** Mixed SAT + ACT students only; the card hides itself unless there
+   *  is a total on each test. */
+  satAct?: {
+    records: ScoreRecord[];
+    scale: ConcordanceTest;
+    scaleHref: (scale: ConcordanceTest) => string;
+  } | null;
+}) {
   const { student, scoreSummary } = d;
   return (
     <div className={s.contentGrid}>
@@ -52,6 +67,7 @@ export function TestsTab({ d, act }: { d: StudentDetail; act: StudentActTests | 
         </section>}
 
         {act && <ActScoresCard data={act} />}
+        {satAct && <SatActComparisonCard {...satAct} />}
         {act && <ActCategoryGridCard data={act} studentId={student.id} />}
 
         <section className={s.card}>
