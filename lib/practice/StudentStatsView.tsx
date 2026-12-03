@@ -76,8 +76,9 @@ interface Props {
   eyebrow?: string;
   /** Optional intro line beneath the h1. */
   subtitle?: string;
-  /** Student only: content of the "Test dates & scores" tab. Without
-   *  it the tab is hidden and `?tab=tests` shows the overview. */
+  /** Student only: content of the "Test dates & scores" tab (labeled
+   *  "Official scores" in the ACT view). Without it the tab is hidden
+   *  and `?tab=tests` shows the overview. */
   testsPanel?: ReactNode;
   /** Overrides the Test date tile (the student page passes the date
    *  their countdown uses; the tutor view shows the profile date). */
@@ -332,7 +333,9 @@ export async function StudentStatsView({
             aria-current={t.id === tab ? 'page' : undefined}
             scroll={false}
           >
-            {t.id === 'skills' && focus === 'act' ? 'All categories' : t.label}
+            {focus === 'act' && t.id === 'skills' ? 'All categories'
+              : focus === 'act' && t.id === TESTS_TAB.id ? 'Official scores'
+                : t.label}
           </Link>
         ))}
       </nav>

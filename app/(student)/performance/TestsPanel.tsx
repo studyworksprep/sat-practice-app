@@ -380,7 +380,7 @@ function ScoresCard({
                 <span className={s.section}>Math {sc.math_score}</span>
               </div>
               <div className={s.rowActions}>
-                {sc.mine && (
+                {sc.mine ? (
                   <button
                     type="button"
                     className={s.remove}
@@ -390,7 +390,7 @@ function ScoresCard({
                   >
                     ✕
                   </button>
-                )}
+                ) : <span className={s.removeSpacer} aria-hidden="true" />}
               </div>
             </li>
           ))}

@@ -52,6 +52,25 @@ export function suggestedActComposite(s: ActOfficialSections, testDate: string |
   return classic != null && testDate != null && testDate < ENHANCED_ACT_START ? classic : enhanced;
 }
 
+/** The suggestion for a score form as it is being filled in: null
+ *  until English, Math and Reading are all whole 1-36 scores. Science
+ *  counts only once it is one too, and a blank date means a recent
+ *  test. Used by the tutor modal and the student form. */
+export function suggestedCompositeFromFields(
+  fields: { english: string; math: string; reading: string; science: string },
+  testDate: string | null,
+): number | null {
+  const english = Number(fields.english);
+  const math = Number(fields.math);
+  const reading = Number(fields.reading);
+  if (![english, math, reading].every(isActScore)) return null;
+  const science = Number(fields.science);
+  return suggestedActComposite(
+    { english, math, reading, science: isActScore(science) ? science : null },
+    testDate || null,
+  );
+}
+
 /** STEM score: the rounded average of Math and Science. */
 export function actStemScore(math: number, science: number | null): number | null {
   return science == null ? null : Math.round((math + science) / 2);
