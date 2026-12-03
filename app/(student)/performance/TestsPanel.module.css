@@ -145,6 +145,8 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
+/* Holds a tutor-added score's total in line with the removable rows'. */
+.removeSpacer { display: block; width: 32px; height: 32px; }
 .remove:hover { color: var(--color-danger); background: var(--color-danger-bg); }
 .remove:disabled { opacity: 0.5; cursor: default; }
 .remove:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: 1px; }

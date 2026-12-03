@@ -78,7 +78,7 @@ Runs on every matched request. Detected: session refresh only.
 | `app/(student)/learn/[lessonId]/actions.js` | `markBlockComplete`, `markLessonComplete`, `createLessonPracticeDrill` | requireUser + rateLimit |
 | `app/(student)/learn/[lessonId]/page.js` | — | requireUser |
 | `app/(student)/notes/actions.ts` | `createNote`, `updateNote`, `deleteNote`, `upsertNoteForQuestion` | requireUser |
-| `app/(student)/performance/actions.ts` | `addTestDateAction`, `studyForDateAction`, `removeTestDateAction`, `addOfficialScoreAction`, `removeOfficialScoreAction` | requireRole[practice|student] + assertWriter |
+| `app/(student)/performance/actions.ts` | `addTestDateAction`, `studyForDateAction`, `removeTestDateAction`, `addOfficialScoreAction`, `removeOfficialScoreAction`, `addActScoreAction`, `removeActScoreAction` | requireRole[practice|student] + assertWriter |
 | `app/(student)/plan/actions.ts` | `adjustPlanAction`, `rebuildPlanAction` | requireUser |
 | `app/(student)/practice/start/actions.js` | `countAvailable`, `createSession`, `countAvailableAct`, `createActSession` | requireUser + rateLimit |
 | `app/(student)/practice/test/actions.js` | `startTestAttempt`, `recordItemAnswer`, `toggleMarkForReview`, `pauseTestModule`, `resumeTestModule`, `finishModule` | requireUser + rateLimit |

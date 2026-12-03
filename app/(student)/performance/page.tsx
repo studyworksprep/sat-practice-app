@@ -6,6 +6,8 @@
 //
 // On SAT, the page also loads the student's official test dates and
 // scores for the student-only "Test dates & scores" tab (TestsPanel).
+// On ACT the same tab, labeled "Official scores", lists their official
+// ACT scores (ActScoresPanel); ACT test dates aren't stored yet.
 
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
@@ -21,7 +23,9 @@ import {
   resolveTestDate,
   soonestUpcoming,
 } from '@/lib/practice/official-tests';
+import type { ActOfficialScoreRow } from '@/lib/practice/act-official-scores';
 import type { AuthContext } from '@/lib/types';
+import { ActScoresPanel, type ActScoresPanelProps } from './ActScoresPanel';
 import { TestsPanel, type TestsPanelProps } from './TestsPanel';
 
 export const dynamic = 'force-dynamic';
@@ -50,6 +54,7 @@ export default async function StudentPerformancePage({ searchParams }: PageProps
   const testParam = Array.isArray(sp.test) ? sp.test[0] : sp.test;
   const testType = await resolveTestType(testParam);
   const tests = testType === 'sat' ? await loadTestsPanel(ctx) : null;
+  const actScores = testType === 'act' ? await loadActScoresPanel(ctx) : null;
 
   return (
     <StudentStatsView
@@ -63,7 +68,11 @@ export default async function StudentPerformancePage({ searchParams }: PageProps
       h1="How you're doing"
       subtitle="The same numbers your tutor sees, with what to work on first at the top."
       testDate={tests?.countdownDate}
-      testsPanel={tests ? <TestsPanel {...tests.props} /> : undefined}
+      testsPanel={
+        tests ? <TestsPanel {...tests.props} />
+          : actScores ? <ActScoresPanel {...actScores} />
+            : undefined
+      }
     />
   );
 }
@@ -139,5 +148,25 @@ async function loadTestsPanel(
       nextRegistration: soonestUpcoming(registrations.map((r) => r.test_date), today),
       today,
     }),
+  };
+}
+
+async function loadActScoresPanel({ user, supabase }: AuthContext): Promise<ActScoresPanelProps> {
+  const [{ data: rows }, hasTutor] = await Promise.all([
+    supabase
+      .from('act_official_scores')
+      .select('id, student_id, test_date, english_score, math_score, reading_score, science_score, composite_score, created_by')
+      .eq('student_id', user.id)
+      .order('test_date', { ascending: false }),
+    hasAssignedTutor(supabase, user.id) as Promise<boolean>,
+  ]);
+  return {
+    today: new Date().toISOString().slice(0, 10),
+    hasTutor,
+    scores: (rows ?? []).map((r: ActOfficialScoreRow) => ({
+      ...r,
+      test_date: String(r.test_date),
+      mine: isSelfReported(r),
+    })),
   };
 }

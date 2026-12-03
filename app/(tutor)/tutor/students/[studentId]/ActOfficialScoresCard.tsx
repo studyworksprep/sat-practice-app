@@ -15,7 +15,7 @@ import { useConfirm } from '@/lib/ui/ConfirmDialog';
 import {
   actOfficialSuperscore,
   actStemScore,
-  suggestedActComposite,
+  suggestedCompositeFromFields,
   type ActOfficialScoreRow,
 } from '@/lib/practice/act-official-scores';
 import { addActOfficialScore, removeActOfficialScore } from './act-score-actions';
@@ -130,16 +130,8 @@ function AddActScoreModal({ studentId, onClose, onSaved }: {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const sectionsReady = values.english !== '' && values.math !== '' && values.reading !== '';
-  const suggestion = sectionsReady
-    ? suggestedActComposite({
-      english: Number(values.english),
-      math: Number(values.math),
-      reading: Number(values.reading),
-      science: values.science === '' ? null : Number(values.science),
-    }, testDate || null)
-    : null;
-  const compositeValue = composite ?? (suggestion != null && Number.isFinite(suggestion) ? String(suggestion) : '');
+  const suggestion = suggestedCompositeFromFields(values, testDate);
+  const compositeValue = composite ?? (suggestion != null ? String(suggestion) : '');
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();

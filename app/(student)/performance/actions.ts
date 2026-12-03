@@ -1,6 +1,7 @@
 // Server Actions for the student's "Test dates & scores" tab on
 // /performance. A student keeps their own list of SAT test dates and
 // official SAT/PSAT scores, and picks which date they are studying for.
+// In the ACT view the same tab holds their official ACT scores.
 //
 // Rows a student adds are self-reported (created_by = their own id; see
 // lib/practice/official-tests.ts). The database lets a student insert
@@ -31,6 +32,11 @@ import {
   validateSectionScores,
   withArticle,
 } from '@/lib/practice/official-tests';
+import {
+  EARLIEST_ACT_DATE,
+  parseOptionalScore,
+  validateActOfficialScore,
+} from '@/lib/practice/act-official-scores';
 import { formatCalendarDate } from '@/lib/formatters';
 import type { ActionResult, AuthContext, Fail } from '@/lib/types';
 
@@ -267,6 +273,89 @@ export async function removeOfficialScoreAction(
 
   const { data, error } = await ctx.supabase
     .from('sat_official_scores')
+    .delete()
+    .eq('id', id)
+    .eq('student_id', ctx.user.id)
+    .eq('created_by', ctx.user.id)
+    .select('id');
+  if (error) return actionFail(error.message);
+  if (!data || data.length === 0) {
+    return actionFail('Only scores you added can be removed. Ask your tutor about this one.');
+  }
+
+  revalidateSurfaces();
+  return actionOk({ id });
+}
+
+// ── Official ACT scores ───────────────────────────────────────────
+// public.act_official_scores (migration 20261202144303), shown in the
+// ACT view of this tab. The same self-report rules as SAT: RLS lets a
+// student insert and delete only rows for themselves with
+// created_by = their own id. Score rules: lib/practice/act-official-scores.ts.
+
+export async function addActScoreAction(
+  _prev: ActionResult | null,
+  fd: FormData,
+): Promise<ActionResult> {
+  let ctx: AuthContext;
+  try {
+    ctx = await requireStudentWriter();
+  } catch (err) {
+    return asFail(err);
+  }
+  const today = todayIso();
+  const testDate = fd.get('test_date');
+  if (!isIsoDate(testDate)) return actionFail('Pick the date you took the test.');
+  if (testDate > today) return actionFail('That date is still ahead. Add the score once you have it.');
+  if (testDate < EARLIEST_ACT_DATE) return actionFail('That date is too far back. Check the year.');
+
+  const scores = {
+    english: Number(fd.get('english_score')),
+    math: Number(fd.get('math_score')),
+    reading: Number(fd.get('reading_score')),
+    science: parseOptionalScore(fd.get('science_score')),
+    composite: Number(fd.get('composite_score')),
+  };
+  const invalid = validateActOfficialScore(scores);
+  if (invalid) return actionFail(invalid);
+
+  const { error } = await ctx.supabase.from('act_official_scores').insert({
+    student_id: ctx.user.id,
+    test_date: testDate,
+    english_score: scores.english,
+    math_score: scores.math,
+    reading_score: scores.reading,
+    science_score: scores.science,
+    composite_score: scores.composite,
+    created_by: ctx.user.id,
+  });
+  if (error) {
+    return actionFail(
+      isDuplicateError(error)
+        ? `You already have an ACT score for ${formatCalendarDate(testDate)}.`
+        : error.message,
+    );
+  }
+
+  revalidateSurfaces();
+  return actionOk();
+}
+
+export async function removeActScoreAction(
+  _prev: ActionResult | null,
+  fd: FormData,
+): Promise<ActionResult> {
+  let ctx: AuthContext;
+  try {
+    ctx = await requireStudentWriter();
+  } catch (err) {
+    return asFail(err);
+  }
+  const id = String(fd.get('id') ?? '');
+  if (!UUID_RE.test(id)) return actionFail('Missing score.');
+
+  const { data, error } = await ctx.supabase
+    .from('act_official_scores')
     .delete()
     .eq('id', id)
     .eq('student_id', ctx.user.id)

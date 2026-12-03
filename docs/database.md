@@ -1,6 +1,6 @@
 # Studyworks database operations
 
-> **Status: Living document.** Last verified against code: 2026-07-12 (official ACT scores section: 2026-12-02)
+> **Status: Living document.** Last verified against code: 2026-07-12 (official ACT scores section: 2026-12-03)
 > (question-bank write policies re-verified against production
 > 2026-09-01; attempt-stat read paths re-verified 2026-09-06; ACT union of
 > those paths verified against production 2026-10-13;
@@ -359,8 +359,11 @@ above, except that a tutor's INSERT also requires
 `anon` has no grant, and the demo read-only policies apply. Tutors add
 and remove them from the student page's Tests & scores tab
 (`act-score-actions.ts`); rules are in `lib/practice/act-official-scores.ts`.
-Students can't enter ACT scores from the app yet (the policies already
-allow it). No impact number or external sync reads ACT scores.
+Students add and remove their own (self-reported) ACT scores in the ACT
+view of /performance, on the tab labeled "Official scores"
+(`app/(student)/performance/actions.ts`); tutor-entered rows show there
+but can't be removed by the student. No impact number or external sync
+reads ACT scores.
 
 **Which test date counts.** `profiles.sat_test_date` is the date the
 student is *studying for*. The welcome wizard builds the first plan
