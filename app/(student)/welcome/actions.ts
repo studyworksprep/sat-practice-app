@@ -3,10 +3,9 @@
 // takes a `question` name and stores that one answer; targets and the
 // self-check have their own verbs because they submit many values at
 // once. Then build, activate, and "set aside". Each is a thin RLS-scoped
-// write to profiles / student_intake; the page derives the current step
-// from data, so nothing here tracks wizard state. Any answer change
-// deletes the draft plan (it was built from the old answers) so the
-// ladder lands on "build" again.
+// write to profiles / student_intake. Successful saves advance the URL
+// so a previous ?step= override cannot pin the student to that question.
+// The page still guards against skipping unanswered questions.
 
 'use server';
 
@@ -23,6 +22,8 @@ import {
   isIntent,
   isPrepLevel,
   parseIntakeRow,
+  questionSteps,
+  welcomeStepHref,
 } from '@/lib/plan/intake';
 import { findSkill } from '@/lib/practice/sat-taxonomy';
 import type { ActionResult } from '@/lib/types';
@@ -69,6 +70,7 @@ async function dropDraft(ctx: Ctx): Promise<void> {
 /** "Let's go" on the welcome screen: create the (empty) intake row so
  *  the ladder moves past the greeting. Idempotent. */
 export async function startIntakeAction(
+  section: SectionFocus,
   _prev: ActionResult | null,
   _fd: FormData,
 ): Promise<ActionResult> {
@@ -83,7 +85,7 @@ export async function startIntakeAction(
     .upsert({ student_id: ctx.user.id }, { onConflict: 'student_id', ignoreDuplicates: true });
   if (error) return actionFail(error.message);
   revalidatePath('/welcome');
-  return { ok: true };
+  redirect(welcomeStepHref('target', section));
 }
 
 // ── One answer at a time ──────────────────────────────────────────
@@ -92,6 +94,7 @@ const ONE_ANSWER = ['target', 'test_date', 'prep', 'intent', 'hours', 'days'] as
 type OneAnswer = (typeof ONE_ANSWER)[number];
 
 export async function saveAnswerAction(
+  section: SectionFocus,
   _prev: ActionResult | null,
   fd: FormData,
 ): Promise<ActionResult> {
@@ -169,12 +172,16 @@ export async function saveAnswerAction(
   if (question !== 'target') await dropDraft(ctx);
   revalidatePath('/welcome');
   revalidatePath('/plan');
-  return { ok: true };
+  // Only the intent question branches. Use the just-saved choice, even
+  // when the student switched paths after viewing a completed draft.
+  const steps = questionSteps(fd.get('intent') === 'own_targets' ? 'own_targets' : 'guide_me');
+  redirect(welcomeStepHref(steps[steps.indexOf(question) + 1], section));
 }
 
 // ── Targets (own_targets only) ────────────────────────────────────
 
 export async function saveTargetsAction(
+  section: SectionFocus,
   _prev: ActionResult | null,
   fd: FormData,
 ): Promise<ActionResult> {
@@ -203,7 +210,7 @@ export async function saveTargetsAction(
 
   await dropDraft(ctx);
   revalidatePath('/welcome');
-  return { ok: true };
+  redirect(welcomeStepHref('hours', section));
 }
 
 // ── Self-check → build ────────────────────────────────────────────

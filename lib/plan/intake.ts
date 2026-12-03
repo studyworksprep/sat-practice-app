@@ -8,6 +8,7 @@
 // directly (same convention as today.ts).
 
 import type { PlanMode } from './generate-plan.ts';
+import type { SectionFocus } from './section-focus.ts';
 
 export type PrepLevel = 'none' | 'some' | 'a_lot';
 export type Intent = 'guide_me' | 'own_targets';
@@ -219,6 +220,13 @@ export function questionSteps(intent: Intent | null): WizardStep[] {
   if (intent === 'own_targets') base.push('targets');
   base.push('hours', 'days', 'assess');
   return base;
+}
+
+/** The section choice lives on the draft. Keep it through Next and Back
+ *  even when saving an answer invalidates that draft before the self-check. */
+export function welcomeStepHref(step: WizardStep, section: SectionFocus): string {
+  const suffix = section === 'math' || section === 'reading_writing' ? `&section=${section}` : '';
+  return `/welcome?step=${step}${suffix}`;
 }
 
 export function isWizardStep(v: unknown): v is WizardStep {
