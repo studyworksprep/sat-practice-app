@@ -185,23 +185,34 @@ export function QuestionMap({
       )}
     </div>
   );
+  const [collapsed, setCollapsed] = useState(testMode);
   const stripHeader = (
     <div className={s.stripHeader}>
       <div className={s.stripTitle}>
-        <span className={s.stripEyebrow}>Question navigator</span>
+        <button
+          type="button"
+          className={s.toggle}
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed((value) => !value)}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 10l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {collapsed ? 'Show' : 'Hide'} question navigator
+        </button>
         <span className={s.stripCount}>
           {progress}
         </span>
       </div>
-      {legend}
+      {collapsed ? finishPill : legend}
     </div>
   );
 
   return (
     <>
-      <nav aria-label="Question navigation" className={`${s.footerWide} ${onOpenChange ? s.toolbarMap : ''}`}>
+      <nav data-collapsed={collapsed} aria-label="Question navigation" className={`${s.footerWide} ${onOpenChange ? s.toolbarMap : ''}`}>
         {stripHeader}
-        {grid}
+        {!collapsed && grid}
         {submitError && <div className={s.submitError} role="alert">{submitError}</div>}
       </nav>
 

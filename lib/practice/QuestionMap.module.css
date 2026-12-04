@@ -64,12 +64,37 @@
   flex-wrap: wrap;
 }
 
-.stripEyebrow {
-  font-size: 11px;
-  color: var(--fg3);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.footerWide[data-collapsed="true"] {
+  padding-block: 6px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-app-accent);
+  font: inherit;
+  font-size: 13px;
   font-weight: 700;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: var(--border);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+.toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
 
 .stripCount {
