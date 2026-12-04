@@ -24,6 +24,7 @@ import {
   parseIntakeRow,
   questionSteps,
   shouldRouteToWelcome,
+  welcomeStepHref,
 } from '@/lib/plan/intake';
 import type { WizardStep } from '@/lib/plan/intake';
 import { SAT_TAXONOMY, findDomain } from '@/lib/practice/sat-taxonomy';
@@ -55,7 +56,7 @@ import {
 } from './WelcomeInteractive';
 import s from './Welcome.module.css';
 
-import { storedSectionFocus } from '@/lib/plan/section-focus';
+import { isSectionFocus, storedSectionFocus } from '@/lib/plan/section-focus';
 
 export const dynamic = 'force-dynamic';
 
@@ -145,6 +146,8 @@ export default async function WelcomePage({ searchParams }: PageProps) {
     override: sp.step ?? null,
   });
 
+  const section = draft ? storedSectionFocus(draft.config) : isSectionFocus(sp.section) ? sp.section : 'both';
+  const answerAction = saveAnswerAction.bind(null, section);
   const questions = questionSteps(intake.intent);
   const qIndex = questions.indexOf(step);
   const isQuestion = qIndex >= 0;
@@ -216,7 +219,7 @@ export default async function WelcomePage({ searchParams }: PageProps) {
                 Seven quick questions, then a week-by-week plan that opens each day to exactly what to do next.
               </p>
               <div className={s.actionsRow}>
-                <StartIntakeButton action={startIntakeAction} />
+                <StartIntakeButton action={startIntakeAction.bind(null, section)} />
                 {showSetAside && <SetAsideLink action={setAsideAction} />}
               </div>
             </div>
@@ -253,10 +256,10 @@ export default async function WelcomePage({ searchParams }: PageProps) {
               {copy.sub && <p className={s.questionSub}>{copy.sub}</p>}
             </div>
             <div className={s.questionBody}>
-            {step === 'target' && <TargetForm action={saveAnswerAction} defaultValue={goal ?? ''} />}
+            {step === 'target' && <TargetForm action={answerAction} defaultValue={goal ?? ''} />}
             {step === 'test_date' && (
               <TestDateForm
-                action={saveAnswerAction}
+                action={answerAction}
                 defaultValue={
                   testDate
                   ?? soonestUpcoming((registrationRows ?? []).map((r) => r.test_date), today)
@@ -264,32 +267,28 @@ export default async function WelcomePage({ searchParams }: PageProps) {
                 }
               />
             )}
-            {step === 'prep' && <PrepForm action={saveAnswerAction} defaultValue={intake.prepLevel} />}
-            {step === 'intent' && <IntentForm action={saveAnswerAction} defaultValue={intake.intent} />}
+            {step === 'prep' && <PrepForm action={answerAction} defaultValue={intake.prepLevel} />}
+            {step === 'intent' && <IntentForm action={answerAction} defaultValue={intake.intent} />}
             {step === 'targets' && (
               <TargetsForm
-                action={saveTargetsAction}
+                action={saveTargetsAction.bind(null, section)}
                 domains={SAT_TAXONOMY}
                 examples={DOMAIN_EXAMPLES}
                 selected={selectedTargets}
                 fullTests={intake.fullTests}
               />
             )}
-            {step === 'hours' && <HoursForm action={saveAnswerAction} defaultValue={intake.weeklyHours ?? 5} />}
+            {step === 'hours' && <HoursForm action={answerAction} defaultValue={intake.weeklyHours ?? 5} />}
             {step === 'days' && (
-              <DaysForm action={saveAnswerAction} defaultValue={intake.studyDays ?? [1, 2, 3, 4, 5]} />
+              <DaysForm action={answerAction} defaultValue={intake.studyDays ?? [1, 2, 3, 4, 5]} />
             )}
             {step === 'assess' && (
-              <SelfCheckGrid defaultSection={storedSectionFocus(draft?.config)} action={saveAssessmentAction} rows={selfCheckRows} defaults={intake.selfRating} />
+              <SelfCheckGrid defaultSection={section} action={saveAssessmentAction} rows={selfCheckRows} defaults={intake.selfRating} />
             )}
             </div>
 
             <div className={s.navRow}>
-              {prevStep ? (
-                <Link href={`/welcome?step=${prevStep}`} className={s.backLink}>← Back</Link>
-              ) : (
-                <Link href="/welcome?step=welcome" className={s.backLink}>← Back</Link>
-              )}
+              <Link href={welcomeStepHref(prevStep ?? 'welcome', section)} className={s.backLink}>← Back</Link>
               {showSetAside && <SetAsideLink action={setAsideAction} />}
             </div>
           </section>
@@ -301,9 +300,9 @@ export default async function WelcomePage({ searchParams }: PageProps) {
             <p className={s.questionSub}>
               Target <strong>{goal}</strong> · test on <strong>{testDate}</strong> · about{' '}
               <strong>{intake.weeklyHours}</strong> hours a week.{' '}
-              <Link href="/welcome?step=target" className={s.inlineLink}>Change an answer</Link>
+              <Link href={welcomeStepHref('target', section)} className={s.inlineLink}>Change an answer</Link>
             </p>
-            <BuildPlanButton defaultSection={storedSectionFocus(draft?.config)} action={buildPlanAction} />
+            <BuildPlanButton defaultSection={section} action={buildPlanAction} />
           </section>
         )}
 
@@ -324,7 +323,7 @@ export default async function WelcomePage({ searchParams }: PageProps) {
             <div className={`${s.actionsRow} ${s.previewActions}`}>
               <ActivateFirstPlanButton action={activateFirstPlanAction} planId={draft.id} />
               <span className={s.skipLink}>
-                <Link href="/welcome?step=target" className={s.inlineLink}>Change an answer</Link>
+                <Link href={welcomeStepHref('target', section)} className={s.inlineLink}>Change an answer</Link>
                 {' · '}
                 <Link href="/welcome?step=build" className={s.inlineLink}>Change sections or rebuild</Link>
               </span>
