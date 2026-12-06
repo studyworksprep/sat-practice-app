@@ -50,13 +50,12 @@ export default async function StudentDashboardPage({
   const nowMs = Date.now();
 
   // Started now, awaited by the cards that show them.
-  const section = { supabase, userId: user.id };
+  const section = { supabase, userId: user.id, testMode: profile.testMode };
   const score = failSoft('score', storedTestType().then((test) => loadDashboardScore(section, test)));
   const results = failSoft('recent-results', loadRecentResults(section));
 
   const home = await loadDashboardHome({
-    supabase,
-    userId: user.id,
+    ...section,
     isDemo: profile.is_demo === true,
     nowMs,
   });

@@ -6,6 +6,7 @@
 // boundary. Both fail soft: a card that cannot load renders nothing
 // rather than taking the whole dashboard down.
 
+import type { AuthProfile } from '@/lib/api/auth';
 import type { TypedSupabaseClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/api/logger';
 import { dashboardTutorNames } from '@/lib/plan/dashboard-tasks';
@@ -25,6 +26,7 @@ const RECENT_RESULTS_CAP = 3;
 interface SectionContext {
   supabase: TypedSupabaseClient;
   userId: string;
+  testMode?: AuthProfile['testMode'];
 }
 
 /** Run a section's read so that a failure costs only that section. */
@@ -163,7 +165,7 @@ type Candidate = SessionCandidate | AssignmentCandidate | TestCandidate;
 /** The student's last few finished pieces of work, newest first, each
  *  with a link to its report. Reads the newest few of each kind, keeps
  *  the newest overall, then loads accuracy and titles for only those. */
-export async function loadRecentResults({ supabase, userId }: SectionContext): Promise<FinishedEntry[]> {
+export async function loadRecentResults({ supabase, userId, testMode }: SectionContext): Promise<FinishedEntry[]> {
   const [{ data: sessions }, { data: satTests }, { data: actTests }, { data: assignments }] = await Promise.all([
     // The student's own sessions in either bank. A session that belongs
     // to an assignment shows as that assignment; an ACT practice-test
@@ -192,7 +194,7 @@ export async function loadRecentResults({ supabase, userId }: SectionContext): P
       .eq('status', 'completed')
       .order('finished_at', { ascending: false })
       .limit(RECENT_RESULTS_CAP),
-    supabase
+    testMode === 'self' ? { data: [] } : supabase
       .from('assignment_students_v2')
       .select(`
         completed_at,

@@ -101,7 +101,7 @@ export default async function StudentTreeLayout({ children }) {
   const sidebarPromise = sidebarEnabledFor(navUser.role);
   const [hasTutor, sidebarEnabled, { data: activePlans }, { data: intakeRow }, footerData] =
     await Promise.all([
-      isStudent ? hasAssignedTutor(supabase, user.id) : true,
+      isStudent ? hasAssignedTutor(supabase, user.id, profile.testMode) : true,
       sidebarPromise,
       isStudent
         ? supabase.from('study_plans').select('id, test_date')

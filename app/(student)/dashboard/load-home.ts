@@ -8,6 +8,7 @@
 // three that need their answers (plan tasks, their resume links, tutor
 // names).
 
+import type { AuthProfile } from '@/lib/api/auth';
 import type { TypedSupabaseClient } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/supabase/fetchAll';
 import {
@@ -68,14 +69,18 @@ const PHASE_LABEL: Record<string, string> = {
 export async function loadDashboardHome({
   supabase,
   userId,
+  testMode,
   isDemo,
   nowMs,
 }: {
   supabase: TypedSupabaseClient;
   userId: string;
+  testMode?: AuthProfile['testMode'];
   isDemo: boolean;
   nowMs: number;
 }): Promise<DashboardHome> {
+  // Simulate self-study without changing the student's assignments or roster.
+  const selfStudy = testMode === 'self';
   const nowIso = new Date(nowMs).toISOString();
   const today = nowIso.slice(0, 10);
 
@@ -97,12 +102,12 @@ export async function loadDashboardHome({
     { data: ownSession },
     { count: reviewDue },
   ] = await Promise.all([
-    fetchAll(async (from, to) => visibleAssignments()
+    selfStudy ? [] : fetchAll(async (from, to) => visibleAssignments()
       .is('completed_at', null)
       .order('assignment_id')
       .range(from, to)),
     // The assignment finished most recently, to acknowledge it.
-    visibleAssignments()
+    selfStudy ? { data: [] } : visibleAssignments()
       .not('completed_at', 'is', null)
       .order('completed_at', { ascending: false })
       .limit(1),
@@ -110,7 +115,7 @@ export async function loadDashboardHome({
     // first: the Start action reopens the earliest one, so the earliest
     // is the one a Resume link has to point at. Lapsed sessions are
     // included; they are renewed by that action, not linked directly.
-    fetchAll(async (from, to) => supabase
+    selfStudy ? [] : fetchAll(async (from, to) => supabase
       .from('practice_sessions')
       .select('id, test_type, current_position, question_ids, last_activity_at, expires_at, filter_criteria')
       .eq('user_id', userId)
@@ -136,7 +141,7 @@ export async function loadDashboardHome({
       .eq('status', 'in_progress')
       .order('updated_at', { ascending: false })
       .limit(OPEN_TESTS_CAP),
-    supabase.from('teacher_student_assignments').select('teacher_id').eq('student_id', userId),
+    selfStudy ? { data: [] } : supabase.from('teacher_student_assignments').select('teacher_id').eq('student_id', userId),
     // SAT first if a student somehow has both.
     supabase
       .from('study_plans')
@@ -198,7 +203,10 @@ export async function loadDashboardHome({
   ]);
 
   // ---------- Study Plan ----------
-  const tasks: DashboardTask[] = (taskRows ?? []).map((t) => ({
+  // A tutor assignment can also appear as a mirrored Study Plan task.
+  const visibleTasks = (taskRows ?? []).filter((t) =>
+    !selfStudy || !(t.payload && typeof t.payload === 'object' && 'assignment_id' in t.payload));
+  const tasks: DashboardTask[] = visibleTasks.map((t) => ({
     id: t.id,
     weekIndex: t.week_index,
     scheduledDate: t.scheduled_date,
@@ -301,7 +309,7 @@ export async function loadDashboardHome({
     agenda,
     today,
     plan,
-    tutored: linkedTutors.length > 0 || openAssignments.length > 0 || Boolean(lastFinished),
+    tutored: testMode === 'tutor' || linkedTutors.length > 0 || openAssignments.length > 0 || Boolean(lastFinished),
     tutorName: linkedTutors.length === 1 ? tutorNames.get(linkedTutors[0])?.byline ?? null : null,
     justFinished: lastFinished && nowMs - finishedAt < JUST_FINISHED_MS
       ? {
