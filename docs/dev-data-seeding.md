@@ -96,7 +96,9 @@ preset optionally overwrites the profile SAT date and requires no active or draf
 SAT plan. Practice generation does not create official scores or test attempts.
 Synthetic answers feed student reports and are excluded from question calibration.
 
-Apply `20261206191500_admin_test_student_controls.sql` before deploying the UI.
+Before deploying the UI, apply `20261206191500_admin_test_student_controls.sql`
+and then `20261206194000_isolate_test_student_dashboard_answers.sql`. Generated
+sessions use their own answers in the dashboard even when a question repeats.
 The server action and database enforce admin authorization. The database locks
 the profile and checks a flagged non-demo student, confirmation email and absence
 of live subscriptions before changing data. Only view changes skip the last two
