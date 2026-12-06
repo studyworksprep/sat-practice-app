@@ -25,7 +25,7 @@ export async function loadPlanTestTask(supabase: TypedSupabaseClient, userId: st
 export function openPlanPractice(supabase: TypedSupabaseClient, userId: string, nowIso: string) {
   return supabase
     .from('practice_sessions')
-    .select('id, plan_task_id, current_position, question_ids')
+    .select('id, plan_task_id, current_position, question_ids, last_activity_at')
     .eq('user_id', userId)
     .eq('test_type', 'sat')
     .eq('status', 'in_progress')
@@ -38,7 +38,7 @@ export function openPlanPractice(supabase: TypedSupabaseClient, userId: string, 
 export function openPlanTests(supabase: TypedSupabaseClient, userId: string) {
   return supabase
     .from('practice_test_attempts_v2')
-    .select('id, plan_task_id')
+    .select('id, plan_task_id, started_at')
     .eq('user_id', userId)
     .eq('status', 'in_progress')
     .is('sections_only', null)
@@ -50,14 +50,19 @@ export function openPlanTests(supabase: TypedSupabaseClient, userId: string) {
 export interface TaskResume {
   href: string;
   progress?: string;
+  /** When the work was last touched (a test: when it started). */
+  at?: string | null;
 }
 
-export function practiceResume(session: { id: string; current_position: number; question_ids: unknown }): TaskResume {
+export function practiceResume(session: {
+  id: string; current_position: number; question_ids: unknown; last_activity_at?: string | null;
+}): TaskResume {
   const position = session.current_position;
   const total = Array.isArray(session.question_ids) ? session.question_ids.length : 0;
   return {
     href: `/practice/s/${session.id}/${position}`,
     progress: position >= 0 && position < total ? `Question ${position + 1} of ${total}` : undefined,
+    at: session.last_activity_at ?? null,
   };
 }
 
@@ -76,7 +81,7 @@ export async function loadPlanTaskResumes(
   }
   for (const test of tests ?? []) {
     if (test.plan_task_id && !resumes.has(test.plan_task_id)) {
-      resumes.set(test.plan_task_id, { href: `/practice/test/attempt/${test.id}` });
+      resumes.set(test.plan_task_id, { href: `/practice/test/attempt/${test.id}`, at: test.started_at });
     }
   }
   return resumes;

@@ -48,7 +48,7 @@ export function DashboardView({
       {nextUp && <NextUpCard {...nextUp} />}
       <div className={s.grid}>
         <div className={s.workColumn}>
-          {showAssignments && <AssignmentsCard assignments={tasks.agenda.openAssignments} />}
+          {showAssignments && <AssignmentsCard agenda={tasks.agenda} />}
           <TasksCard {...tasks} />
           <section className={s.card} aria-labelledby="independent-practice">
             <div className={s.cardHeader}>

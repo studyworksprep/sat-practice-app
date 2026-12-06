@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { formatDate } from '@/lib/formatters';
 import { taskTitle } from '@/lib/plan/today';
-import type { DashboardTask, dashboardTasks } from '@/lib/plan/dashboard-tasks';
+import type { DashboardAgenda, DashboardTask } from '@/lib/plan/dashboard-tasks';
 import { MarkDone, TaskAction, TaskSource } from './NextUpCard';
 import s from './Dashboard.module.css';
 
 export interface TasksCardProps {
-  agenda: ReturnType<typeof dashboardTasks>;
+  agenda: DashboardAgenda;
   today: string;
   error: string | null;
   hasPlan: boolean;
@@ -46,8 +46,10 @@ function TaskList({ tasks, title, today }: { tasks: DashboardTask[]; title: stri
 }
 
 export function TasksCard({ agenda, today, error, hasPlan, wasAutoRepaced }: TasksCardProps) {
-  const due = agenda.due.filter((t) => t.id !== agenda.hero?.id);
-  const ahead = agenda.ahead.filter((t) => t.id !== agenda.hero?.id);
+  // The task on the primary card is not listed a second time.
+  const leading = agenda.primary?.kind === 'plan' ? agenda.primary.task.id : null;
+  const due = agenda.due.filter((t) => t.id !== leading);
+  const ahead = agenda.ahead.filter((t) => t.id !== leading);
   return (
     <section className={`${s.card} ${s.tasksCard}`} aria-labelledby="dashboard-tasks">
       <h2 id="dashboard-tasks" className={s.sectionLabel}>

@@ -1,18 +1,23 @@
 import Link from 'next/link';
 import { formatDate } from '@/lib/formatters';
+import { LocalDate } from '@/lib/ui/LocalDate';
 import { MANUAL_COMPLETE_TYPES, taskTitle, taskWhy, type TodayWeek } from '@/lib/plan/today';
-import type { DashboardTask } from '@/lib/plan/dashboard-tasks';
+import type { DashboardPrimary, DashboardTask, OpenAssignment } from '@/lib/plan/dashboard-tasks';
+import { startAssignmentPractice } from '../assignments/[id]/actions';
 import { markTaskDone, startPlanTask } from './task-actions';
+import { PendingButton, StartAssignmentForm } from './StartButtons';
 import s from './Dashboard.module.css';
 
 export interface NextUpCardProps {
-  task: DashboardTask | null;
+  primary: DashboardPrimary | null;
   today: string;
   hasPlan: boolean;
   week: TodayWeek | null;
   planFinished: boolean;
   planContext: string | null;
 }
+
+const WEEKDAY = { weekday: 'short' } as const;
 
 export function TaskAction({
   task,
@@ -48,9 +53,9 @@ export function TaskAction({
   return (
     <form action={startPlanTask}>
       <input type="hidden" name="task_id" value={task.id} />
-      <button type="submit" className={actionClass}>
+      <PendingButton className={actionClass}>
         {early ? 'Start early' : labels[task.taskType]}
-      </button>
+      </PendingButton>
     </form>
   );
 }
@@ -73,57 +78,200 @@ export function MarkDone({ task, primary = false }: { task: DashboardTask; prima
   return (
     <form action={markTaskDone}>
       <input type="hidden" name="task_id" value={task.id} />
-      <button type="submit" className={primary ? s.nextUpGhost : s.doneBtn}>
+      <PendingButton className={primary ? s.nextUpGhost : s.doneBtn} pendingLabel="Saving…">
         Mark done
-      </button>
+      </PendingButton>
     </form>
   );
 }
 
-export function NextUpCard({ task, today, hasPlan, week, planFinished, planContext }: NextUpCardProps) {
-  const ahead = Boolean(task?.scheduledDate && task.scheduledDate > today);
+/** The button that gets a student into an assignment: straight back
+ *  into a session they left, one step into a question set, or the page
+ *  that launches a lesson or a test. */
+export function AssignmentAction({
+  assignment,
+  primary = false,
+}: {
+  assignment: OpenAssignment;
+  primary?: boolean;
+}) {
+  const className = primary ? s.nextUpPrimary : s.startBtn;
+  // A row's button is short and names its assignment for screen
+  // readers; the primary card's button says what it does in full.
+  const rowLabel = (verb: string) => (primary ? undefined : `${verb} ${assignment.title}`);
+  if (assignment.resumeHref) {
+    return (
+      <Link className={className} href={assignment.resumeHref} aria-label={rowLabel('Resume')}>
+        {primary ? 'Resume assignment' : 'Resume'}
+      </Link>
+    );
+  }
+  const { start } = assignment;
+  if (start.via === 'practice') {
+    return (
+      <StartAssignmentForm
+        action={startAssignmentPractice}
+        assignmentId={assignment.id}
+        label={primary ? `${start.label} assignment` : start.label}
+        buttonClassName={className}
+        errorClassName={primary ? s.nextUpError : s.rowError}
+        ariaLabel={rowLabel(start.label)}
+      />
+    );
+  }
+  return (
+    <Link className={className} href={start.href} aria-label={rowLabel(start.label)}>
+      {primary ? start.label : 'Open'}
+    </Link>
+  );
+}
+
+/** "From Dana · assigned Thu, Dec 3 · due Wed, Dec 9". A list row is
+ *  `brief`: it keeps the due date and names the assigned date only when
+ *  there is no due date. Dates are absolute: the page is rendered on a
+ *  UTC clock, so "today" and "tomorrow" would be wrong for part of
+ *  every evening. */
+export function AssignmentSource({
+  assignment,
+  brief = false,
+}: {
+  assignment: OpenAssignment;
+  brief?: boolean;
+}) {
+  return (
+    <>
+      {assignment.from}
+      {assignment.assignedAt && !(brief && assignment.dueDate) && (
+        <>
+          {' · assigned '}
+          <LocalDate iso={assignment.assignedAt} options={WEEKDAY} />
+        </>
+      )}
+      {assignment.dueDate && (
+        <>
+          {' · due '}
+          <time dateTime={assignment.dueDate}>{formatDate(assignment.dueDate, WEEKDAY)}</time>
+        </>
+      )}
+    </>
+  );
+}
+
+function AssignmentPrimary({ assignment, resuming }: { assignment: OpenAssignment; resuming: boolean }) {
+  return (
+    <>
+      <p className={s.nextUpEyebrow}>{resuming ? 'Pick up where you left off' : 'Up next'}</p>
+      <h2 className={s.nextUpTitle} id="dashboard-next-up">
+        {assignment.title}
+      </h2>
+      <p className={s.nextUpMeta}>
+        {resuming && assignment.resumeProgress && <>{assignment.resumeProgress} · </>}
+        <AssignmentSource assignment={assignment} />
+        {assignment.overdue && <span className={s.nextUpOverdue}>Overdue</span>}
+      </p>
+      {assignment.note && <p className={s.nextUpNote}>{assignment.note}</p>}
+      <div className={s.nextUpActions}>
+        <AssignmentAction assignment={assignment} primary />
+        <Link className={s.nextUpGhost} href={assignment.assignmentHref}>
+          Details
+        </Link>
+      </div>
+    </>
+  );
+}
+
+function PlanPrimary({
+  task,
+  ahead,
+  today,
+  caughtUpHeading,
+}: {
+  task: DashboardTask;
+  ahead: boolean;
+  today: string;
+  caughtUpHeading: string;
+}) {
+  const date = task.scheduledDate && formatDate(task.scheduledDate);
+  const why = !ahead && taskWhy(task);
+  const resuming = !ahead && Boolean(task.resumeHref);
+  return (
+    <>
+      <p className={s.nextUpEyebrow}>
+        {ahead ? 'Today' : resuming ? 'Pick up where you left off' : 'Up next'}
+      </p>
+      <h2 className={s.nextUpTitle} id="dashboard-next-up">
+        {ahead ? caughtUpHeading : taskTitle(task)}
+      </h2>
+      {ahead && (
+        <p className={s.nextUpBody}>
+          Next on your schedule · {date}
+          <br />
+          <strong>{taskTitle(task)}</strong>
+        </p>
+      )}
+      <p className={s.nextUpMeta}>
+        <TaskSource task={task} />
+        {!ahead && date && (
+          <>
+            {' '}
+            · {task.scheduledDate! < today ? 'Catch-up from' : 'Scheduled'} {date}
+          </>
+        )}
+        {typeof task.payload.minutes === 'number' && <> · About {task.payload.minutes} min</>}
+      </p>
+      {why && <p className={s.nextUpBody}>{why}</p>}
+      <div className={s.nextUpActions}>
+        <TaskAction task={task} early={ahead} primary />
+        {!ahead && <MarkDone task={task} primary />}
+      </div>
+    </>
+  );
+}
+
+export function NextUpCard({ primary, today, hasPlan, week, planFinished, planContext }: NextUpCardProps) {
   const weekDone = week && week.count > 0 && week.count === week.done + week.skipped;
-  const heading =
-    task && !ahead
-      ? taskTitle(task)
-      : planFinished
-        ? 'Study Plan complete'
-        : weekDone
-          ? `Week ${week.index + 1} ${week.skipped ? 'wrapped up' : 'complete'}`
-          : 'You’re caught up for today';
-  const date = task?.scheduledDate && formatDate(task.scheduledDate);
-  const why = task && !ahead && taskWhy(task);
+  const caughtUpHeading = planFinished
+    ? 'Study Plan complete'
+    : weekDone
+      ? `Week ${week.index + 1} ${week.skipped ? 'wrapped up' : 'complete'}`
+      : 'You’re caught up for today';
   return (
     <section className={s.nextUp} aria-labelledby="dashboard-next-up">
       <div className={s.nextUpMain}>
-        <p className={s.nextUpEyebrow}>{ahead || !task ? 'Today' : 'Up next'}</p>
-        <h2 className={s.nextUpTitle} id="dashboard-next-up">
-          {heading}
-        </h2>
-        {task && (
+        {primary?.kind === 'assignment' && (
+          <AssignmentPrimary assignment={primary.assignment} resuming={primary.resuming} />
+        )}
+        {primary?.kind === 'plan' && (
+          <PlanPrimary task={primary.task} ahead={primary.ahead} today={today} caughtUpHeading={caughtUpHeading} />
+        )}
+        {primary?.kind === 'test' && (
           <>
-            {ahead && (
-              <p className={s.nextUpBody}>
-                Next on your schedule · {date}
-                <br />
-                <strong>{taskTitle(task)}</strong>
-              </p>
-            )}
+            <p className={s.nextUpEyebrow}>Pick up where you left off</p>
+            <h2 className={s.nextUpTitle} id="dashboard-next-up">
+              {primary.test.title}
+            </h2>
             <p className={s.nextUpMeta}>
-              <TaskSource task={task} />
-              {!ahead && date && (
+              {primary.test.label ?? 'Practice test'}
+              {primary.test.startedAt && (
                 <>
-                  {' '}
-                  · {task.scheduledDate! < today ? 'Catch-up from' : 'Scheduled'} {date}
+                  {' · started '}
+                  <LocalDate iso={primary.test.startedAt} options={WEEKDAY} />
                 </>
               )}
-              {typeof task.payload.minutes === 'number' && <> · About {task.payload.minutes} min</>}
             </p>
-            {why && <p className={s.nextUpBody}>{why}</p>}
             <div className={s.nextUpActions}>
-              <TaskAction task={task} early={ahead} primary />
-              {!ahead && <MarkDone task={task} primary />}
+              <Link className={s.nextUpPrimary} href={primary.test.href}>
+                Resume test
+              </Link>
             </div>
+          </>
+        )}
+        {!primary && (
+          <>
+            <p className={s.nextUpEyebrow}>Today</p>
+            <h2 className={s.nextUpTitle} id="dashboard-next-up">
+              {caughtUpHeading}
+            </h2>
           </>
         )}
       </div>

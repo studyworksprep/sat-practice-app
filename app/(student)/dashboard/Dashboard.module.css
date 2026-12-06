@@ -237,11 +237,24 @@
   flex-wrap: wrap;
 }
 
-.taskTitle {
+.taskTitle,
+.taskTitleLink {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
   color: var(--color-navy-900);
+}
+
+/* An assignment's title opens its page; its button starts the work. */
+.taskTitleLink { text-decoration: none; overflow-wrap: anywhere; }
+.taskTitleLink:hover { text-decoration: underline; }
+
+/* The Start action's own failure message, under the button it belongs to. */
+.rowError {
+  margin: 6px 0 0;
+  max-width: 200px;
+  font-size: 12px;
+  color: var(--color-diff-hard-fg);
 }
 
 .assignedPill,
@@ -366,6 +379,14 @@
 }
 
 .assignmentRow .startBtn {
+  flex: 0 0 auto;
+}
+
+/* An assignment row keeps its button beside the title on a phone too,
+   so the button column must not take the full width the stacked plan
+   rows give theirs. */
+.assignmentRow .taskActions {
+  width: auto;
   flex: 0 0 auto;
 }
 
@@ -706,6 +727,41 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: var(--s2);
+}
+
+/* The tutor's own words on the assignment, set apart as a quotation. */
+.nextUpNote {
+  margin: 0;
+  max-width: 540px;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-gold-500);
+  font-size: 15px;
+  line-height: 1.5;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.nextUpOverdue {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.14);
+  color: var(--color-gold-300);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nextUpError {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #fecaca;
+}
+
+.nextUpActions button:disabled,
+.taskActions button:disabled {
+  cursor: progress;
+  opacity: 0.75;
 }
 
 .nextUpPrimary,
