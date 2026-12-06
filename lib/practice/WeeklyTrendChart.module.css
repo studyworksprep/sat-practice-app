@@ -1,24 +1,31 @@
-/* Cohort progress trend chart — line + bars in one SVG, with a
-   small legend strip on the right. Uses the same tile palettes
-   defined in next-tokens.css so the chart sits with the rest of
-   the design system. */
+/* Weekly trend chart — line + bars in one SVG, with a small
+   legend strip on the right. Uses the same tile palettes defined
+   in next-tokens.css so the chart sits with the rest of the
+   design system.
+
+   The legend comes first in the markup (the numbers are the
+   summary a screen reader should meet first) and is placed in the
+   narrow right-hand column, so the chart gets the width. */
 
 .wrap {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--s4);
-  align-items: stretch;
-}
-
-@media (max-width: 640px) {
-  .wrap { grid-template-columns: 1fr; }
+  align-items: center;
 }
 
 .chart {
+  grid-column: 1;
+  grid-row: 1;
   width: 100%;
   height: auto;
-  max-height: 200px;
+  max-height: 240px;
   overflow: visible;
+}
+
+@media (max-width: 640px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); }
+  .chart { grid-row: auto; }
 }
 
 .gridLine {
@@ -53,19 +60,26 @@
   stroke-width: 1.5;
 }
 
-/* Legend tiles to the right of the chart. Compact summary stats
-   that anchor the chart's visual story (this week, window avg,
-   delta vs prior weeks). */
+/* Legend tiles to the right of the chart, stacked. Compact
+   summary stats that anchor the chart's visual story (this week,
+   window avg, delta vs prior weeks). On a phone they sit in a row
+   above the chart. */
 
 .legend {
+  grid-column: 2;
+  grid-row: 1;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--s3);
-  align-content: start;
+  grid-template-columns: minmax(150px, 1fr);
+  gap: var(--s2);
+  align-content: center;
 }
 
 @media (max-width: 640px) {
-  .legend { grid-template-columns: repeat(3, 1fr); margin-top: var(--s3); }
+  .legend {
+    grid-column: 1;
+    grid-row: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .legendStat {
@@ -75,7 +89,7 @@
   padding: var(--s2) var(--s3);
   display: grid;
   gap: 2px;
-  min-width: 90px;
+  min-width: 0;
 }
 
 .legendLabel {

@@ -7,18 +7,22 @@
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { StudentStatsView } from '@/lib/practice/StudentStatsView';
-import { parseStatsTab } from '@/lib/practice/stats-focus';
+import { parseSkillSort, parseStatsRange, parseStatsTab } from '@/lib/practice/stats-view';
 
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
   params: Promise<{ studentId: string }>;
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{
+    tab?: string | string[];
+    range?: string | string[];
+    sort?: string | string[];
+  }>;
 }
 
 export default async function TutorStudentStatsPage({ params, searchParams }: PageProps) {
   const { studentId } = await params;
-  const { tab } = await searchParams;
+  const { tab, range, sort } = await searchParams;
   const { profile } = await requireUser();
 
   // Same role gate as the detail page — direct-URL hits are
@@ -35,6 +39,8 @@ export default async function TutorStudentStatsPage({ params, searchParams }: Pa
       userId={studentId}
       basePath={`/tutor/students/${studentId}/stats`}
       tab={parseStatsTab(tab)}
+      range={parseStatsRange(range)}
+      sort={parseSkillSort(sort)}
       // The tutor sees SAT and ACT together and gets no Drill links.
       focus="both"
       backHref={`/tutor/students/${studentId}`}

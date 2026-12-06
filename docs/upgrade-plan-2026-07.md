@@ -1,7 +1,7 @@
 # Studyworks Upgrade Plan — July 2026
 
 > **Status: Living document — the active roadmap.** Baseline verified
-> against code + production: 2026-07-12; §6.1 student shell note verified 2026-11-03 (SAT vs ACT card: 2026-12-03). Delivery is tracked in the
+> against code + production: 2026-07-12; §6.1 student shell note verified 2026-11-03 (SAT vs ACT card: 2026-12-03; Performance page: 2026-12-06). Delivery is tracked in the
 > **Status ledger** below (last updated 2026-08-18) — every phase PR
 > updates it, per the docs rules.
 
@@ -625,13 +625,26 @@ actions); the dashboard is the first adopter, other student pages follow.
 The flag-off `AppNav` fallback has no SAT/ACT switch — with
 `sidebar_shell = all` in production it is not reachable by students.
 `/performance` follows the switch too: the stat strip counts only the
-chosen test (SAT = view totals − ACT), and the page splits into
-`?tab=` views (Overview · All skills · Weekly trend · Daily activity ·
-By difficulty). The Overview leads with "Work on these next" — the
-weakest skills with ≥5 answers (`lib/practice/stats-focus.ts`) — and
-each has a Drill link that opens the builder prefilled via
-`/practice/start?skill=`. The tutor's `/tutor/students/[id]/stats`
-renders the same view with SAT and ACT together and no Drill links.
+chosen test, and the page splits into `?tab=` views (Overview · All
+skills · Weekly trend · Daily activity · By difficulty). The tutor's
+`/tutor/students/[id]/stats` renders the same view with SAT and ACT
+together.
+*2026-12-06:* the page is descriptive, not prescriptive — raw
+statistics for tutors and for students who make their own choices;
+"what next" belongs to the study plan. The "Work on these next" list
+(and its module) is gone, and Mastery is deliberately not shown here. A
+`?range=` switch — all time (the default), last 90 days, last 30 days
+(`lib/practice/stats-view.ts`) — drives every number on the page. The
+Overview shows SAT accuracy by domain × difficulty and the split
+between practice and practice tests; All skills lists all 29 skills ×
+difficulty, by domain or lowest accuracy first (`?sort=accuracy`). Both
+read `get_student_skill_breakdown` through
+`lib/practice/stats-breakdown.ts` and render with
+`lib/practice/DifficultyBreakdownTable.tsx`: every cell carries the
+answers behind it, and under 5 answers it shows the count alone. The
+student's skill rows keep a quiet Drill link
+(`/practice/start?skill=`); the tutor's view has none. ACT keeps its
+section × category table (no difficulty split per category yet).
 *2026-12-03:* in the SAT and ACT views, the Overview ends with the **SAT
 vs ACT** card for a student with a total on both tests
 (`lib/practice/SatActComparisonCard.tsx`); the tutor's Tests & scores

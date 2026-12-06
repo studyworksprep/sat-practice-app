@@ -1,35 +1,51 @@
 // Shared statistics view, rendered for the student (their own
 // /performance) and the tutor (/tutor/students/[id]/stats). One
 // server component does the data load and renders the page; the two
-// routes are thin auth wrappers that pass the right userId, tab,
-// and presentation copy.
+// routes are thin auth wrappers that pass the right userId, URL
+// state, and presentation copy.
 //
-// Layout: PageHeader, a stat strip, then one tab at a time (links,
-// `?tab=`, so each tab is a plain server render):
-//   - Overview     — "Work on these next" (weakest well-sampled skills,
-//                    with Drill links for the student) + per-domain
-//                    summaries
-//   - All skills   — the full ranked table, weakest first
-//   - Weekly trend — 13-week accuracy vs volume
-//   - Daily activity — 90-day heatmap
+// The page is descriptive: it shows what the student has answered and
+// how it went. It does not say what to do next — that is the study
+// plan's job (the dashboard's Tasks box and /plan). Tutors, and
+// students who steer their own preparation, read the numbers and
+// decide for themselves.
+//
+// Layout: PageHeader (with the date-range switch), a stat strip, then
+// one tab at a time (links, `?tab=`, so each tab is a plain server
+// render):
+//   - Overview     — SAT accuracy by domain and difficulty, and the
+//                    same split for practice vs practice tests
+//   - All skills   — every SAT skill split by difficulty, grouped by
+//                    domain or lowest accuracy first (`?sort=`), with
+//                    Drill links for the student
+//   - Weekly trend — accuracy vs volume by week
+//   - Daily activity — one bar per day, the last 90 days at most
 //   - By difficulty — difficulty + score-band tiles
 //   - Test dates & scores — student only, when the page passes
 //                    `testsPanel` (app/(student)/performance)
+//
+// `?range=` picks what the numbers cover: all time (the default), the
+// last 90 days or the last 30 (lib/practice/stats-view.ts). The stat
+// strip and every tab follow it.
+//
+// Accuracy is always shown next to the number of answers behind it,
+// and split by difficulty wherever the data allows: a student who
+// moves on to harder questions keeps a flat overall accuracy while
+// getting better, and the split is what shows it.
 //
 // With a single focus (the student's SAT or ACT view), the Overview
 // ends with the SAT vs ACT card for a student who has a score on both
 // tests, drawn on the focused test's scale (SatActComparisonCard).
 //
 // `focus` picks the test: the student page follows the sidebar
-// SAT/ACT switch; the tutor sees both. Stat tiles count only the
-// focused test (the view's totals include ACT, so SAT = all − ACT).
+// SAT/ACT switch; the tutor sees both.
 //
-// All loads run in parallel — loadDashboardAggregate gives the
-// per-domain skill breakdown, get_roster_weekly_trend the 13-week
-// trend, get_student_extended_stats the day / difficulty /
-// score-band rollups, get_act_student_stats the ACT breakdown. RLS
-// uses can_view() on attempts so a tutor only sees their own
-// students' rows.
+// Loads run in parallel — get_student_skill_breakdown gives the SAT
+// skill × difficulty counts, get_student_extended_stats the day /
+// difficulty / score-band rollups, get_act_student_stats the ACT
+// breakdown; the weekly trend (get_roster_weekly_trend) loads only on
+// its own tab. RLS uses can_view() on attempts so a tutor only sees
+// their own students' rows.
 
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -38,25 +54,33 @@ import { createClient } from '@/lib/supabase/server';
 import { formatCalendarDate } from '@/lib/formatters';
 import { sectionLabel } from '@/lib/practice/act-taxonomy';
 import { PageHeader } from '@/lib/ui/PageHeader';
-import { loadDashboardAggregate } from './load-dashboard-aggregate';
+import { DifficultyBreakdownTable } from './DifficultyBreakdownTable';
+import type { BreakdownLine } from './DifficultyBreakdownTable';
 import { loadSatActScores } from './load-sat-act-scores';
 import { SatActComparisonCard } from './SatActComparisonCard';
 import { WeeklyTrendChart } from './WeeklyTrendChart';
 import { ReviewDailyMap } from './ReviewDailyMap';
+import { MIN_SAMPLE, buildSatBreakdown, skillsByAccuracy } from './stats-breakdown';
+import type { SkillLine } from './stats-breakdown';
 import {
-  FOCUS_MIN_SAMPLE,
+  ACTIVITY_MAX_DAYS,
+  SKILL_SORTS,
+  STATS_RANGES,
   STATS_TABS,
   TESTS_TAB,
-  pickFocusSkills,
-} from './stats-focus';
-import type { FocusInput, StatsTab } from './stats-focus';
+  activityStartDay,
+  rangeDays,
+  rangeLabel,
+  rangeStartIso,
+  trendWeeks,
+} from './stats-view';
+import type { SkillSort, StatsRange, StatsTab } from './stats-view';
 import s from './StudentStatsView.module.css';
 
 import type { ViewRow } from '@/lib/types';
 
-const LOOKBACK_DAYS = 90;
-const TREND_WEEKS = 13;
-const SKILL_MIN_ATTEMPTS = 3;
+/** "All time" for the RPCs that take a required start timestamp. */
+const EPOCH_ISO = '1970-01-01T00:00:00.000Z';
 
 export type StatsFocus = 'sat' | 'act' | 'both';
 
@@ -66,9 +90,13 @@ interface Props {
   userId: string;
   /** The route the tab links point at. */
   basePath: string;
-  /** Query kept on every tab link (the student page's `?test=`). */
+  /** Query kept on every link (the student page's `?test=`). */
   keepQuery?: Record<string, string>;
   tab?: StatsTab;
+  /** What the numbers cover. Defaults to all time. */
+  range?: StatsRange;
+  /** Order of the All skills table. Defaults to grouped by domain. */
+  sort?: SkillSort;
   focus?: StatsFocus;
   /** Student only: show Drill links into the practice builder. */
   drill?: boolean;
@@ -78,7 +106,7 @@ interface Props {
   backLabel?: string;
   /** Breadcrumb href. Omit to hide the breadcrumb. */
   backHref?: string;
-  /** Eyebrow line above the h1. */
+  /** Eyebrow line above the h1. Falls back to the range. */
   eyebrow?: string;
   /** Optional intro line beneath the h1. */
   subtitle?: string;
@@ -96,12 +124,14 @@ export async function StudentStatsView({
   basePath,
   keepQuery = {},
   tab: requestedTab = 'overview',
+  range = 'all',
+  sort = 'domain',
   focus = 'both',
   drill = false,
   h1,
   backLabel,
   backHref,
-  eyebrow = `Statistics · last ${LOOKBACK_DAYS} days`,
+  eyebrow,
   subtitle,
   testsPanel,
   testDate,
@@ -111,66 +141,59 @@ export async function StudentStatsView({
   const supabase = await createClient();
 
   const nowMs = Date.now();
-  const lookbackStart = new Date(
-    nowMs - LOOKBACK_DAYS * 24 * 60 * 60 * 1000,
-  ).toISOString();
+  const days = rangeDays(range);
+  const rangeStart = rangeStartIso(range, nowMs);
   const sevenDaysAgo = new Date(nowMs - 7 * 24 * 60 * 60 * 1000).toISOString();
 
   const [
     { data: studentRows },
-    aggregate,
-    { data: trendRows },
+    { data: breakdownRows, error: breakdownError },
     { data: extendedRows },
     { data: actRows },
     satActScores,
   ] = await Promise.all([
     supabase
       .from('student_practice_stats')
-      .select('user_id, first_name, last_name, email, total_attempts, correct_attempts, week_attempts, last_activity_at, target_sat_score, sat_test_date')
+      .select('user_id, first_name, last_name, email, week_attempts, target_sat_score, sat_test_date')
       .eq('user_id', userId),
-    loadDashboardAggregate(userId),
-    supabase.rpc('get_roster_weekly_trend', {
-      p_roster: [userId],
-      p_num_weeks: TREND_WEEKS,
+    // SAT answers by skill × difficulty × source, in the range.
+    supabase.rpc('get_student_skill_breakdown', {
+      p_user_id: userId,
+      ...(rangeStart ? { p_range_start: rangeStart } : {}),
     }),
     supabase.rpc('get_student_extended_stats', {
       p_user_id: userId,
-      p_lookback_start: lookbackStart,
+      p_lookback_start: rangeStart ?? EPOCH_ISO,
     }),
-    // ACT counterpart (Phase 4): totals, per-section → per-category
-    // accuracy, 1–5 difficulty split.
+    // ACT counterpart (Phase 4): per-section → per-category accuracy
+    // and the 1–5 difficulty split, both inside the range.
     supabase.rpc('get_act_student_stats', {
       p_user_id: userId,
       p_week_ago: sevenDaysAgo,
-      p_lookback_start: lookbackStart,
+      p_lookback_start: rangeStart ?? EPOCH_ISO,
     }),
     // Every SAT and ACT score, for the SAT vs ACT card.
     focus === 'both' ? Promise.resolve([]) : loadSatActScores(supabase, userId),
   ]);
 
   if (!studentRows || studentRows.length === 0) notFound();
+  if (breakdownError) throw breakdownError;
 
-  const row = studentRows[0] as ViewRow<'student_practice_stats'>;
+  const row = studentRows[0] as Pick<
+    ViewRow<'student_practice_stats'>,
+    'first_name' | 'last_name' | 'email' | 'week_attempts' | 'target_sat_score' | 'sat_test_date'
+  >;
   const studentName =
     [row.first_name, row.last_name].filter(Boolean).join(' ') ||
     row.email ||
     'Student';
   const displayH1 = h1 ?? studentName;
   const displayBackLabel = backLabel ?? studentName;
+  const displayEyebrow = eyebrow ?? `Statistics · ${rangeLabel(range).toLowerCase()}`;
 
-  const totalAttempts   = Number(row.total_attempts ?? 0);
-  const correctAttempts = Number(row.correct_attempts ?? 0);
-  const weekAttempts    = Number(row.week_attempts ?? 0);
+  const weekAttempts = Number(row.week_attempts ?? 0);
 
-  const weeklyTrend = (trendRows ?? []).map(
-    (r: { start_iso: string; end_iso: string; attempts: number | string; correct: number | string; accuracy: number | string | null }) => ({
-      startIso: r.start_iso,
-      endIso:   r.end_iso,
-      attempts: Number(r.attempts ?? 0),
-      correct:  Number(r.correct ?? 0),
-      accuracy: r.accuracy == null ? null : Number(r.accuracy),
-    }),
-  );
+  const breakdown = buildSatBreakdown(breakdownRows ?? []);
 
   const ext = (extendedRows as Array<{
     by_day:         Array<{ date: string; attempts: number | string; correct: number | string }> | null;
@@ -178,7 +201,13 @@ export async function StudentStatsView({
     by_score_band:  Array<{ score_band: number; attempts: number | string; correct: number | string }> | null;
   }> | null)?.[0];
 
-  const dailyMap = buildDailyMapFromAgg(ext?.by_day ?? []);
+  // Days with answers inside the range, oldest first (SAT and ACT).
+  const byDay = ext?.by_day ?? [];
+  const firstDay = byDay[0]?.date ?? null;
+  const daysPracticed = countDaysPracticed(byDay);
+  // The daily chart draws one bar per day, so it stops at 90 days back.
+  const activityStart = activityStartDay(range, nowMs);
+  const dailyMap = buildDailyMapFromAgg(byDay.filter((d) => d.date >= activityStart));
   const byDifficulty = (ext?.by_difficulty ?? []).map((r) => ({
     difficulty: r.difficulty,
     attempts:   Number(r.attempts ?? 0),
@@ -190,13 +219,27 @@ export async function StudentStatsView({
     correct:   Number(r.correct  ?? 0),
   }));
 
-  // ACT breakdown. The view's totals / weekly trend / daily activity
-  // already count ACT attempts (migration 20261013100000); this is
-  // the ACT-shaped breakdown — sections and categories, not domains
-  // and skills — plus the ACT 1–5 difficulty split.
+  // The weekly trend loads only on its own tab: for all time its
+  // length depends on the first answer, which the batch above returns.
+  const weeks = trendWeeks(range, firstDay, nowMs);
+  const { data: trendRows } = tab === 'trend'
+    ? await supabase.rpc('get_roster_weekly_trend', { p_roster: [userId], p_num_weeks: weeks })
+    : { data: null };
+  const weeklyTrend = (trendRows ?? []).map(
+    (r: { start_iso: string; end_iso: string; attempts: number | string; correct: number | string; accuracy: number | string | null }) => ({
+      startIso: r.start_iso,
+      endIso:   r.end_iso,
+      attempts: Number(r.attempts ?? 0),
+      correct:  Number(r.correct ?? 0),
+      accuracy: r.accuracy == null ? null : Number(r.accuracy),
+    }),
+  );
+
+  // ACT breakdown — sections and categories, not domains and skills —
+  // plus the ACT 1–5 difficulty split, all inside the range. (The
+  // function's own totals are all-time, so the range totals are summed
+  // from its sections.)
   const act = (actRows as Array<{
-    total_attempts: number | string;
-    correct_attempts: number | string;
     week_attempts: number | string;
     per_section: Array<{
       section: string;
@@ -206,9 +249,7 @@ export async function StudentStatsView({
     }> | null;
     by_difficulty: Array<{ difficulty: number; attempts: number | string; correct: number | string }> | null;
   }> | null)?.[0];
-  const actTotal   = Number(act?.total_attempts ?? 0);
-  const actCorrect = Number(act?.correct_attempts ?? 0);
-  const actWeek    = Number(act?.week_attempts ?? 0);
+  const actWeek = Number(act?.week_attempts ?? 0);
   const actSections = (act?.per_section ?? []).map((sec) => ({
     section: sec.section,
     label: sectionLabel(sec.section),
@@ -220,9 +261,11 @@ export async function StudentStatsView({
         correct: Number(c.correct ?? 0),
         total: Number(c.total ?? 0),
       }))
-      // Weakest first inside the section, like the SAT skill table.
+      // Lowest accuracy first inside the section.
       .sort((a, b) => a.correct / a.total - b.correct / b.total),
   }));
+  const actTotal   = actSections.reduce((n, sec) => n + sec.total, 0);
+  const actCorrect = actSections.reduce((n, sec) => n + sec.correct, 0);
   const actByDifficulty = (act?.by_difficulty ?? []).map((r) => ({
     difficulty: r.difficulty,
     attempts:   Number(r.attempts ?? 0),
@@ -232,67 +275,99 @@ export async function StudentStatsView({
   const showSat = focus !== 'act';
   const showAct = focus !== 'sat';
 
-  // Stat-strip numbers for the focused test.
+  // Stat-strip numbers for the focused test, inside the range. "This
+  // week" is always the last 7 days (the view counts SAT and ACT, so
+  // SAT = all − ACT).
+  const sat = breakdown.total.all;
   const totals =
     focus === 'act'
       ? { total: actTotal, correct: actCorrect, week: actWeek }
       : focus === 'sat'
-        ? {
-            total:   Math.max(0, totalAttempts - actTotal),
-            correct: Math.max(0, correctAttempts - actCorrect),
-            week:    Math.max(0, weekAttempts - actWeek),
-          }
-        : { total: totalAttempts, correct: correctAttempts, week: weekAttempts };
+        ? { total: sat.total, correct: sat.correct, week: Math.max(0, weekAttempts - actWeek) }
+        : { total: sat.total + actTotal, correct: sat.correct + actCorrect, week: weekAttempts };
   const accuracy = totals.total > 0 ? Math.round((totals.correct / totals.total) * 100) : null;
-  const daysPracticed = countDaysPracticed(ext?.by_day ?? []);
 
-  // Flatten every (domain, skill) row across both SAT subjects.
-  type SkillRow = {
-    section: 'math' | 'rw';
-    domain: string;
-    skill: string;
-    correct: number;
-    total: number;
-    pct: number;
-  };
-  const satSkills: SkillRow[] = [];
-  for (const sect of ['math', 'rw'] as const) {
-    for (const dom of aggregate.performance[sect].domains) {
-      for (const sk of dom.skills) {
-        satSkills.push({
-          section: sect,
-          domain:  dom.name,
-          skill:   sk.name,
-          correct: sk.correct,
-          total:   sk.total,
-          pct:     sk.total > 0 ? Math.round((sk.correct / sk.total) * 100) : 0,
-        });
-      }
-    }
-  }
-  // The ranked table drops skills under SKILL_MIN_ATTEMPTS as noise —
-  // a 0/1 would dominate the top of a "weakest" list.
-  const rankedSatSkills = satSkills
-    .filter((sk) => sk.total >= SKILL_MIN_ATTEMPTS)
-    .sort((a, b) => a.pct - b.pct);
-  const satFocus = pickFocusSkills(
-    satSkills.map((sk): FocusInput => ({ name: sk.skill, group: sk.domain, correct: sk.correct, total: sk.total })),
-  );
-  const actFocus = pickFocusSkills(
-    actSections.flatMap((sec) =>
-      sec.categories.map((c): FocusInput => ({ name: c.name, group: sec.label, correct: c.correct, total: c.total })),
-    ),
-  );
+  const hasSatData = sat.total > 0;
+  const sectionTone = (section: 'math' | 'rw') => (section === 'math' ? s.toneMath : s.toneRw);
 
-  const hasSatData = satSkills.some((sk) => sk.total > 0);
-  const tabHref = (id: StatsTab) => {
+  // Overview: one line per section and domain.
+  const domainLines: BreakdownLine[] = breakdown.sections.flatMap((sec) => [
+    {
+      key: `section-${sec.section}`,
+      label: <span className={sectionTone(sec.section)}>{sec.label}</span>,
+      split: sec,
+      group: true,
+    },
+    ...sec.domains.map((d) => ({
+      key: `domain-${sec.section}-${d.code ?? d.name}`,
+      label: d.name,
+      split: d,
+    })),
+  ]);
+  const sourceLines: BreakdownLine[] = [
+    { key: 'practice', label: 'Practice', sub: 'Practice sets, assignments and review', split: breakdown.practice },
+    { key: 'tests', label: 'Practice tests', sub: 'Timed full-length tests and sections', split: breakdown.tests },
+  ];
+
+  // All skills: grouped by domain, or one flat list by accuracy.
+  const drillHref = (skill: string) =>
+    `/practice/start?test=sat&skill=${encodeURIComponent(skill)}`;
+  const drillLink = (sk: SkillLine) =>
+    drill && sk.inTaxonomy ? (
+      <Link href={drillHref(sk.name)} className={s.drillBtn} aria-label={`Drill ${sk.name}`}>
+        Drill
+      </Link>
+    ) : null;
+  const skillLines: BreakdownLine[] = sort === 'accuracy'
+    ? skillsByAccuracy(breakdown).map((sk) => ({
+        key: `skill-${sk.section}-${sk.domainName}-${sk.code ?? sk.name}`,
+        label: sk.name,
+        sub: (
+          <>
+            <span className={sectionTone(sk.section)}>{sk.section === 'math' ? 'Math' : 'RW'}</span>
+            {' · '}
+            {sk.domainName}
+          </>
+        ),
+        split: sk,
+        action: drillLink(sk),
+      }))
+    : breakdown.sections.flatMap((sec) =>
+        sec.domains.flatMap((d) => [
+          {
+            key: `domain-${sec.section}-${d.code ?? d.name}`,
+            label: d.name,
+            sub: <span className={sectionTone(sec.section)}>{sec.label}</span>,
+            split: d,
+            group: true,
+          },
+          ...d.skills.map((sk) => ({
+            key: `skill-${sec.section}-${d.code ?? d.name}-${sk.code ?? sk.name}`,
+            label: sk.name,
+            split: sk,
+            action: drillLink(sk),
+          })),
+        ]),
+      );
+
+  // Every link keeps the rest of the URL state.
+  const hrefFor = (next: { tab?: StatsTab; range?: StatsRange; sort?: SkillSort }) => {
+    const t = next.tab ?? tab;
+    const r = next.range ?? range;
+    const o = next.sort ?? sort;
     const qs = new URLSearchParams(keepQuery);
-    if (id !== 'overview') qs.set('tab', id);
+    if (t !== 'overview') qs.set('tab', t);
+    if (r !== 'all') qs.set('range', r);
+    if (t === 'skills' && o !== 'domain') qs.set('sort', o);
     const q = qs.toString();
     return q ? `${basePath}?${q}` : basePath;
   };
-  const drillHref = (skill: string) =>
-    `/practice/start?test=sat&skill=${encodeURIComponent(skill)}`;
+  const tabHref = (id: StatsTab) => hrefFor({ tab: id });
+
+  // "… in the last 90 days" / "… so far", for hints and empty states.
+  const rangePhrase = days == null ? 'so far' : `in the last ${days} days`;
+  const noPractice = (kind: string) =>
+    days == null ? `No ${kind}practice yet.` : `No ${kind}practice in the last ${days} days.`;
 
   return (
     <main className={s.container}>
@@ -302,7 +377,26 @@ export async function StudentStatsView({
         </Link>
       )}
 
-      <PageHeader eyebrow={eyebrow} title={displayH1} description={subtitle} />
+      <PageHeader
+        eyebrow={displayEyebrow}
+        title={displayH1}
+        description={subtitle}
+        actions={
+          <nav className={s.switch} aria-label="Date range">
+            {STATS_RANGES.map((r) => (
+              <Link
+                key={r.id}
+                href={hrefFor({ range: r.id })}
+                className={r.id === range ? `${s.switchItem} ${s.switchOn}` : s.switchItem}
+                aria-current={r.id === range ? 'true' : undefined}
+                scroll={false}
+              >
+                {r.label}
+              </Link>
+            ))}
+          </nav>
+        }
+      />
 
       {/* ---------- Stat strip ---------- */}
       <section className={s.statsRow} aria-label="Summary">
@@ -319,8 +413,10 @@ export async function StudentStatsView({
         />
         <StatTile
           label="Days practiced"
-          value={`${daysPracticed} of ${LOOKBACK_DAYS}`}
-          sub={`Last ${LOOKBACK_DAYS} days`}
+          value={days == null ? daysPracticed.toLocaleString() : `${daysPracticed} of ${days}`}
+          sub={days == null
+            ? (firstDay ? `Since ${formatCalendarDate(firstDay)}` : 'No practice yet')
+            : `Last ${days} days`}
         />
         {showSat && (
           <StatTile
@@ -355,69 +451,60 @@ export async function StudentStatsView({
         <>
           {showSat && (hasSatData ? (
             <>
-              <FocusCard
-                title={focus === 'both' ? 'SAT · work on these next' : 'Work on these next'}
-                items={satFocus.focus.map((f) => ({
-                  key: f.name,
-                  name: f.name,
-                  meta: `${f.group} · ${f.correct} of ${f.total} correct`,
-                  pct: f.pct,
-                  href: drill ? drillHref(f.name) : null,
-                }))}
-                thin={satFocus.thin}
-                thinNoun={{ one: 'skill', many: 'skills' }}
-              />
-              <div className={s.perfGrid}>
-                {(['math', 'rw'] as const).map((sect) => (
-                  <DomainSummary
-                    key={sect}
-                    title={sect === 'math' ? 'Math' : 'Reading & Writing'}
-                    tone={sect}
-                    rows={aggregate.performance[sect].domains.map((d) => ({
-                      name: d.name,
-                      correct: d.correct,
-                      total: d.total,
-                    }))}
-                  />
-                ))}
-              </div>
-              <Link href={tabHref('skills')} className={s.moreLink} scroll={false}>
-                See every skill, weakest first →
-              </Link>
+              <section className={s.card}>
+                <div className={s.cardHead}>
+                  <h2 className={s.h2}>
+                    {focus === 'both' ? 'SAT · accuracy by domain and difficulty' : 'Accuracy by domain and difficulty'}
+                  </h2>
+                  <p className={s.cardHint}>
+                    Every SAT answer {rangePhrase}. Each cell shows accuracy
+                    and the answers behind it; with fewer than {MIN_SAMPLE} answers
+                    you see the count alone.
+                  </p>
+                </div>
+                <DifficultyBreakdownTable firstColumn="Section · domain" lines={domainLines} />
+                <p className={s.coverage}>
+                  {breakdown.skillCounts.measured} of {breakdown.skillCounts.total} skills
+                  have {MIN_SAMPLE} or more answers
+                  {' · '}{breakdown.skillCounts.thin} have fewer
+                  {' · '}{breakdown.skillCounts.untried} not tried yet.{' '}
+                  <Link href={tabHref('skills')} className={s.inlineLink} scroll={false}>
+                    See every skill →
+                  </Link>
+                </p>
+              </section>
+
+              <section className={s.card}>
+                <div className={s.cardHead}>
+                  <h2 className={s.h2}>
+                    {focus === 'both' ? 'SAT · practice and practice tests' : 'Practice and practice tests'}
+                  </h2>
+                  <p className={s.cardHint}>
+                    The same answers, split by where they were given.
+                  </p>
+                </div>
+                <DifficultyBreakdownTable firstColumn="Answered in" lines={sourceLines} />
+              </section>
             </>
           ) : (
             focus === 'sat' && (
               <EmptyCard>
-                No SAT practice in the last {LOOKBACK_DAYS} days yet.
+                {noPractice('SAT ')}
                 {drill && <> <Link href="/practice/start?test=sat">Build a practice set</Link> and your numbers start here.</>}
               </EmptyCard>
             )
           ))}
 
           {showAct && (actTotal > 0 ? (
-            <>
-              <FocusCard
-                title={focus === 'both' ? 'ACT · work on these next' : 'Work on these next'}
-                items={actFocus.focus.map((f) => ({
-                  key: `${f.group}-${f.name}`,
-                  name: f.name,
-                  meta: `${f.group} · ${f.correct} of ${f.total} correct`,
-                  pct: f.pct,
-                  href: null,
-                }))}
-                thin={actFocus.thin}
-                thinNoun={{ one: 'category', many: 'categories' }}
-              />
-              <DomainSummary
-                title="ACT sections"
-                tone="act"
-                rows={actSections.map((sec) => ({ name: sec.label, correct: sec.correct, total: sec.total }))}
-              />
-            </>
+            <DomainSummary
+              title="ACT sections"
+              tone="act"
+              rows={actSections.map((sec) => ({ name: sec.label, correct: sec.correct, total: sec.total }))}
+            />
           ) : (
             focus === 'act' && (
               <EmptyCard>
-                No ACT practice in the last {LOOKBACK_DAYS} days yet.
+                {noPractice('ACT ')}
                 {drill && <> <Link href="/practice/start?test=act">Start an ACT set</Link> and your numbers start here.</>}
               </EmptyCard>
             )
@@ -429,63 +516,67 @@ export async function StudentStatsView({
 
       {tab === 'skills' && (
         <>
-          {showSat && (rankedSatSkills.length > 0 ? (
+          {showSat && (
             <section className={s.card}>
-              <div className={s.cardHead}>
-                <h2 className={s.h2}>{focus === 'both' ? 'SAT skills · weakest first' : 'Every skill · weakest first'}</h2>
-                <p className={s.cardHint}>
-                  Every skill practiced at least {SKILL_MIN_ATTEMPTS} times in
-                  the last {LOOKBACK_DAYS} days, lowest accuracy first.
-                </p>
-              </div>
-              <table className={s.skillTable}>
-                <thead>
-                  <tr>
-                    <th className={s.skillTh}>Skill</th>
-                    <th className={s.skillThR}>Attempts</th>
-                    <th className={s.skillThR}>Correct</th>
-                    <th className={s.skillThR}>Accuracy</th>
-                    {drill && <th className={s.skillThR}><span className={s.srOnly}>Drill</span></th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rankedSatSkills.map((sk, i) => (
-                    <tr key={`${sk.domain}-${sk.skill}-${i}`}>
-                      <td>
-                        <div className={s.skillName}>{sk.skill}</div>
-                        <div className={s.skillSub}>
-                          <span className={sk.section === 'math' ? s.subjectMath : s.subjectRw}>
-                            {sk.section === 'math' ? 'Math' : 'RW'}
-                          </span>
-                          {' · '}
-                          {sk.domain}
-                        </div>
-                      </td>
-                      <td className={s.skillTd}>{sk.total}</td>
-                      <td className={s.skillTd}>{sk.correct}</td>
-                      <td className={`${s.skillTd} ${pctToneClass(sk.pct)}`}>{sk.pct}%</td>
-                      {drill && (
-                        <td className={s.skillTd}>
-                          <Link href={drillHref(sk.skill)} className={s.drillBtn} aria-label={`Drill ${sk.skill}`}>
-                            Drill
-                          </Link>
-                        </td>
-                      )}
-                    </tr>
+              <div className={`${s.cardHead} ${s.cardHeadSplit}`}>
+                <div className={s.cardHeadText}>
+                  <h2 className={s.h2}>{focus === 'both' ? 'SAT skills' : 'Every skill'}</h2>
+                  <p className={s.cardHint}>
+                    {sort === 'accuracy'
+                      ? <>Skills with answers {rangePhrase}, lowest accuracy first.</>
+                      : <>Every SAT skill, answered or not, {rangePhrase}.</>}
+                    {' '}Each cell shows accuracy and the answers behind it;
+                    with fewer than {MIN_SAMPLE} answers you see the count alone.
+                  </p>
+                </div>
+                <nav className={s.switch} aria-label="Skill order">
+                  {SKILL_SORTS.map((o) => (
+                    <Link
+                      key={o.id}
+                      href={hrefFor({ sort: o.id })}
+                      className={o.id === sort ? `${s.switchItem} ${s.switchOn}` : s.switchItem}
+                      aria-current={o.id === sort ? 'true' : undefined}
+                      scroll={false}
+                    >
+                      {o.label}
+                    </Link>
                   ))}
-                </tbody>
-              </table>
+                </nav>
+              </div>
+              {skillLines.length > 0 && (
+                <DifficultyBreakdownTable
+                  firstColumn={sort === 'accuracy' ? 'Skill' : 'Domain · skill'}
+                  lines={skillLines}
+                  withActions={drill}
+                  actionLabel="Drill"
+                />
+              )}
+              {sort === 'accuracy' && breakdown.skillCounts.untried > 0 && (
+                <p className={s.coverage}>
+                  {skillLines.length === 0
+                    ? <>No SAT answers {rangePhrase}, so there is nothing to rank yet.</>
+                    : <>
+                        {breakdown.skillCounts.untried}{' '}
+                        {breakdown.skillCounts.untried === 1 ? 'skill has' : 'skills have'} no
+                        answers {rangePhrase} and {breakdown.skillCounts.untried === 1 ? 'is' : 'are'} not
+                        ranked here.
+                      </>}
+                  {' '}
+                  <Link href={hrefFor({ sort: 'domain' })} className={s.inlineLink} scroll={false}>
+                    See every skill by domain →
+                  </Link>
+                </p>
+              )}
             </section>
-          ) : (
-            focus === 'sat' && <EmptyCard>No skill has {SKILL_MIN_ATTEMPTS} or more answers yet.</EmptyCard>
-          ))}
+          )}
 
           {showAct && (actSections.length > 0 ? (
             <section className={s.card}>
               <div className={s.cardHead}>
-                <h2 className={s.h2}>ACT sections · categories weakest first</h2>
+                <h2 className={s.h2}>ACT sections and categories</h2>
                 <p className={s.cardHint}>
-                  ACT practice is scored by section and category. Last {LOOKBACK_DAYS} days.
+                  Every ACT answer {rangePhrase}, by section and category.
+                  Categories are listed lowest accuracy first.
                 </p>
               </div>
               <table className={s.skillTable}>
@@ -530,7 +621,7 @@ export async function StudentStatsView({
               </table>
             </section>
           ) : (
-            focus === 'act' && <EmptyCard>No ACT practice in the last {LOOKBACK_DAYS} days yet.</EmptyCard>
+            focus === 'act' && <EmptyCard>{noPractice('ACT ')}</EmptyCard>
           ))}
         </>
       )}
@@ -540,24 +631,25 @@ export async function StudentStatsView({
           <div className={s.cardHead}>
             <h2 className={s.h2}>Weekly progress</h2>
             <p className={s.cardHint}>
-              Weekly accuracy (gold line) over the last {LOOKBACK_DAYS} days
-              against question volume (cyan bars), SAT and ACT together.
-              Empty weeks are gaps so the line doesn&apos;t dip to 0%.
+              Weekly accuracy (gold line) against question volume (cyan
+              bars) over the last {weeks} weeks, SAT and ACT together.
+              Empty weeks are left as gaps, not drawn as 0%.
             </p>
           </div>
           <WeeklyTrendChart
             trend={weeklyTrend}
             labels={{
               latest: 'This week',
-              average: '90-day avg',
+              average: `${weeks}-week avg`,
               delta: 'Δ vs prior',
               latestSubEmpty: 'No practice this week',
               deltaSub: 'This week vs prior weeks',
+              chart: `Accuracy and question volume by week, last ${weeks} weeks`,
             }}
           />
         </section>
       ) : (
-        <EmptyCard>No practice in the last {TREND_WEEKS} weeks yet.</EmptyCard>
+        <EmptyCard>No practice in the last {weeks} weeks.</EmptyCard>
       ))}
 
       {tab === 'activity' && (dailyMap.days.length > 0 ? (
@@ -565,8 +657,11 @@ export async function StudentStatsView({
           <div className={s.cardHead}>
             <h2 className={s.h2}>Daily activity</h2>
             <p className={s.cardHint}>
-              One bar per calendar day in the last {LOOKBACK_DAYS} days, SAT
-              and ACT together. Bar height shows question volume; color
+              One bar per calendar day, SAT and ACT together
+              {days != null && days <= ACTIVITY_MAX_DAYS
+                ? ` — the last ${days} days`
+                : ` — the last ${ACTIVITY_MAX_DAYS} days, whatever range is selected`}.
+              Bar height shows question volume; color
               shows accuracy — green ≥80%, amber 50–79%, red &lt;50%. Slate
               marks days with no practice.
             </p>
@@ -574,7 +669,7 @@ export async function StudentStatsView({
           <ReviewDailyMap dailyMap={dailyMap} />
         </section>
       ) : (
-        <EmptyCard>No practice in the last {LOOKBACK_DAYS} days yet.</EmptyCard>
+        <EmptyCard>No practice in the last {Math.min(days ?? ACTIVITY_MAX_DAYS, ACTIVITY_MAX_DAYS)} days.</EmptyCard>
       ))}
 
       {tab === 'difficulty' && (
@@ -644,7 +739,7 @@ export async function StudentStatsView({
           )}
           {!(showSat && (byDifficulty.length > 0 || byScoreBand.length > 0)) &&
             !(showAct && actByDifficulty.length > 0) && (
-              <EmptyCard>No practice in the last {LOOKBACK_DAYS} days yet.</EmptyCard>
+              <EmptyCard>{noPractice('')}</EmptyCard>
             )}
         </>
       )}
@@ -653,71 +748,6 @@ export async function StudentStatsView({
 }
 
 // ──────────────────────────────────────────────────────────────
-
-interface FocusRow {
-  key: string;
-  name: string;
-  meta: string;
-  pct: number;
-  href: string | null;
-}
-
-function FocusCard({
-  title,
-  items,
-  thin,
-  thinNoun,
-}: {
-  title: string;
-  items: FocusRow[];
-  thin: FocusInput[];
-  thinNoun: { one: string; many: string };
-}) {
-  return (
-    <section className={s.card}>
-      <div className={s.cardHead}>
-        <h2 className={s.h2}>{title}</h2>
-        <p className={s.cardHint}>
-          Your weakest {thinNoun.many} with at
-          least {FOCUS_MIN_SAMPLE} answers, so the number can be trusted.
-        </p>
-      </div>
-      {items.length > 0 ? (
-        <ol className={s.focusList}>
-          {items.map((it, i) => (
-            <li key={it.key} className={s.focusRow}>
-              <span className={s.focusRank} aria-hidden="true">{i + 1}</span>
-              <span className={s.focusText}>
-                <span className={s.focusName}>{it.name}</span>
-                <span className={s.focusMeta}>{it.meta}</span>
-              </span>
-              <span className={`${s.focusPct} ${pctToneClass(it.pct)}`}>{it.pct}%</span>
-              {it.href && (
-                <Link href={it.href} className={s.drillBtn} aria-label={`Drill ${it.name}`}>
-                  Drill
-                </Link>
-              )}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className={s.focusEmpty}>
-          Nothing has {FOCUS_MIN_SAMPLE} answers yet — keep practicing and
-          the list fills in.
-        </p>
-      )}
-      {thin.length > 0 && (
-        <p className={s.thinNote}>
-          {thin.length === 1
-            ? `${thin[0].name} has`
-            : `${thin[0].name} and ${thin.length - 1} more ${thin.length === 2 ? thinNoun.one : thinNoun.many} have`}
-          {' '}fewer than {FOCUS_MIN_SAMPLE} answers — practice{' '}
-          {thin.length === 1 ? 'it' : 'them'} before we rank {thin.length === 1 ? 'it' : 'them'}.
-        </p>
-      )}
-    </section>
-  );
-}
 
 function DomainSummary({
   title,
@@ -739,7 +769,7 @@ function DomainSummary({
       </div>
       <ul className={s.domainList}>
         {rows.map((r) => {
-          const enough = r.total >= FOCUS_MIN_SAMPLE;
+          const enough = r.total >= MIN_SAMPLE;
           const pct = r.total > 0 ? Math.round((r.correct / r.total) * 100) : 0;
           return (
             <li key={r.name} className={s.domainRow}>
