@@ -8,6 +8,11 @@
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
+  /* minmax(0, 1fr), not the implicit auto column: an auto column sizes
+     to its widest child (the 540px .sub bar, whose max-width: 100% can't
+     resolve against a column that is sizing itself), which made the
+     whole page scroll sideways on phones while a route was loading. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
   font-family: var(--font-sans);
 }
@@ -22,6 +27,7 @@
 
 .header {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s3);
   padding-block: var(--s3);
 }

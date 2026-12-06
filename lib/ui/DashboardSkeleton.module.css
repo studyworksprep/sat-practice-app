@@ -10,6 +10,10 @@
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
+  /* Shrinkable column, as in PageSkeleton.module.css: an auto column
+     grows to the banner's fixed-width placeholders and scrolls the
+     page sideways on phones while the dashboard loads. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
   font-family: var(--font-sans);
   color: var(--fg1);
@@ -29,6 +33,7 @@
   border-radius: 14px;
   padding: 26px 28px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s5);
@@ -37,11 +42,14 @@
 
 .bannerText {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+  flex: 1 1 240px;
+  min-width: 0;
 }
 
 .bannerEyebrow { width: 96px; height: 12px; border-radius: 4px; }
-.bannerH1      { width: 320px; height: 32px; border-radius: 6px; }
+.bannerH1      { width: 320px; max-width: 100%; height: 32px; border-radius: 6px; }
 
 .bannerChips {
   display: flex;
