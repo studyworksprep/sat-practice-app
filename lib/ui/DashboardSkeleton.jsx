@@ -1,14 +1,13 @@
 // Dashboard-shaped Suspense fallback. Mirrors the student
-// dashboard's vertical stack — banner → 2-up Tasks | Progress boxes
-// → full-width Recently finished — so the load-in handoff matches
-// the real dashboard instead of the generic PageSkeleton's eyebrow +
-// stats + cards.
+// dashboard's stack — the primary-action card, then two columns: the
+// to-do list and practice shortcuts on the left, the score and recent
+// results on the right — so the load-in handoff matches the real
+// dashboard instead of the generic PageSkeleton's eyebrow + stats +
+// cards.
 //
-// Dashboard pulls 9+ queries on every visit (see (student)
-// /dashboard/page.js); this is the screen the cold-start latency
-// shows up on most. Matching the shape closely is what makes the
-// 1–2 seconds the queries take feel like loading rather than
-// nothing happening.
+// This is what shows while (student)/dashboard/page.tsx awaits the
+// reads behind the primary action. Matching the shape closely is what
+// makes that wait feel like loading rather than nothing happening.
 
 import s from './DashboardSkeleton.module.css';
 
@@ -33,11 +32,15 @@ export function DashboardSkeleton() {
       </div>
 
       <div className={s.boxGrid}>
-        <div className={`${s.shimmer} ${s.tasksBox}`} />
-        <div className={`${s.shimmer} ${s.progressBox}`} />
+        <div className={s.column}>
+          <div className={`${s.shimmer} ${s.tasksBox}`} />
+          <div className={`${s.shimmer} ${s.practiceBox}`} />
+        </div>
+        <div className={s.column}>
+          <div className={`${s.shimmer} ${s.scoreBox}`} />
+          <div className={`${s.shimmer} ${s.resultsBox}`} />
+        </div>
       </div>
-
-      <div className={`${s.shimmer} ${s.finishedCard}`} />
     </main>
   );
 }

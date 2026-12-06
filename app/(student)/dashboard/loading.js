@@ -1,9 +1,8 @@
-// Dashboard-segment loading.js. Overrides the route group's
-// generic PageSkeleton with a dashboard-shaped skeleton (banner +
-// stats row + perf grid + bottom row + target card) so the cold-
-// start latency on this page — 9+ parallel queries on every
-// visit per (student)/dashboard/page.js — lands on a layout that
-// matches the real dashboard, not a generic placeholder.
+// Dashboard-segment loading.js. Overrides the route group's generic
+// PageSkeleton with a dashboard-shaped skeleton (primary-action card,
+// then the to-do / practice and score / results columns), so the wait
+// for the page's first reads lands on a layout that matches the real
+// dashboard, not a generic placeholder.
 
 import { DashboardSkeleton } from '@/lib/ui/DashboardSkeleton';
 
