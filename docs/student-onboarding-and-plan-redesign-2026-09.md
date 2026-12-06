@@ -1,7 +1,7 @@
 # Student onboarding and study-plan redesign
 
 > **Status: Living document.** Last verified against code: 2026-09-22
-> (dashboard header paragraph refreshed against code 2026-11-04)
+> (dashboard section §6.3 rewritten against code 2026-12-06)
 > (Phase 1 and Phase 2 implemented; migrations applied to dev and
 > production 2026-09-17; owner notes of 2026-09-17 folded in — see §3.4;
 > login routing narrowed to new students 2026-09-22 — see §3.1). Design settled with the
@@ -462,46 +462,69 @@ redirects (to `/dashboard` and `/performance`).
 7. **How progress is measured.** The existing `MasteryNote`, moved
    here from the former Today page.
 
-### 6.3 The dashboard as command center (revised 2026-09-19)
+### 6.3 The dashboard as command center (revised 2026-12-06)
 
 The separate Today page is gone: the dashboard is the landing page
 and the daily surface at once. Owner framing: a dashboard is the
 command center that leads to every part of the app, and "today" is a
-box on it, not a page. Three boxes:
+box on it, not a page.
 
-- **Tasks.** The former Today content, reduced: today's due tasks
-  (the first highlighted) with Start / Mark-done, tasks completed
-  today as checked-off rows, and when the day is clear the next task
-  up with its date so a student can get ahead. Assignments arrive as
-  mirrored plan tasks (§6.4) and render in the violet "assigned"
-  treatment — a left rail, tinted background, and an *Assigned* tag —
-  so tutor work stands out from generated work. "See the whole plan"
-  opens `/plan`. The week bar, the three-task "get ahead" list, and
-  the mastery note all live on the hub now. Without a plan the box is
-  the setup callout, plus the student's open assignments when they
-  have a tutor (assignments only mirror into a plan once one exists).
-- **Progress.** The reduced statistics: three tiles (questions,
-  accuracy, this week — sparklines and deltas kept) and one accuracy
-  bar per domain. "See full performance" opens `/performance`, the
-  former `/dashboard/stats` promoted to a sidebar page; the per-skill
-  grid, weekly trend chart, heatmap, and ranked skill table live
-  there.
-- **Recently finished.** Unchanged: report links for the latest
-  sessions, tests, and assignments.
+The 2026-12-06 revision reorganized the page around one question,
+"what should I do now?", after a production read showed the old "Up
+next" banner pointing most students at work a median of 40 days
+stale. The page is now:
 
-The header (shared `PageHeader`) carries the greeting, the plan's
-"week N of M · phase · target" eyebrow and a one-line "what's
-waiting" description; without a plan it also holds Resume. Countdown
-and streak live in the sidebar footer. Self-guided practice is a
-"Build your own practice set" link at the foot of Coming up
-(2026-11-04: moved out of the header, where "Free practice" competed
-with the plan's own next task). The target-score editor
-is gone from the dashboard (the hub's Adjust owns target and date),
-and the countdown reads the plan's date first, then a registered
-exam, then the profile date — the sidebar footer's precedence, so
-the two never disagree. The task Server Actions moved to
-`app/(student)/dashboard/task-actions.ts`; the hub imports them from
-there. The page is Server-Component only apart from the help nudge.
+- **The primary action** (the dark card at the top). It carries the
+  greeting as a small first line and exactly one thing to do, chosen
+  by `lib/plan/dashboard-tasks.ts`:
+  1. work the student touched in the last week and left unfinished
+     (an assignment session, a plan task, a practice test);
+  2. otherwise the most current assignment (due soonest, then
+     recently overdue, then recently assigned without a date);
+  3. then the plan's next due task, then older open work, then a
+     plan task from a later day ("Start early").
+
+  A question-set assignment starts in one click from here. The card
+  names the tutor, the assigned and due dates, and the first line of
+  the tutor's note. With nothing waiting it says so ("Nothing new
+  from Dana yet") and offers review or practice; a self-study student
+  without a plan gets the setup link. An assignment finished in the
+  last day is acknowledged in a line above the title. For a student
+  with a plan the card's side panel shows the week ("week N of M ·
+  phase · target", tasks done this week) and "Full plan →".
+- **Your tasks** (titled "Your assignments · N open" without a plan):
+  one list for everything else that is open, tutor assignments (the
+  violet "assigned" treatment) ahead of plan tasks, never repeating
+  the primary action. Four rows are visible; the rest fold into
+  labelled groups: more due, coming up, older assignments (more than
+  two weeks past due, or undated and assigned more than two weeks
+  ago), and completed today.
+- **Practice on your own.** Resume for the student's own unfinished
+  session, then practice questions, practice test, and review with
+  its due count.
+- **Your score.** The latest full practice-test or official score for
+  the test the student is working on (the sidebar's SAT/ACT switch),
+  the change since the one before, and the distance to the target.
+  This replaced the Progress box; accuracy tiles, the per-domain
+  bars, the per-skill grid, trend chart and heatmap are all on
+  `/performance`.
+- **Recent results.** The last three finished sessions, tests and
+  assignments with report links; the full list is `/practice/history`.
+
+The greeting no longer has its own page header, and the standalone
+"Your tutor" line is gone: the tutor is named where their work is.
+Countdown and streak live in the sidebar footer. The target-score
+editor is not on the dashboard (the hub's Adjust owns target and
+date; the score card links to Account when no target is set).
+
+Loading: the page awaits only the reads behind the primary action and
+the task list (`load-home.ts`). The score and recent results start at
+the same moment and stream in behind their own Suspense boundaries
+(`load-sections.ts`), failing soft. The three progress RPCs the page
+used to wait on are no longer called here. The task Server Actions
+live in `app/(student)/dashboard/task-actions.ts`; the hub imports
+them from there. The page is Server Components apart from the help
+nudge, the Start buttons' pending state, and viewer-time-zone dates.
 
 ---
 

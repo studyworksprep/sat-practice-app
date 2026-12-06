@@ -81,8 +81,8 @@ export interface NavSection {
 // anchor item. Sidebar-only, like Learn — the flag-off AppNav must stay
 // byte-identical to the pre-sidebar chrome — and only offered when the
 // student actually has an active plan (studentSections's hasPlan).
-// The landing page and command center: today's plan tasks, the
-// reduced progress read, recent work.
+// The landing page and command center: the one thing to do next, the
+// rest of the open work, the latest score, recent results.
 const STUDENT_DASHBOARD: NavLink = {
   href: '/dashboard', label: 'Dashboard', icon: 'dashboard',
 };
