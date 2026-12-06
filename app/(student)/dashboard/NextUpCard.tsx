@@ -9,12 +9,18 @@ import { PendingButton, StartAssignmentForm } from './StartButtons';
 import s from './Dashboard.module.css';
 
 export interface NextUpCardProps {
+  firstName: string | null;
   primary: DashboardPrimary | null;
   today: string;
-  hasPlan: boolean;
-  week: TodayWeek | null;
-  planFinished: boolean;
-  planContext: string | null;
+  /** Null without an active Study Plan. */
+  plan: { week: TodayWeek | null; finished: boolean; context: string | null } | null;
+  /** Linked to a tutor, or holding work from one. */
+  tutored: boolean;
+  /** The tutor to name when there is exactly one. */
+  tutorName: string | null;
+  /** An assignment finished in the last day. */
+  justFinished: { title: string; tutorName: string | null; href: string } | null;
+  reviewDue: number;
 }
 
 const WEEKDAY = { weekday: 'short' } as const;
@@ -228,16 +234,87 @@ function PlanPrimary({
   );
 }
 
-export function NextUpCard({ primary, today, hasPlan, week, planFinished, planContext }: NextUpCardProps) {
+/** Nothing is waiting: say so in a way that fits the student, and
+ *  offer the two things there are still to do. */
+function CaughtUp({
+  plan,
+  tutored,
+  tutorName,
+  reviewDue,
+  caughtUpHeading,
+}: Pick<NextUpCardProps, 'plan' | 'tutored' | 'tutorName' | 'reviewDue'> & { caughtUpHeading: string }) {
+  const selfStudy = !plan && !tutored;
+  return (
+    <>
+      <p className={s.nextUpEyebrow}>Today</p>
+      <h2 className={s.nextUpTitle} id="dashboard-next-up">
+        {plan ? caughtUpHeading : tutored ? 'You’re all caught up' : 'What would you like to work on?'}
+      </h2>
+      {tutored && (
+        <p className={s.nextUpBody}>Nothing new from {tutorName ?? 'your tutor'} yet.</p>
+      )}
+      {selfStudy && (
+        <p className={s.nextUpBody}>
+          Practice any topic you like, or set up a Study Plan and each day’s work will be waiting here.
+        </p>
+      )}
+      <div className={s.nextUpActions}>
+        {reviewDue > 0 ? (
+          <>
+            <Link className={s.nextUpPrimary} href="/review">
+              Review {reviewDue} due
+            </Link>
+            <Link className={s.nextUpGhost} href="/practice/start">
+              Practice questions
+            </Link>
+          </>
+        ) : (
+          <Link className={s.nextUpPrimary} href="/practice/start">
+            Practice questions
+          </Link>
+        )}
+        {selfStudy && (
+          <Link className={s.nextUpGhost} href="/welcome">
+            Set up a Study Plan
+          </Link>
+        )}
+      </div>
+    </>
+  );
+}
+
+export function NextUpCard({
+  firstName,
+  primary,
+  today,
+  plan,
+  tutored,
+  tutorName,
+  justFinished,
+  reviewDue,
+}: NextUpCardProps) {
+  const week = plan?.week ?? null;
   const weekDone = week && week.count > 0 && week.count === week.done + week.skipped;
-  const caughtUpHeading = planFinished
+  const caughtUpHeading = plan?.finished
     ? 'Study Plan complete'
     : weekDone
       ? `Week ${week.index + 1} ${week.skipped ? 'wrapped up' : 'complete'}`
       : 'You’re caught up for today';
   return (
-    <section className={s.nextUp} aria-labelledby="dashboard-next-up">
+    <section className={s.nextUp} aria-labelledby="dashboard-next-up" data-testid="dashboard-banner">
       <div className={s.nextUpMain}>
+        {/* The page's h1 is the greeting, kept small: the card's title
+            is what the student came for. */}
+        <h1 className={s.greeting}>{firstName ? `Welcome back, ${firstName}` : 'Welcome back'}</h1>
+        {justFinished && (
+          <p className={s.nextUpKudos}>
+            Nice work on{' '}
+            <Link className={s.nextUpKudosLink} href={justFinished.href}>
+              {justFinished.title}
+            </Link>
+            . {justFinished.tutorName ?? 'Your tutor'} can see your results.
+          </p>
+        )}
         {primary?.kind === 'assignment' && (
           <AssignmentPrimary assignment={primary.assignment} resuming={primary.resuming} />
         )}
@@ -267,15 +344,16 @@ export function NextUpCard({ primary, today, hasPlan, week, planFinished, planCo
           </>
         )}
         {!primary && (
-          <>
-            <p className={s.nextUpEyebrow}>Today</p>
-            <h2 className={s.nextUpTitle} id="dashboard-next-up">
-              {caughtUpHeading}
-            </h2>
-          </>
+          <CaughtUp
+            plan={plan}
+            tutored={tutored}
+            tutorName={tutorName}
+            reviewDue={reviewDue}
+            caughtUpHeading={caughtUpHeading}
+          />
         )}
       </div>
-      {hasPlan && (
+      {plan && (
         <div className={s.nextUpSide}>
           <div className={s.weekBlock}>
             <div className={s.weekRow}>
@@ -284,7 +362,7 @@ export function NextUpCard({ primary, today, hasPlan, week, planFinished, planCo
                 Full plan →
               </Link>
             </div>
-            {planContext && <span className={s.weekMeta}>{planContext}</span>}
+            {plan.context && <span className={s.weekMeta}>{plan.context}</span>}
             {week && (
               <>
                 <div className={s.weekCount}>

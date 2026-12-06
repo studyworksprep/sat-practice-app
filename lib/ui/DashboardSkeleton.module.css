@@ -37,7 +37,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s5);
-  min-height: 132px;
+  min-height: 200px;
 }
 
 .bannerText {
@@ -74,7 +74,7 @@
   border-radius: 8px;
 }
 
-/* ---------- Tasks | Progress boxes + Recently finished ---------- */
+/* ---------- To-do + practice | score + recent results ---------- */
 
 .boxGrid {
   display: grid;
@@ -87,9 +87,16 @@
   .boxGrid { grid-template-columns: minmax(0, 1fr); }
 }
 
-.tasksBox     { height: 340px; border-radius: 12px; }
-.progressBox  { height: 340px; border-radius: 12px; }
-.finishedCard { height: 260px; border-radius: 12px; }
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.tasksBox    { height: 320px; border-radius: 12px; }
+.practiceBox { height: 132px; border-radius: 12px; }
+.scoreBox    { height: 168px; border-radius: 12px; }
+.resultsBox  { height: 290px; border-radius: 12px; }
 
 /* ---------- Shimmer (shared with PageSkeleton family) ---------- */
 
