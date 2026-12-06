@@ -78,7 +78,7 @@ export default async function StudentPerformancePage({ searchParams }: PageProps
 }
 
 async function loadTestsPanel(
-  { user, supabase }: AuthContext,
+  { user, supabase, profile }: AuthContext,
 ): Promise<{ props: TestsPanelProps; countdownDate: string | null }> {
   const today = new Date().toISOString().slice(0, 10);
 
@@ -103,7 +103,7 @@ async function loadTestsPanel(
         .eq('status', 'active')
         .limit(1)
         .maybeSingle(),
-      hasAssignedTutor(supabase, user.id) as Promise<boolean>,
+      hasAssignedTutor(supabase, user.id, profile.testMode) as Promise<boolean>,
     ]);
 
   const registrations = (regRows ?? []).map((r) => ({
@@ -151,14 +151,14 @@ async function loadTestsPanel(
   };
 }
 
-async function loadActScoresPanel({ user, supabase }: AuthContext): Promise<ActScoresPanelProps> {
+async function loadActScoresPanel({ user, supabase, profile }: AuthContext): Promise<ActScoresPanelProps> {
   const [{ data: rows }, hasTutor] = await Promise.all([
     supabase
       .from('act_official_scores')
       .select('id, student_id, test_date, english_score, math_score, reading_score, science_score, composite_score, created_by')
       .eq('student_id', user.id)
       .order('test_date', { ascending: false }),
-    hasAssignedTutor(supabase, user.id) as Promise<boolean>,
+    hasAssignedTutor(supabase, user.id, profile.testMode) as Promise<boolean>,
   ]);
   return {
     today: new Date().toISOString().slice(0, 10),

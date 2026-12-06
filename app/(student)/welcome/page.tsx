@@ -121,7 +121,7 @@ export default async function WelcomePage({ searchParams }: PageProps) {
       .limit(1)
       .maybeSingle(),
     hasPracticeHistory(supabase, user.id),
-    hasAssignedTutor(supabase, user.id),
+    hasAssignedTutor(supabase, user.id, profile.testMode),
     // Upcoming registrations (a tutor's, or the student's own) pre-fill
     // the test-date question. Only a suggestion: the step still asks.
     supabase

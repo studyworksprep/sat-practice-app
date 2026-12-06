@@ -33,6 +33,8 @@ export default async function StudentAssignmentsPage() {
   if (profile.role === 'teacher' || profile.role === 'manager') redirect('/tutor/dashboard');
   if (profile.role === 'practice') redirect('/subscribe');
 
+  if (profile.testMode === 'self') redirect('/dashboard');
+
   const { pending, completed, stats } = await loadAssignmentsData(supabase, user.id);
 
   return (

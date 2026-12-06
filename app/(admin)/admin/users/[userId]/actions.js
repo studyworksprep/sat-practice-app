@@ -9,6 +9,7 @@ import { requireRole, requireServiceRole } from '@/lib/api/auth';
 import { actionOk, actionFail, ApiError } from '@/lib/api/response';
 import { rateLimit } from '@/lib/api/rateLimit';
 import { logger } from '@/lib/api/logger';
+import { readTestCommand, summarizeTestResult } from '@/lib/admin/test-student';
 
 // Mirrors the profiles.role CHECK constraint. `contributor` is the
 // outside-Bluebook-contributor role: no roster, no subscription, reaches
@@ -497,11 +498,8 @@ function numberOrNull(v) {
 
 // ── Test accounts ─────────────────────────────────────────────────
 //
-// profiles.is_test marks an account that exists for testing; only a
-// flagged student can be reset. The reset itself is one transactional
-// DB function (reset_test_student, migration 20260917120000) that
-// re-checks admin + flag + not-demo + no-live-subscription inside the
-// database, so this action is a thin, logged wrapper.
+// The database also enforces the admin gate and clears the simulation
+// when a test student is unflagged.
 
 /**
  * Toggle profiles.is_test. Only students can be flagged (the reset
@@ -548,59 +546,35 @@ export async function setTestFlag(_prev, formData) {
     'admin_test_flag',
   );
   revalidatePath(`/admin/users/${userId}`);
+  revalidatePath('/admin/users');
   return actionOk({ is_test: isTest });
 }
 
-/**
- * Put a flagged test student back at first login. Form contract:
- *   user_id         — required
- *   confirm         — must equal the account's email
- *   resend_welcome  — optional; "on" clears welcome_email_sent_at so
- *                     the welcome email fires again on next login
- */
-export async function resetTestStudent(_prev, formData) {
-  let ctx;
+// The RPC rechecks authorization, email and subscription in the same
+// transaction as the requested change. Never send confirmation text to logs.
+export async function manageTestStudent(_prev, formData) {
   try {
-    ctx = await requireRole(['admin']);
+    const ctx = await requireRole(['admin']);
+    const userId = getUserId(formData);
+    const command = readTestCommand(formData);
+    if (!command.ok) return actionFail(command.error);
+    const { action, options, confirm } = command;
+    const rl = await rateLimit(`admin-reset-test:${ctx.user.id}`, { limit: 10, windowMs: 60_000 });
+    if (!rl.ok) return actionFail('Too many changes. Try again in a minute.');
+    const { data, error } = await ctx.supabase.rpc('manage_test_student', {
+      p_student: userId, p_confirm: confirm, p_action: action, p_options: options,
+    });
+    if (error) {
+      logger.warn({ event: 'admin_test_failed', user_id: userId, action, code: error.code }, 'admin_test_failed');
+      return actionFail(error.code === 'P0001' ? error.message : 'Could not apply this change. No data was changed.');
+    }
+    logger.info({
+      event: 'admin_test_student', admin_id: ctx.user.id, user_id: userId, action, options, result: data,
+    }, 'admin_test_student');
+    revalidatePath(`/admin/users/${userId}`);
+    return actionOk({ message: summarizeTestResult(action, data) });
   } catch (err) {
     if (err instanceof ApiError) return err.toActionResult();
-    return actionFail('Unexpected error');
+    return actionFail('Could not verify the result. Refresh before retrying.');
   }
-
-  let userId;
-  try {
-    userId = getUserId(formData);
-  } catch (err) {
-    return err.toActionResult();
-  }
-
-  const rl = await rateLimit(`admin-reset-test:${ctx.user.id}`, { limit: 10, windowMs: 60_000 });
-  if (!rl.ok) return actionFail('Too many resets in a minute. Wait and try again.');
-
-  const { data: target } = await ctx.supabase
-    .from('profiles')
-    .select('email, is_test, role')
-    .eq('id', userId)
-    .maybeSingle();
-  if (!target) return actionFail('User not found.');
-  if (!target.is_test) return actionFail('Flag this account as a test account first.');
-  const typed = String(formData.get('confirm') ?? '').trim().toLowerCase();
-  if (!target.email || typed !== target.email.toLowerCase()) {
-    return actionFail('Type the account email exactly to confirm.');
-  }
-  const resendWelcome = formData.get('resend_welcome') != null;
-
-  const { data, error } = await ctx.supabase.rpc('reset_test_student', {
-    p_student: userId,
-    p_resend_welcome: resendWelcome,
-  });
-  if (error) return actionFail(`Reset failed: ${error.message}`);
-
-  logger.info(
-    { event: 'admin_test_student_reset', admin_id: ctx.user.id, user_id: userId, result: data },
-    'admin_test_student_reset',
-  );
-  revalidatePath(`/admin/users/${userId}`);
-  const deleted = data && typeof data === 'object' ? data.deleted ?? {} : {};
-  return actionOk({ deleted });
 }

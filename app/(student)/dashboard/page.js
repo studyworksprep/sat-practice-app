@@ -41,6 +41,7 @@ export default async function StudentDashboardPage({ searchParams }) {
   // is loaded as compact counts once the displayed item IDs are known.
   const ASSIGNMENT_LINKED_SESSIONS_CAP = 100;
   const TREND_WEEKS = 13;
+  const selfStudy = profile.testMode === 'self';
   const visibleAssignments = () => supabase
     .from('assignment_students_v2')
     .select(`
@@ -65,7 +66,7 @@ export default async function StudentDashboardPage({ searchParams }) {
     { data: finishedAssignmentRows },
     { data: activeSession },
     openAssignmentSessions,
-    { data: tutorLinks },
+    { data: rosterLinks },
     { data: activePlanRow },
     { data: trendRows },
   ] = await Promise.all([
@@ -170,7 +171,8 @@ export default async function StudentDashboardPage({ searchParams }) {
   for (const row of [...openAssignmentRows, ...(finishedAssignmentRows ?? [])]) {
     assignmentsById.set(row.assignment.id, { ...row.assignment, student_completed_at: row.completed_at });
   }
-  const allAssignments = [...assignmentsById.values()];
+  const tutorLinks = selfStudy ? [] : rosterLinks;
+  const allAssignments = selfStudy ? [] : [...assignmentsById.values()];
   const completedAssignments = allAssignments.filter((a) => a.student_completed_at);
   const accuracySessionIds = [...(recentSessions ?? []), ...(recentActSessions ?? [])]
     .filter(s => Array.isArray(s.question_ids) && s.question_ids.length > 0
@@ -203,7 +205,7 @@ export default async function StudentDashboardPage({ searchParams }) {
   let tasks = [];
   let wasAutoRepaced = false;
   if (activePlanRow) {
-    tasks = (taskRows ?? []).map((t) => ({
+    tasks = (taskRows ?? []).filter(t => !selfStudy || !t.payload?.assignment_id).map((t) => ({
       id: t.id,
       weekIndex: t.week_index,
       scheduledDate: t.scheduled_date,
@@ -370,7 +372,7 @@ export default async function StudentDashboardPage({ searchParams }) {
         tutors,
       }}
       resume={resume}
-      showAssignments={Boolean(tutorLinks?.length || allAssignments.length)}
+      showAssignments={profile.testMode === 'tutor' || Boolean(tutorLinks?.length || allAssignments.length)}
       nextUp={view || agenda.hero ? {
         task: agenda.hero, today, hasPlan: Boolean(view), week: view?.week ?? null,
         planFinished: view?.planFinished ?? false, planContext: eyebrow,
