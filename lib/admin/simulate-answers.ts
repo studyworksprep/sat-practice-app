@@ -142,3 +142,18 @@ export function actRaw(rows: { raw_score: number; scaled_score: number }[], tota
     Math.abs(r.scaled_score - target) * 10 + Math.abs(r.raw_score / total - (target - 1) / 35);
   return valid.sort((a, b) => distance(a) - distance(b))[0];
 }
+
+// A sparse form-specific conversion table can put even the closest score
+// far outside the requested range. Offer the achievable value before saving.
+export function checkTargetGap(bank: Bank, targets: Record<string, number>, scores: Record<string, number>) {
+  const names: Record<string, string> = {
+    rw: 'Reading and Writing', math: 'Math', english: 'English', reading: 'Reading', science: 'Science',
+  };
+  const misses = Object.entries(scores)
+    .filter(([section, score]) => Math.abs(score - targets[section]) > (bank === 'sat' ? 20 : 1))
+    .map(([section, score]) => names[section] + ' ' + score + ' (requested ' + targets[section] + ')');
+  if (misses.length) {
+    throw new SimulationError('No attempt saved. The closest this form can score is ' + misses.join(', ')
+      + '. Use the suggested score or choose another form.');
+  }
+}

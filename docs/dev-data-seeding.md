@@ -114,7 +114,9 @@ that bank, with a 70% starting estimate, or an accuracy target. An assigned
 test uses its assigned sections. Standalone tests create a new practice report.
 Section targets use the SAT's adaptive routing and score conversions or the
 ACT form's raw score table and composite rule. The saved report shows the
-attainable scores and individual responses. Official scores stay unchanged.
+attainable scores and individual responses. If a section would miss by more
+than 20 SAT points or one ACT point, the simulator suggests the closest
+target and saves nothing. Official scores stay unchanged.
 
 Confirm the flagged test student's email. Started assignments and in-progress
 test forms are protected. The service-only function saves all rows in one

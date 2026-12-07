@@ -117,7 +117,8 @@ function Settings({ selection: c, email, pending }: { selection: Selection; emai
             value={targets[section]} onChange={e => setTargets({ ...targets, [section]: e.target.value })} />
         </label>)}
       </div>
-      <p className={s.hint}>The report uses the closest scores the form can produce.
+      <p className={s.hint}>Each section will be within {sat ? '20 points' : '1 point'} of its target.
+        If the form can’t get that close, you’ll see the nearest score before saving.
         {sat ? ' Module 1 determines the second module.' : c.format === 'enhanced' ? ' Science is scored separately.' : ''}</p>
     </> : <>
       <label className={s.label}>

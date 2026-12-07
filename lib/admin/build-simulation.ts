@@ -1,7 +1,7 @@
 import type { TypedSupabaseClient as Db } from '../supabase/server';
 import type { Json } from '../types/database';
 import type { Selection } from './simulation-catalog';
-import { ability, actRaw, answers, satSection, SimulationError, type Bank, type Item, type History } from './simulate-answers.ts';
+import { ability, actRaw, answers, checkTargetGap, satSection, SimulationError, type Bank, type Item, type History } from './simulate-answers.ts';
 import { gradeAnswer } from '../practice-test/grading.js';
 import { compositeScore as satComposite, type ScoreConversionRow } from '../practice-test/scoring.ts';
 import { buildSectionPlan, compositeScore as actComposite } from '../practice/act-test-plan.ts';
@@ -103,6 +103,7 @@ async function satTest(db: Db, choice: Selection, predict: Predict, targets: Tar
       module: module.id, rows: answers(module.items, predict, hits, Math.random, module.time_limit_seconds * 1000),
     }));
   });
+  checkTargetGap('sat', targets, scores);
   return scoreSummary(parts, scores, satComposite({ rwScaled: scores.rw ?? null, mathScaled: scores.math ?? null }));
 }
 
@@ -128,6 +129,7 @@ async function actTest(db: Db, choice: Selection, predict: Predict, targets: Tar
     const rows = answers(section.question_ids.map(id => bank.get(id)!), predict, raw.raw_score, Math.random, section.time_limit_ms);
     return { plan: section, rows };
   });
+  checkTargetGap('act', targets, scores);
   return { ...scoreSummary(parts, scores, actComposite(format, scores)), format };
 }
 
