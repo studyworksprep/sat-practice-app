@@ -78,7 +78,7 @@ export default async function TutorDashboardPage() {
         <section className={s.card}>
           <p className={s.empty}>
             You don&apos;t have any students yet.{' '}
-            <Link href="/tutor/roster?invite=1#invite">Invite a student</Link> from your
+            <Link href="/tutor/roster?invite=1#invite">Invite a student</Link>{' '}from your
             roster, and they&apos;ll show up here once they join.
           </p>
         </section>

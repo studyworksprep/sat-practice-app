@@ -153,7 +153,7 @@ export default async function TutorPerformancePage({ searchParams }) {
             </h2>
             <p className={s.cardHint}>
               Every skill the roster has worked on at least 5 times in the
-              last {data.windowDays} days, grouped by domain. Each tile is
+              last {data.windowDays}{' '}days, grouped by domain. Each tile is
               colored by cohort accuracy — red &lt; 60%, amber 60–80%,
               green ≥ 80%. The "N below" pill counts students whose own
               accuracy on the skill is under 60% (3+ attempts only).

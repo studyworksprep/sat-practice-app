@@ -188,7 +188,7 @@ export default async function ContributePage() {
 
       <p className={s.muted} style={{ marginTop: 24 }}>
         Not sure what to send, or got a report that won&rsquo;t parse?{' '}
-        <Link href="/help">Get in touch</Link> — a file we can&rsquo;t read usually means
+        <Link href="/help">Get in touch</Link>{' '}— a file we can&rsquo;t read usually means
         College Board changed the report format, which is worth knowing about.
       </p>
     </main>

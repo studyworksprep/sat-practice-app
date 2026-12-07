@@ -220,7 +220,7 @@ export default async function AdminCurriculumPage() {
                 </Td>
                 <Td style={{ verticalAlign: 'top', textAlign: 'right', whiteSpace: 'nowrap' }}>
                   <Link href={`/admin/curriculum/section/${fnd.section}`} className={a.link}>
-                    {fnd.outline.length > 0 ? 'Edit' : 'Build'} &rarr;
+                    {fnd.outline.length > 0 ? 'Edit' : 'Build'}{' '}&rarr;
                   </Link>
                 </Td>
               </tr>
@@ -282,7 +282,7 @@ export default async function AdminCurriculumPage() {
                   </Td>
                   <Td style={{ verticalAlign: 'top', textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <Link href={`/admin/curriculum/${u.id}`} className={a.link}>
-                      {u.authoredAt ? 'Edit' : 'Build'} &rarr;
+                      {u.authoredAt ? 'Edit' : 'Build'}{' '}&rarr;
                     </Link>
                   </Td>
                 </tr>

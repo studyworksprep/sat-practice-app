@@ -145,7 +145,7 @@ export function LaunchInteractive({
               onChange={() => setSections('both')}
             />
             <span>
-              <strong>Full test</strong> — Reading &amp; Writing and Math
+              <strong>Full test</strong>{' '}— Reading &amp; Writing and Math
             </span>
           </label>
           <label className={s.radioRow}>
@@ -156,7 +156,7 @@ export function LaunchInteractive({
               onChange={() => setSections('rw')}
             />
             <span>
-              <strong>R&amp;W only</strong> — Reading &amp; Writing modules
+              <strong>R&amp;W only</strong>{' '}— Reading &amp; Writing modules
             </span>
           </label>
           <label className={s.radioRow}>
