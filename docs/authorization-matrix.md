@@ -86,7 +86,7 @@ Runs on every matched request. Detected: session refresh only.
 | `app/(student)/review/actions.js` | `createWeakQueueDrill`, `createSkillDrill`, `createActWeakQueueDrill`, `createActCategoryDrill` | requireUser + rateLimit |
 | `app/(student)/review/queue-actions.ts` | `createDueReviewSession` | requireUser + rateLimit |
 | `app/(student)/welcome/actions.ts` | `startIntakeAction`, `saveAnswerAction`, `saveTargetsAction`, `saveAssessmentAction`, `buildPlanAction`, `activateFirstPlanAction`, `setAsideAction` | requireUser |
-| `app/(tutor)/tutor/assignments/[id]/actions.js` | `addAssignmentMembers`, `submitAssignmentOnBehalf`, `archiveAssignment` | requireUser |
+| `app/(tutor)/tutor/assignments/[id]/actions.js` | `deleteStudentAssignment`, `addAssignmentMembers`, `submitAssignmentOnBehalf`, `archiveAssignment` | requireRole[admin|manager|teacher] + requireUser + assertWriter |
 | `app/(tutor)/tutor/assignments/[id]/reassign-actions.ts` | `reassignAssignment` | requireRole[admin|manager|teacher] |
 | `app/(tutor)/tutor/assignments/new/actions.ts` | `createAssignment` | requireUser + rateLimit |
 | `app/(tutor)/tutor/assignments/new/catalog-actions.ts` | `loadActCatalog` | requireRole[admin|manager|teacher] |

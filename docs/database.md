@@ -122,6 +122,13 @@ pending from that audit: dropping the vestigial `classes`,
 the owner confirmed they were no longer in use; they had RLS
 disabled and were flagged by the security advisor.)
 
+## Assignment deletion
+
+On the assignment detail page, tutors can delete an unstarted assignment for one student.
+The assigning tutor, their supervising managers, and admins can use this action.
+The database checks for saved work, removes the recipient and their pending study-plan
+task, and retires the assignment if no students remain.
+
 ## Scheduled jobs
 
 **Mastery snapshots (`skill_mastery_snapshots`, upgrade plan §1.1).**

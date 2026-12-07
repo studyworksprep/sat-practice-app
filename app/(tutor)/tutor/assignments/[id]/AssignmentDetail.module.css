@@ -300,6 +300,32 @@
   color: #b91c1c;
 }
 
+.deleteAssignmentForm {
+  position: relative;
+  z-index: 2;
+}
+.deleteAssignmentButton {
+  appearance: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b91c1c;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.deleteAssignmentButton:hover:not(:disabled) { border-color: currentColor; }
+.deleteAssignmentButton:disabled { opacity: 0.6; cursor: wait; }
+.deleteAssignmentError {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #b91c1c;
+}
+
 .email {
   font-size: 11px;
   color: var(--fg3);

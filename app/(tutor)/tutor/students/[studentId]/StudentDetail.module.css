@@ -409,6 +409,9 @@
 /* Wrapper around the shared Reviewed checkbox (lib/tutor/ReviewedCheckbox)
    inside an assignment row. */
 .assignmentReview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex: 0 0 auto;
   padding: 6px 12px 6px 0;
 }
