@@ -72,6 +72,7 @@ Runs on every matched request. Detected: session refresh only.
 | `app/(admin)/admin/techniques/actions.ts` | `createTechnique`, `updateTechnique`, `deleteTechnique`, `moveTechnique` | requireRole[admin] |
 | `app/(admin)/admin/users/[userId]/actions.js` | `updateProfileFields`, `changeRole`, `toggleActive`, `banUser`, `unbanUser`, `deleteUser`, `assignTeacherStudent`, `setLinkSponsorship`, `unassignTeacherStudent`, `assignManagerTeacher`, `unassignManagerTeacher`, `setTestFlag`, `manageTestStudent` | requireRole[admin] + requireServiceRole + rateLimit |
 | `app/(admin)/admin/users/[userId]/login-actions.ts` | `sendLoginSetupEmail`, `setLoginEmail` | requireServiceRole + rateLimit |
+| `app/(admin)/admin/users/[userId]/simulation-actions.ts` | `loadSimulations`, `simulateAttempt` | requireRole[admin] + requireServiceRole + rateLimit |
 | `app/(admin)/admin/users/codes/actions.js` | `createTeacherCode`, `revokeTeacherCode`, `inviteStudent`, `revokeStudentInvite` | requireRole[admin] |
 | `app/(student)/assignments/[id]/actions.js` | `startAssignmentPractice`, `startAssignmentActTest` | requireUser + rateLimit |
 | `app/(student)/dashboard/task-actions.ts` | `startPlanTask`, `markTaskDone` | requireUser + rateLimit |
@@ -136,4 +137,4 @@ deliberately public, or fix):
 - Route `/auth/callback` (app/auth/callback/route.js)
 - Route `/auth/confirm/verify` (app/auth/confirm/verify/route.ts)
 
-_23 route handlers, 82 server-action modules enumerated._
+_23 route handlers, 83 server-action modules enumerated._

@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { requireUser } from '@/lib/api/auth';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
+import { belongsToActSession } from '@/lib/practice-test/act-report';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
 import { formatDate, isPastDueDate } from '@/lib/formatters';
 import s from './AssignmentsPage.module.css';
@@ -396,7 +397,7 @@ async function loadAssignmentsData(supabase, userId) {
     attemptQuestionIds.length
       ? supabase
           .from('attempts')
-          .select('question_id, is_correct, created_at')
+          .select('question_id, is_correct, created_at, source, context_type, context_id')
           .eq('user_id', userId)
           .in('question_id', attemptQuestionIds)
           .order('created_at', { ascending: true })
@@ -425,7 +426,7 @@ async function loadAssignmentsData(supabase, userId) {
     actQuestionIds.length
       ? supabase
           .from('act_attempts')
-          .select('question_id, is_correct, created_at')
+          .select('question_id, is_correct, created_at, source')
           .eq('user_id', userId)
           .in('question_id', actQuestionIds)
           .order('created_at', { ascending: true })
@@ -470,7 +471,7 @@ async function loadAssignmentsData(supabase, userId) {
     const aid = sess.filter_criteria?.assignment_id;
     if (!aid) continue;
     if (!latestSessionByAssignment.has(aid)) {
-      latestSessionByAssignment.set(aid, sess.id);
+      latestSessionByAssignment.set(aid, sess);
     }
   }
 
@@ -489,6 +490,8 @@ async function loadAssignmentsData(supabase, userId) {
     );
     r.teacher = teacherById.get(r.teacher_id) ?? null;
 
+    const session = latestSessionByAssignment.get(r.id);
+    const simulated = session?.filter_criteria?.source === 'test_sim';
     if (r.assignment_type === 'questions' || r.assignment_type === 'lesson_pack') {
       const qs = Array.isArray(r.question_ids) ? r.question_ids : [];
       r.total_count = qs.length;
@@ -504,7 +507,12 @@ async function loadAssignmentsData(supabase, userId) {
       for (const qid of qs) {
         const attempts = attemptsByQid.get(qid);
         if (!attempts) continue;
-        const attempt = attempts.find((x) => Date.parse(x.created_at) >= floor);
+        const attempt = attempts.find((x) => {
+          if (Date.parse(x.created_at) < floor) return false;
+          if (r.test_type === 'act') return belongsToActSession(x.source, session?.id, simulated);
+          if (simulated) return x.source === 'test_sim' && x.context_type === 'assignment' && x.context_id === r.id;
+          return x.source !== 'test_sim';
+        });
         if (!attempt) continue;
         done += 1;
         const d = difficultyById.get(qid);
@@ -518,7 +526,7 @@ async function loadAssignmentsData(supabase, userId) {
       r.difficultyAccuracy = buckets;
     }
 
-    r.reportSessionId = latestSessionByAssignment.get(r.id) ?? null;
+    r.reportSessionId = session?.id ?? null;
   }
 
   // Split into pending / completed and sort.

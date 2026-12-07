@@ -206,7 +206,9 @@ export default async function TutorAssignmentStudentReportPage({ params, searchP
   // forceRebuild (URL flag) and autoRebuild (incompleteness
   // detected above) both collapse path 1 into path 2 so the
   // tutor always sees the most complete view of the work.
-  const realSession = (forceRebuild || autoRebuild) ? null : realSessionOrNull;
+  // Generated ACT sessions have an exact answer set, even across repeat forms.
+  const simulatedAct = isAct && realSessionOrNull?.filter_criteria?.source === 'test_sim';
+  const realSession = !simulatedAct && (forceRebuild || autoRebuild) ? null : realSessionOrNull;
 
   // Path 1 — real v2 session. Same render as /tutor/sessions/[id].
   if (realSession) {
@@ -245,7 +247,7 @@ export default async function TutorAssignmentStudentReportPage({ params, searchP
         currentUserId={view.currentUserId}
         canFlagBroken={['manager', 'admin'].includes(profile.role)}
         canViewStats={QUESTION_STATS_ROLES.includes(profile.role)}
-        rebuildHref={`/tutor/assignments/${assignmentId}/students/${studentId}?rebuild=1`}
+        rebuildHref={simulatedAct ? undefined : `/tutor/assignments/${assignmentId}/students/${studentId}?rebuild=1`}
         headerExtra={reviewControl}
       />
     );

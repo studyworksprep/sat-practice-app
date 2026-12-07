@@ -11,7 +11,14 @@ export type ActReportQuestion = {
    *  extra category that overlaps the others. */
   is_modeling?: boolean | null;
 };
+// ACT used to have only timestamp attribution. Generated runs can overlap
+// the same time window, so use the simulation's session ID on all reports.
+export function belongsToActSession(source: string | undefined, session: string | null, simulated = false) {
+  return simulated ? source === 'test_sim:' + session : !source?.startsWith('test_sim:');
+}
+
 export type ActReportAnswer = {
+  source?: string;
   question_id: string;
   is_correct: boolean;
   created_at: string | null;

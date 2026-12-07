@@ -45,3 +45,57 @@
 .review {
   border-inline-start: 4px solid var(--color-app-accent);
 }
+
+.modes {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  background: var(--surface-muted, var(--bg-white));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 4px;
+}
+.modes button {
+  cursor: pointer;
+  flex: 1 1 125px;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  padding: 9px;
+  border-radius: var(--radius-sm);
+  color: var(--fg2);
+  background: transparent;
+}
+.modes button[aria-pressed=true] {
+  background: var(--color-app-accent);
+  color: white;
+}
+.scoreHeader {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2);
+}
+.scoreHeader span {
+  color: var(--color-app-accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cancel, .review > button {
+  justify-self: start;
+  align-self: flex-start;
+}
+.panel form, .panel input, .panel select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 520px) {
+  .modes {
+    flex-direction: column;
+  }
+  .modes button {
+    flex: auto;
+  }
+}

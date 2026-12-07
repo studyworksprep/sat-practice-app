@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { Button } from '@/lib/ui/Button';
+import { AttemptSimulator } from './AttemptSimulator';
 import { daysBefore, experiences, resets, scenarios } from '@/lib/admin/test-student';
 import type { Experience, Operation, Reset } from '@/lib/admin/test-student';
 import { manageTestStudent, setTestFlag } from './actions';
@@ -51,6 +52,8 @@ export function TestingActions({ userId, email, isTest, mode, today }: Props) {
           : 'Use only for a dedicated test student. Flagging alone changes no activity.'}</span>
         {flag?.ok === false && <span role="alert" className={s.err}>{flag.error}</span>}
       </form>
+
+      {isTest && <AttemptSimulator userId={userId} email={email} disabled={busy} />}
 
       {isTest && (
         <form action={run} onSubmit={() => setShowResult(true)} className={s.form}>

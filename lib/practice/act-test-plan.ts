@@ -180,6 +180,7 @@ export function isSectionComplete(
 export type PlanSectionStatus = 'pending' | 'in_progress' | 'completed';
 
 export interface PlanSection {
+  simulated?: boolean;
   index: number;
   section: ActSection;
   question_ids: string[];
@@ -264,6 +265,7 @@ export function parsePlan(raw: unknown): PlanSection[] {
     const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
     const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
     out.push({
+      ...(r.simulated === true ? { simulated: true } : {}),
       index: num(r.index) ?? out.length,
       section: r.section as ActSection,
       question_ids: r.question_ids.filter((q): q is string => typeof q === 'string'),

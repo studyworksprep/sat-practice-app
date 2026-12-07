@@ -12,7 +12,7 @@ export const resets = {
   plan: ['Study plan only', 'Deletes all study plans and their tasks, including drafts and past plans. Keeps intake answers, assignments and practice history.'],
   practice: ['SAT practice history', 'Removes SAT practice sessions and answers identified as practice, including generated data. Keeps assignments, review answers, tests, ACT and older answers without a recorded context.'],
   assignments: ['Assignments only', 'Removes this student from all assignments and removes their linked plan tasks. Keeps previous answers, sessions, shared assignments and other students’ work.'],
-  unseed: ['Generated practice only', 'Removes the generated SAT sessions and answers. Keeps other activity and any test date you set.'],
+  unseed: ['Generated practice only', 'Removes SAT practice presets only. Keeps simulated assignments, practice tests and any test date you set.'],
 } as const;
 
 export type Reset = keyof typeof resets;

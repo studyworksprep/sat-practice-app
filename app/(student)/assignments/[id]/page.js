@@ -35,6 +35,7 @@ import { satisfiesActAssignmentScope, actAssignmentScopeLabel } from '@/lib/prac
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
+import { belongsToActSession } from '@/lib/practice-test/act-report';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
 import { formatDate, isPastDueDate } from '@/lib/formatters';
 import { Button } from '@/lib/ui/Button';
@@ -100,7 +101,7 @@ export default async function AssignmentDetailPage({ params }) {
     // bank (an ACT assignment's sessions are ACT sessions).
     supabase
       .from('practice_sessions')
-      .select('id, status, created_at')
+      .select('id, status, created_at, filter_criteria')
       .eq('user_id', user.id)
       .eq('filter_criteria->>assignment_id', assignmentId)
       .order('status', { ascending: true })
@@ -166,7 +167,7 @@ export default async function AssignmentDetailPage({ params }) {
               .in('id', questionIds),
         supabase
           .from(isAct ? 'act_attempts' : 'attempts')
-          .select('question_id, is_correct, created_at')
+          .select('question_id, is_correct, created_at, source')
           .eq('user_id', user.id)
           .in('question_id', attemptQuestionIds)
           .match(isAct ? {} : { context_type: 'assignment', context_id: assignment.id })
@@ -176,6 +177,7 @@ export default async function AssignmentDetailPage({ params }) {
       const byId = new Map((qRes.data ?? []).map((q) => [q.id, q]));
       const latestByQ = new Map();
       for (const a of aRes.data ?? []) {
+        if (isAct && !belongsToActSession(a.source, latestSession?.id, latestSession?.filter_criteria?.source === 'test_sim')) continue;
         const key = v2ByLegacy.get(a.question_id) ?? a.question_id;
         if (!latestByQ.has(key)) latestByQ.set(key, a);
       }

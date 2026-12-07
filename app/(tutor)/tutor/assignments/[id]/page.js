@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
+import { belongsToActSession } from '@/lib/practice-test/act-report';
 import { sectionLabel } from '@/lib/practice/act-taxonomy';
 import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
 import { formatDate, isPastDueDate } from '@/lib/formatters';
@@ -109,7 +110,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
     attemptQuestionIds.length > 0 && studentIds.length > 0
       ? supabase
           .from(isAct ? 'act_attempts' : 'attempts')
-          .select('user_id, question_id, is_correct, created_at')
+          .select('user_id, question_id, is_correct, created_at, source')
           .in('user_id', studentIds)
           .in('question_id', attemptQuestionIds)
           .match(isAct ? {} : { context_type: 'assignment', context_id: assignmentId })
@@ -134,7 +135,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
     studentIds.length > 0
       ? supabase
           .from('practice_sessions')
-          .select('id, user_id, status, created_at')
+          .select('id, user_id, status, created_at, filter_criteria')
           .in('user_id', studentIds)
           .eq('test_type', assignment.test_type ?? 'sat')
           .eq('filter_criteria->>assignment_id', assignmentId)
@@ -185,9 +186,8 @@ export default async function TutorAssignmentDetailPage({ params }) {
   // if any exist, otherwise falls back to the most recent in-progress
   // one so the tutor can at least click through to see in-flight
   // work. sessionRowsRes is ordered by created_at desc, so the first
-  // occurrence per user is the latest. Floor for done/correct counts
-  // is the assignment itself (assignmentFloor) — not session-derived
-  // — so this map only affects the link, not the numbers.
+  // occurrence per user is the latest. Generated ACT answers also
+  // use this session ID to distinguish overlapping practice tests.
   const reportSessionByUser = new Map();
   for (const r of sessionRowsRes.data ?? []) {
     const existing = reportSessionByUser.get(r.user_id);
@@ -208,6 +208,10 @@ export default async function TutorAssignmentDetailPage({ params }) {
   const firstAttemptByPair = new Map();
   for (let i = attemptRows.length - 1; i >= 0; i -= 1) {
     const r = attemptRows[i];
+    if (isAct) {
+      const session = reportSessionByUser.get(r.user_id);
+      if (!belongsToActSession(r.source, session?.id, session?.filter_criteria?.source === 'test_sim')) continue;
+    }
     const qKey = v2ByLegacy.get(r.question_id) ?? r.question_id;
     const key = `${r.user_id}::${qKey}`;
     if (!firstAttemptByPair.has(key)) firstAttemptByPair.set(key, r);

@@ -16,7 +16,7 @@ import { isUntimedPlan, parsePlan } from '@/lib/practice/act-test-plan';
 import { actFormNamer, type ActFormNameRow } from '@/lib/practice/act-form-names';
 import { isActQuestionVisible } from '@/lib/practice/act-visibility';
 import { ACT_ATTEMPT_COLUMNS, type ActAttemptRow } from '@/lib/practice-test/act-attempt';
-import { buildActSectionRows, type ActReportAnswer, type ActReportQuestion } from '@/lib/practice-test/act-report';
+import { belongsToActSession, buildActSectionRows, type ActReportAnswer, type ActReportQuestion } from '@/lib/practice-test/act-report';
 import {
   actSuperscore,
   buildCategoryGrids,
@@ -76,7 +76,7 @@ export async function loadStudentActTests(supabase: TypedSupabaseClient, student
   const earliest = starts.length ? starts.reduce((a, b) => (a < b ? a : b)) : null;
   const answers = earliest
     ? await fetchAll<ActReportAnswer>((from: number, to: number) => db.from('act_attempts')
-        .select('question_id, is_correct, created_at, time_spent_ms')
+        .select('question_id, is_correct, created_at, time_spent_ms, source')
         .eq('user_id', studentId)
         .gte('created_at', earliest)
         .order('created_at')
@@ -92,7 +92,8 @@ export async function loadStudentActTests(supabase: TypedSupabaseClient, student
     for (const section of parsePlan(row.sections)) {
       const start = Date.parse(section.started_at ?? row.started_at);
       const finishedAt = section.finished_at ?? row.finished_at;
-      const inWindow = answers.filter((answer) => answer.created_at && Date.parse(answer.created_at) >= start);
+      const inWindow = answers.filter((answer) => answer.created_at && Date.parse(answer.created_at) >= start
+        && belongsToActSession(answer.source, section.session_id, section.simulated));
       const sectionQuestions = section.question_ids
         .map((id) => questionById.get(id))
         .filter((question): question is QuestionRow => question != null);
