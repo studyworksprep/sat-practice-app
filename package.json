@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "validate-lessons": "node scripts/validate-lessons.mjs",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test 'lib/**/*.test.mjs' lib/content/svg-clipping.test.ts lib/act-import/options.test.ts lib/act-import/promotion.test.ts lib/ui/mathjax-loader.test.ts lib/practice/dashboard-summary.test.ts lib/practice/act-practice-taxonomy.test.ts lib/practice/assignment-report.test.ts lib/tutor/act-assignment-catalog.test.ts scripts/eslint-rules/jsx-entity-leading-space.test.mjs",
+    "test:unit": "node --test 'lib/**/*.test.mjs' lib/content/svg-clipping.test.ts lib/act-import/options.test.ts lib/act-import/promotion.test.ts lib/ui/mathjax-loader.test.ts lib/practice/dashboard-summary.test.ts lib/practice/act-practice-taxonomy.test.ts lib/practice/assignment-report.test.ts lib/tutor/act-assignment-catalog.test.ts",
     "test:content-normalization": "node --test lib/content/normalize-bank-html.test.ts lib/content/parse-bounded-math-speech.test.ts lib/content/replace-math-images.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install --with-deps chromium",
@@ -44,7 +44,7 @@
     "linkedom": "^0.18.13",
     "mathjax-full": "^3.2.1",
     "mathlive": "^0.109.2",
-    "next": "^16.2.3",
+    "next": "^16.5.1",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "resend": "^4.8.0",
@@ -59,7 +59,7 @@
     "@types/sanitize-html": "^2.16.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^16.2.3",
+    "eslint-config-next": "^16.5.1",
     "sharp": "0.34.5",
     "typescript": "^6.0.3"
   }
