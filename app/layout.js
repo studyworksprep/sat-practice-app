@@ -16,11 +16,14 @@ import { siteUrl, siteName, siteTitle, siteDescription } from '../lib/config/sit
 // sees the same typeface instead of falling through to system fonts.
 //
 // Not next/font/google: that fetches from Google at build time, and
-// Google sometimes answers with extensionless /l/font?kit= URLs that
-// Next 16.2's Turbopack loader rejects ("next/font/google queries have
-// exactly one entry"), failing the Vercel build at random
-// (vercel/next.js#99114, fixed in 16.4.3). Local files also mean the
-// build never depends on a third party being up.
+// local files mean the build never depends on a third party being up.
+// The move to local files was forced on Next 16.2, whose Turbopack
+// loader rejected the extensionless /l/font?kit= URLs Google sometimes
+// answers with ("next/font/google queries have exactly one entry"),
+// failing the Vercel build at random (vercel/next.js#99114). That bug
+// was fixed in 16.4.3 and the app is on a later release, so it no
+// longer rules next/font/google out; staying on local files is now a
+// choice, not a workaround.
 const inter = localFont({
   src: './fonts/inter-latin-variable.woff2',
   weight: '400 800',

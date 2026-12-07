@@ -3,7 +3,25 @@ const { withSentryConfig } = require('@sentry/nextjs');
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // By default `next dev` in Next 16.5 writes an AGENTS.md at the repo
+  // root on every startup (the options arrived in 16.3 and 16.4): a
+  // managed block pointing AI coding agents at the docs bundled in
+  // node_modules/next/dist/docs, plus one telling them to act on the
+  // CLI's upgrade reminders (experimental.agentUpgrade below). Both
+  // are off so the upgrade from 16.2 does not change what lands in a
+  // working tree or who instructs agents here — CLAUDE.md is this
+  // repo's agent file. Turning them on is a deliberate choice: delete
+  // these two settings and commit the AGENTS.md that `next dev` then
+  // generates.
+  agentRules: false,
   experimental: {
+    // See agentRules above. The default ('security') checks the
+    // installed version against Next's security advisories during
+    // `next dev` / `next build` and, when a coding agent ran the
+    // command, stops it once to report the upgrade. With it off,
+    // nothing prompts for security patches — watch the Next.js
+    // security releases instead.
+    agentUpgrade: false,
     // Bluebook contribution actions carry the saved HTML report plus a
     // score-summary image. Both are authenticated, type/size checked,
     // and immediately moved to private Storage; 16 MB covers the

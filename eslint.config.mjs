@@ -19,7 +19,6 @@
 
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
-import jsxEntityLeadingSpace from "./scripts/eslint-rules/jsx-entity-leading-space.mjs";
 
 const eslintConfig = [
   ...nextCoreWebVitals,
@@ -76,21 +75,6 @@ const eslintConfig = [
       "react-hooks/error-boundaries": "warn",
       "react-hooks/incompatible-library": "warn",
       "react-hooks/unsupported-syntax": "warn",
-    },
-  },
-  {
-    // House rule, needed only while the app is on Next 16.2.x. That
-    // line's bundled SWC drops the leading space of a JSX text node
-    // that spans lines and contains an HTML entity ("last {n} days …
-    // &lt; 60%" renders "30days") — in server-rendered output only, so
-    // Client Components also fail hydration. The rule flags exactly
-    // that shape and autofixes it to an explicit {' '}. Remove it after
-    // upgrading to Next 16.3+; details are in the rule file.
-    plugins: {
-      studyworks: { rules: { "jsx-entity-leading-space": jsxEntityLeadingSpace } },
-    },
-    rules: {
-      "studyworks/jsx-entity-leading-space": "error",
     },
   },
 ];
