@@ -1,0 +1,153 @@
+/* Accuracy-by-difficulty table (DifficultyBreakdownTable.tsx). Same
+   tokens and type scale as the statistics view it sits in
+   (StudentStatsView.module.css). */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.th,
+.thName {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg3);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.thName { text-align: left; }
+.th { text-align: right; width: 104px; }
+.thAction { width: 1%; }
+
+.thEasy { color: var(--color-diff-easy-fg); }
+.thMed  { color: var(--color-diff-med-fg); }
+.thHard { color: var(--color-diff-hard-fg); }
+
+.table tbody tr { border-bottom: 1px solid var(--border); }
+.table tbody tr:last-child { border-bottom: none; }
+
+.name {
+  text-align: left;
+  font-weight: 400;
+  padding: 10px;
+  vertical-align: middle;
+}
+
+.label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg1);
+}
+
+.sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--fg3);
+}
+
+/* Subtotal lines: a section or a domain above its own rows. */
+.groupRow { background: var(--color-slate-50, #f8fafc); }
+.groupLabel {
+  display: block;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--color-navy-900);
+}
+
+.cell {
+  padding: 8px 10px;
+  text-align: right;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pct {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+.good { color: var(--color-diff-easy-fg); }
+.ok   { color: var(--color-diff-med-fg); }
+.bad  { color: var(--color-diff-hard-fg); }
+
+.count {
+  display: block;
+  font-size: 11px;
+  color: var(--fg3);
+}
+
+/* Under the sample floor: the count alone, in the quiet color. */
+.thin {
+  font-size: 12px;
+  color: var(--fg3);
+}
+
+.none { color: var(--color-slate-300, #cbd5e1); }
+
+.action {
+  padding: 8px 10px;
+  text-align: right;
+  vertical-align: middle;
+  width: 1%;
+  white-space: nowrap;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Phone: each line stacks ----------
+   The name takes a row of its own and the four numbers sit in a row
+   under it, so the difficulty split is on screen without scrolling
+   sideways. Header and body rows share the same tracks, so the column
+   labels stay over their numbers. */
+
+@media (max-width: 640px) {
+  .table,
+  .table thead,
+  .table tbody { display: block; }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+  }
+  /* A fixed last track, so rows with and without a link line up. */
+  .withActions tr { grid-template-columns: repeat(4, minmax(0, 1fr)) 58px; }
+
+  .thName,
+  .name { grid-column: 1 / -1; }
+
+  /* One rule under the whole header row, not one per cell. */
+  .table thead tr { border-bottom: 1px solid var(--border); }
+  .thName { border-bottom: none; padding: 8px 6px 0; }
+  .th {
+    width: auto;
+    text-align: left;
+    padding: 4px 6px 8px;
+    border-bottom: none;
+    font-size: 10px;
+    letter-spacing: 0.02em;
+  }
+
+  .name { padding: 10px 6px 0; }
+  .cell { text-align: left; padding: 4px 6px 10px; }
+  .action { width: auto; padding: 4px 0 10px; }
+  .withActions .count,
+  .withActions .thin { font-size: 10.5px; }
+}

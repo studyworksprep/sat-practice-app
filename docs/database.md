@@ -217,6 +217,18 @@ breakdown (section → category, difficulty 1–5) comes from
 lets `review_queue.item_type` carry `act_question`, so missed ACT
 questions enter the spaced-repetition queue like SAT ones.
 
+**Per-skill difficulty breakdown (`get_student_skill_breakdown`,
+2026-12-06).** The Performance page (`/performance`, and the tutor's
+`/tutor/students/[id]/stats`) reads one student's SAT answers grouped
+by domain, skill, difficulty and source (practice test or not), with an
+optional `p_range_start` — null means all time, the page's default
+(migration `20261206170000`). It counts every attempt row, like the
+stat tiles above, over published, unbroken, undeleted `questions_v2`
+rows of any pool: it reports what the student answered, it does not
+select questions. SECURITY INVOKER, so the `attempts` row-level rules
+decide whose rows come back; no snapshot table sits behind it — the
+heaviest production record (2,836 answers) returns in about 30 ms.
+
 **Practice-test first touch is on-conflict safe (2026-09-06).** The
 answer save, the mark-for-review toggle and the time-ping beacon all
 create the per-question `attempts` row + `practice_test_item_attempts_v2`

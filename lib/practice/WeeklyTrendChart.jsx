@@ -9,14 +9,15 @@
 //   - line on top  = weekly accuracy, scaled to [0, 1]
 //
 // Hand-rolled SVG instead of pulling a chart library — the
-// data is small (≤13 weeks for a 90-day window) and a chart
-// library would dwarf the visualization. Server-rendered, no
-// hydration cost.
+// data is small (13 weeks for a 90-day window, up to 104 for a
+// student's all-time view) and a chart library would dwarf the
+// visualization. Server-rendered, no hydration cost. The x-axis
+// labels and the dots thin out as the window gets longer.
 //
 // `labels` lets the caller customize the three legend tile
-// captions (the cohort version uses "Window avg"; a single
-// student wants "Last 90 days" or similar). Defaults match
-// the tutor page's wording.
+// captions and the chart's accessible name (the cohort version
+// uses "Window avg"; a single student wants "24-week avg" or
+// similar). Defaults match the tutor page's wording.
 
 import s from './WeeklyTrendChart.module.css';
 
@@ -34,7 +35,11 @@ const DEFAULT_LABELS = {
   delta: 'Δ vs prior',
   latestSubEmpty: 'No attempts yet',
   deltaSub: 'Latest week vs window',
+  chart: 'Cohort accuracy and attempt volume by week',
 };
+
+// About this many dates fit under the chart before they collide.
+const MAX_X_LABELS = 7;
 
 /**
  * @param {{
@@ -51,6 +56,12 @@ export function WeeklyTrendChart({ trend, labels }) {
   // width with the line points centered on the bar's center.
   const slotW = INNER_W / trend.length;
   const barW = slotW * 0.7;
+  const dotR = Math.max(1.5, Math.min(3, slotW * 0.3));
+
+  // Date labels count back from the latest week, so the newest date
+  // is always shown and the rest never crowd it.
+  const lastIdx = trend.length - 1;
+  const labelStep = Math.max(2, Math.ceil(trend.length / MAX_X_LABELS));
 
   // Build the accuracy line as a polyline — skip null buckets
   // so empty weeks don't pull the line to 0%.
@@ -133,7 +144,7 @@ export function WeeklyTrendChart({ trend, labels }) {
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label="Cohort accuracy and attempt volume by week"
+        aria-label={L.chart}
         className={s.chart}
       >
         {/* y-axis tick guides for accuracy */}
@@ -190,7 +201,7 @@ export function WeeklyTrendChart({ trend, labels }) {
             key={`pt-${p.i}`}
             cx={p.cx}
             cy={p.cy}
-            r={3}
+            r={dotR}
             className={s.accDot}
           >
             <title>
@@ -201,9 +212,9 @@ export function WeeklyTrendChart({ trend, labels }) {
           </circle>
         ))}
 
-        {/* x-axis: one label every other week to avoid crowding */}
+        {/* x-axis: every other week, fewer when the window is long */}
         {trend.map((b, i) => {
-          if (i % 2 !== 0 && i !== trend.length - 1) return null;
+          if ((lastIdx - i) % labelStep !== 0) return null;
           const cx = MARGIN.left + slotW * i + slotW / 2;
           return (
             <text

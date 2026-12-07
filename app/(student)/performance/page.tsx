@@ -4,6 +4,10 @@
 // student's own user.id and to the sidebar's SAT/ACT choice. The
 // dashboard's Progress box is the reduced version and links here.
 //
+// The page describes results; it does not recommend what to do next
+// (the study plan does that). `?range=` picks all time (default), the
+// last 90 days or the last 30; `?sort=` orders the All skills table.
+//
 // On SAT, the page also loads the student's official test dates and
 // scores for the student-only "Test dates & scores" tab (TestsPanel).
 // On ACT the same tab, labeled "Official scores", lists their official
@@ -13,7 +17,7 @@ import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { hasAssignedTutor } from '@/lib/api/hasAssignedTutor';
 import { StudentStatsView } from '@/lib/practice/StudentStatsView';
-import { parseStatsTab } from '@/lib/practice/stats-focus';
+import { parseSkillSort, parseStatsRange, parseStatsTab } from '@/lib/practice/stats-view';
 import { resolveTestType } from '@/lib/practice/test-type-server';
 import {
   addDays,
@@ -34,7 +38,12 @@ export const dynamic = 'force-dynamic';
 const AWAITING_SCORES_DAYS = 120;
 
 interface PageProps {
-  searchParams: Promise<{ tab?: string | string[]; test?: string | string[] }>;
+  searchParams: Promise<{
+    tab?: string | string[];
+    test?: string | string[];
+    range?: string | string[];
+    sort?: string | string[];
+  }>;
 }
 
 export default async function StudentPerformancePage({ searchParams }: PageProps) {
@@ -62,11 +71,13 @@ export default async function StudentPerformancePage({ searchParams }: PageProps
       basePath="/performance"
       keepQuery={testParam === 'sat' || testParam === 'act' ? { test: testParam } : undefined}
       tab={parseStatsTab(sp.tab)}
+      range={parseStatsRange(sp.range)}
+      sort={parseSkillSort(sp.sort)}
       focus={testType}
       drill
       eyebrow={`Performance · ${testType.toUpperCase()}`}
       h1="How you're doing"
-      subtitle="The same numbers your tutor sees, with what to work on first at the top."
+      subtitle="Every answer you've given, by skill, difficulty and week."
       testDate={tests?.countdownDate}
       testsPanel={
         tests ? <TestsPanel {...tests.props} />

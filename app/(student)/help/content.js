@@ -71,10 +71,11 @@ export const HELP_ARTICLES = [
       },
       {
         id: 'performance',
-        heading: 'Use Performance to choose what to study',
+        heading: 'Read your numbers on Performance',
         html: `
-<p>Open <a href="/performance">Performance</a> when you want to look more closely at your attempts. SAT results are organized around Math and Reading and Writing skills. ACT results have their own breakdown by section and category when there's ACT practice to report. Look for a topic you've tried several times and still find difficult, then use it to choose your next practice session.</p>
-<p>Color can help you spot where to look, but check the number of attempts too. One missed question may give you something useful to review. A series of similar misses tells you more about which skill to work on next.</p>
+<p>Open <a href="/performance">Performance</a> when you want to look closely at your own results. It shows every answer you've given: all time to begin with, or only the last 90 or 30 days if you switch the range at the top. SAT results are split by domain, by skill and by difficulty, with practice and practice tests shown separately. ACT results have their own breakdown by section and category when there's ACT practice to report.</p>
+<p>The page reports your results and leaves the choices to you. If you'd like to be told what to work on next, that is what your <a href="/plan">Study Plan</a> is for.</p>
+<p>Every percentage sits above the number of answers behind it, and with fewer than five answers you see only the count. One missed question may give you something useful to review. A series of similar misses tells you more. Accuracy also depends on how hard the questions were, so compare Easy with Easy and Hard with Hard before deciding a skill has slipped.</p>
         `,
       },
     ],

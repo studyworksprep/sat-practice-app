@@ -165,27 +165,6 @@
   margin: 0;
 }
 
-.sectionLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--fg3);
-  margin-bottom: var(--s2);
-}
-
-/* ---------- Performance grid (mirrors dashboard) ---------- */
-
-.perfGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s3);
-}
-@media (max-width: 820px) { .perfGrid { grid-template-columns: 1fr; } }
-
 /* ---------- By difficulty / score band tiles ----------
    Same color tokens the practice-test report uses, so the
    tiles stay visually consistent across the product. */
@@ -243,7 +222,7 @@
 .diffHard  .diffValue,
 .diffHard  .diffPct { color: var(--color-diff-hard-fg); }
 
-/* ---------- Per-skill ranked table ---------- */
+/* ---------- ACT section / category table ---------- */
 
 .skillTable {
   width: 100%;
@@ -301,15 +280,6 @@
   margin-top: 2px;
 }
 
-.subjectMath {
-  font-weight: 700;
-  color: var(--tile-math-fg, #2f5fcc);
-}
-.subjectRw {
-  font-weight: 700;
-  color: var(--tile-rw-fg, #ea580c);
-}
-
 .pctGood { color: var(--color-diff-easy-fg); }
 .pctOk   { color: var(--color-diff-med-fg); }
 .pctBad  { color: var(--color-diff-hard-fg); }
@@ -320,103 +290,95 @@
   color: var(--color-gold-700, #92400e);
 }
 
-/* ---------- Work on these next ---------- */
+/* ---------- Range / order switch ----------
+   A row of links styled as one segmented control. The current choice
+   is marked with aria-current. */
 
-.focusList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.focusRow {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  padding: 12px 0;
-  border-top: 1px solid var(--border);
-}
-.focusRow:first-child { border-top: none; padding-top: 4px; }
-
-.focusRank {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
+.switch {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-navy-900);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.focusText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 2px;
-}
-
-.focusName {
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--fg1);
-}
-
-.focusMeta {
-  font-size: 12px;
-  color: var(--fg3);
-}
-
-.focusPct {
-  flex: none;
-  font-size: 18px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-}
-
-.focusEmpty {
-  margin: 0;
-  font-size: 13px;
-  color: var(--fg3);
-}
-
-.thinNote {
-  margin: var(--s3) 0 0;
-  padding: 10px 12px;
+  padding: 3px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--color-slate-50, #f8fafc);
-  font-size: 13px;
-  color: var(--fg2);
 }
 
-.drillBtn {
-  flex: none;
+.switchItem {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: var(--radius-md);
-  background: var(--color-app-primary);
-  color: #fff;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: calc(var(--radius-md) - 2px);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--fg2);
   text-decoration: none;
+  white-space: nowrap;
 }
-.drillBtn:hover { background: var(--color-app-primary-hover); color: #fff; }
-.drillBtn:focus-visible {
+.switchItem:hover { color: var(--color-navy-900); }
+.switchItem:focus-visible {
   outline: 2px solid var(--color-app-accent);
   outline-offset: 2px;
 }
-.skillTable .drillBtn { min-height: 32px; padding: 0 12px; font-size: 12px; }
+.switchOn {
+  background: var(--card);
+  color: var(--color-navy-900);
+  box-shadow: var(--shadow-sm);
+}
 
-@media (max-width: 540px) {
-  .focusRow { flex-wrap: wrap; }
-  .focusText { flex-basis: calc(100% - 44px); }
-  .focusPct { margin-left: 40px; }
-  .focusRow .drillBtn { margin-left: auto; }
+/* Card head with a control on the right (the skill order switch).
+   The text gives way first; the control drops below it on a phone. */
+.cardHeadSplit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.cardHeadText {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+/* ---------- Skill coverage line ---------- */
+
+.coverage {
+  margin: var(--s3) 0 0;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--fg2);
+  font-variant-numeric: tabular-nums;
+}
+
+.inlineLink {
+  font-weight: 600;
+  color: var(--color-navy-900);
+  white-space: nowrap;
+}
+
+/* ---------- Drill link (student's All skills table) ----------
+   A quiet outline: it is a shortcut the student may take, one per
+   row, and must not read as the page telling them what to do. */
+
+.drillBtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--color-navy-900);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.drillBtn:hover { border-color: var(--color-navy-900); }
+.drillBtn:focus-visible {
+  outline: 2px solid var(--color-app-accent);
+  outline-offset: 2px;
 }
 
 /* ---------- Domain summaries ---------- */
@@ -489,33 +451,11 @@
 .fillBad  { background: var(--color-diff-hard-fg); }
 .fillThin { background: var(--color-slate-300, #cbd5e1); }
 
-.moreLink {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-navy-900);
-}
-
 /* ---------- Empty state ---------- */
 
 .emptyCard {
   font-size: 14px;
   color: var(--fg2);
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 /* Wide tables scroll inside their card on a phone. */

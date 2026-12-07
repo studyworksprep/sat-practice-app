@@ -5557,6 +5557,19 @@ export type Database = {
           by_score_band: Json
         }[]
       }
+      get_student_skill_breakdown: {
+        Args: { p_range_start?: string; p_user_id: string }
+        Returns: {
+          attempts: number
+          correct: number
+          difficulty: number
+          domain_code: string
+          domain_name: string
+          from_test: boolean
+          skill_code: string
+          skill_name: string
+        }[]
+      }
       get_tutor_mastery_movement: {
         Args: { p_days?: number; p_teachers: string[]; p_test_type?: string }
         Returns: {
