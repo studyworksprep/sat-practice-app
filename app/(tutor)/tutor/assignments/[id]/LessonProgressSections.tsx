@@ -157,7 +157,7 @@ export function LessonStudentReport({
           This lesson was updated after the student last worked on it.
           {' '}
           {staleProgress.completed} step{staleProgress.completed === 1 ? '' : 's'} and{' '}
-          {staleProgress.answers} check answer{staleProgress.answers === 1 ? '' : 's'} recorded on the
+          {staleProgress.answers} check answer{staleProgress.answers === 1 ? '' : 's'}{' '}recorded on the
           earlier version can&apos;t be matched to the current steps and are not counted below.
         </p>
       )}

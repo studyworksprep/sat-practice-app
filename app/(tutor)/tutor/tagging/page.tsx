@@ -174,7 +174,7 @@ export default async function TaggingIndexPage() {
                     </Td>
                     <Td style={{ verticalAlign: 'top', textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <Button size="sm" variant={u.tagged < u.total ? 'primary' : 'secondary'} href={`/tutor/tagging/${u.id}`}>
-                        {u.tagged === 0 ? 'Start' : u.tagged < u.total ? 'Continue' : 'Review'} &rarr;
+                        {u.tagged === 0 ? 'Start' : u.tagged < u.total ? 'Continue' : 'Review'}{' '}&rarr;
                       </Button>
                     </Td>
                   </tr>

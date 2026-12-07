@@ -129,7 +129,7 @@ export function LoginSetupCard({
       {placeholder && (
         <Card tone="warn">
           <p style={{ margin: 0, fontSize: 13 }}>
-            <strong>No email can reach this student.</strong> Lessonworks had no student
+            <strong>No email can reach this student.</strong>{' '}Lessonworks had no student
             email when it created this account, so the login carries a placeholder address.
             Set the student&rsquo;s real email below, then send the setup email.
           </p>

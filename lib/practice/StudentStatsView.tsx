@@ -540,7 +540,7 @@ export async function StudentStatsView({
           <div className={s.cardHead}>
             <h2 className={s.h2}>Weekly progress</h2>
             <p className={s.cardHint}>
-              Weekly accuracy (gold line) over the last {LOOKBACK_DAYS} days
+              Weekly accuracy (gold line) over the last {LOOKBACK_DAYS}{' '}days
               against question volume (cyan bars), SAT and ACT together.
               Empty weeks are gaps so the line doesn&apos;t dip to 0%.
             </p>
@@ -565,7 +565,7 @@ export async function StudentStatsView({
           <div className={s.cardHead}>
             <h2 className={s.h2}>Daily activity</h2>
             <p className={s.cardHint}>
-              One bar per calendar day in the last {LOOKBACK_DAYS} days, SAT
+              One bar per calendar day in the last {LOOKBACK_DAYS}{' '}days, SAT
               and ACT together. Bar height shows question volume; color
               shows accuracy — green ≥80%, amber 50–79%, red &lt;50%. Slate
               marks days with no practice.
