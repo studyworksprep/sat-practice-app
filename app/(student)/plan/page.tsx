@@ -52,7 +52,7 @@ interface SectionProgress {
 }
 
 export default async function PlanPage() {
-  const { user, supabase } = await requireUser();
+  const { user, supabase, profile } = await requireUser();
 
 
   const [{ data: fullProfile }, { data: plan }] = await Promise.all([
@@ -97,7 +97,9 @@ export default async function PlanPage() {
     loadPlanTaskResumes(supabase, user.id, now),
   ]);
 
-  const rows: (TodayTaskRow & { resumeProgress?: string; reportHref?: string })[] = (taskRows ?? []).map((t) => ({
+  const rows: (TodayTaskRow & { resumeProgress?: string; reportHref?: string })[] = (taskRows ?? [])
+    .filter(t => profile.testMode !== 'self' || !(t.payload && typeof t.payload === 'object' && 'assignment_id' in t.payload))
+    .map((t) => ({
     id: t.id,
     weekIndex: t.week_index,
     scheduledDate: t.scheduled_date,

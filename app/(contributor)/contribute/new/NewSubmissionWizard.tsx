@@ -703,7 +703,7 @@ function AttemptLinkFlow({
             <div className={s.diffBox}>
               <div className={s.diffHead}>
                 {check.diff.disagreements.length} question
-                {check.diff.disagreements.length === 1 ? '' : 's'} don&rsquo;t match
+                {check.diff.disagreements.length === 1 ? '' : 's'}{' '}don&rsquo;t match
               </div>
               <p className={s.muted} style={{ marginTop: 0 }}>
                 Almost always an answer keyed into Bluebook that isn&rsquo;t the one the

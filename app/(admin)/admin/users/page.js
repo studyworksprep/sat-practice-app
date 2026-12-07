@@ -44,7 +44,7 @@ export default async function AdminUsersPage({ searchParams }) {
   let q = supabase
     .from('profiles')
     .select(
-      'id, email, first_name, last_name, role, high_school, graduation_year, created_at, is_active, banned_at, subscription_exempt, target_sat_score',
+      'id, email, first_name, last_name, role, high_school, graduation_year, created_at, is_active, banned_at, subscription_exempt, target_sat_score, is_test',
     )
     .order('created_at', { ascending: false })
     .limit(USER_LIMIT);
@@ -209,6 +209,7 @@ export default async function AdminUsersPage({ searchParams }) {
                   <tr key={u.id}>
                     <Td>
                       <a href={`/admin/users/${u.id}`} style={S.nameLink}>{name}</a>
+                      {u.is_test && <span className={a.eyebrow}> · Test student</span>}
                     </Td>
                     <Td>{u.email ?? '—'}</Td>
                     <Td>

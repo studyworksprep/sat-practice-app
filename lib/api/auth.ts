@@ -41,6 +41,7 @@ export interface AuthProfile {
   subscription_exempt: boolean | null;
   first_name: string | null;
   is_demo: boolean;
+  testMode?: 'self' | 'tutor' | null;
 }
 
 export interface AuthContext {
@@ -77,7 +78,7 @@ const getUserAndProfile = cache(async (): Promise<AuthContext> => {
   // row read; saves a round-trip on every page load.
   const { data: profile, error: profileErr } = await supabase
     .from('profiles')
-    .select('id, role, subscription_exempt, first_name')
+    .select('id, role, subscription_exempt, first_name, is_test')
     .eq('id', user.id)
     .maybeSingle();
 
@@ -101,11 +102,19 @@ const getUserAndProfile = cache(async (): Promise<AuthContext> => {
   // every page that calls requireUser).
   const isDemo = user.app_metadata?.is_demo === true;
 
+  // Only flagged accounts pay for this read. The override changes presentation
+  // and onboarding, never the authenticated role, access or sponsorship.
+  const { data: testing } = profile?.is_test && profile.role === 'student' && !isDemo
+    ? await supabase.from('profiles').select('test_student_mode').eq('id', user.id).maybeSingle()
+    : { data: null };
+  const mode = testing?.test_student_mode;
+
   return {
     user,
     profile: profile
       ? {
           id: profile.id,
+          testMode: mode === 'self' || mode === 'tutor' ? mode : null,
           role: (profile.role ?? 'practice') as UserRole,
           subscription_exempt: profile.subscription_exempt ?? null,
           first_name: profile.first_name ?? null,

@@ -36,7 +36,7 @@ export default async function AdminUserDetailPage({ params }) {
   const { data: subject, error } = await supabase
     .from('profiles')
     .select(
-      'id, email, first_name, last_name, role, is_active, banned_at, subscription_exempt, target_sat_score, high_school, graduation_year, tutor_name, sat_test_date, created_at, is_test, is_demo, welcome_email_sent_at, lessonworks_student_id',
+      'id, email, first_name, last_name, role, is_active, banned_at, subscription_exempt, target_sat_score, high_school, graduation_year, tutor_name, sat_test_date, created_at, is_test, test_student_mode, is_demo, welcome_email_sent_at, lessonworks_student_id',
     )
     .eq('id', userId)
     .maybeSingle();
@@ -126,7 +126,10 @@ export default async function AdminUserDetailPage({ params }) {
           <TestingActions
             userId={subject.id}
             email={subject.email}
+            key={subject.is_test ? 'flagged' : 'normal'}
             isTest={subject.is_test === true}
+            mode={subject.test_student_mode ?? 'normal'}
+            today={new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York' }).format(new Date())}
           />
         </Section>
       )}

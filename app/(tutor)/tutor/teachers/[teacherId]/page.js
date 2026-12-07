@@ -340,7 +340,7 @@ export default async function ManagerTeacherDetailPage({ params }) {
           <div className={s.empty}>
             <div className={s.emptyTitle}>No assignments yet.</div>
             <div className={s.emptyBody}>
-              Once {teacherName} sends an assignment it&apos;ll show up
+              Once {teacherName}{' '}sends an assignment it&apos;ll show up
               here with completion progress.
             </div>
           </div>

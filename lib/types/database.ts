@@ -3011,6 +3011,7 @@ export type Database = {
           subscription_exempt: boolean
           target_sat_score: number | null
           teacher_invite_code: string | null
+          test_student_mode: string | null
           time_accommodation: number
           tutor_name: string | null
           user_type: string | null
@@ -3038,6 +3039,7 @@ export type Database = {
           subscription_exempt?: boolean
           target_sat_score?: number | null
           teacher_invite_code?: string | null
+          test_student_mode?: string | null
           time_accommodation?: number
           tutor_name?: string | null
           user_type?: string | null
@@ -3065,6 +3067,7 @@ export type Database = {
           subscription_exempt?: boolean
           target_sat_score?: number | null
           teacher_invite_code?: string | null
+          test_student_mode?: string | null
           time_accommodation?: number
           tutor_name?: string | null
           user_type?: string | null
@@ -5639,6 +5642,15 @@ export type Database = {
           role: string
           user_id: string
         }[]
+      }
+      manage_test_student: {
+        Args: {
+          p_action: string
+          p_confirm: string
+          p_options: Json
+          p_student: string
+        }
+        Returns: Json
       }
       mark_lesson_covered: {
         Args: { p_lesson: string; p_student: string }

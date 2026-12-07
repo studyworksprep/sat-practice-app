@@ -35,7 +35,7 @@ export const HELP_ARTICLES = [
         heading: 'Find your way around',
         html: `
 <ul>
-  <li><a href="/dashboard">Dashboard</a> shows what's coming up and gives you a way back to the work you've recently finished.</li>
+  <li><a href="/dashboard">Dashboard</a> shows what to work on next and gives you a way back to the work you've recently finished.</li>
   <li><a href="/practice/start">Practice Questions</a> lets you choose the topics you want to work on. Open <a href="/practice/tests">Practice Tests</a> when you want to work through a test or a section under timed conditions. Use the SAT and ACT switch in the sidebar, or at the top of the screen on a phone, to choose which test you want to work on.</li>
   <li><a href="/performance">Performance</a> helps you spot the skills or categories that deserve another look. <a href="/learn">Lessons</a> gives you a place to learn a topic before trying more questions.</li>
   <li><a href="/notes">Notes</a> is where you keep your notes, Error Log entries, and flashcards. Open <a href="/review">Review</a> to study what you've saved or retry questions you've found difficult.</li>
@@ -49,23 +49,24 @@ export const HELP_ARTICLES = [
     slug: 'dashboard',
     topic: 'getting-started',
     title: 'Your Dashboard',
-    blurb: 'See what to work on today, how your recent practice is going, and where to find your past results.',
+    blurb: 'See what to work on next, where your score stands, and where to find your past results.',
     icon: PerformanceIcon, palette: 'navy',
     sections: [
       {
         id: 'tasks',
         heading: 'Find your next task',
         html: `
-<p>Start with <strong>Tasks</strong> on your <a href="/dashboard">Dashboard</a>. If you have an active study plan, you'll see what it's asking you to work on, whether that's a lesson, a question set, a review session, or a practice test. Tutor work appears with an <strong>Assigned</strong> label. Open a task to work on it, and check the list afterward to see what you've finished.</p>
-<p>Open <a href="/plan">Study Plan</a> to see upcoming weeks or use <strong>Adjust</strong> if your goal, test date, or availability changes. If you're already in the middle of a practice session, look for <strong>Resume session</strong> on the Dashboard.</p>
+<p>The card at the top of your <a href="/dashboard">Dashboard</a> shows one thing to work on next. If you left something unfinished in the last week, you'll see that first, so you can pick up where you left off. Otherwise it shows the newest assignment from your tutor or the next task in your study plan. Use the button on the card to begin.</p>
+<p>The rest of your open work is listed under <strong>Your tasks</strong>, or <strong>Your assignments</strong> if you don't have a study plan. Work from your tutor shows who assigned it and when it's due. A few items appear at a time. Open <strong>more</strong>, <strong>Coming up</strong>, or <strong>older assignments</strong> to see the rest.</p>
+<p>Open <a href="/plan">Study Plan</a> to see upcoming weeks or use <strong>Adjust</strong> if your goal, test date, or availability changes. Under <strong>Practice on your own</strong> you can resume a practice session you started, or begin a new question set, a practice test, or a review session.</p>
         `,
       },
       {
         id: 'progress',
-        heading: 'Read your progress and revisit recent work',
+        heading: 'Check your score and revisit recent work',
         html: `
-<p><strong>Progress</strong> gives you a quick look at how often you've practiced and how often you answered correctly. A change in overall accuracy can reflect the mix of questions you've chosen. If you spent this week on a harder topic, look at your results on that topic before drawing conclusions from the overall percentage.</p>
-<p><strong>Recently finished</strong> links back to results from recent work. If you just completed a practice set and want to revisit a question, open its report here or find it in practice history.</p>
+<p><strong>Your score</strong> shows your most recent full practice test or official score, how it changed from the one before, and how far you are from your target. A single test is one reading, so look at the direction over several tests before drawing conclusions. If you haven't taken a full test yet, the card links to one.</p>
+<p><strong>Recent results</strong> links back to the last few things you finished. If you just completed a practice set and want to revisit a question, open its report here, or select <strong>All results</strong> for your practice history.</p>
         `,
       },
       {
@@ -123,7 +124,7 @@ export const HELP_ARTICLES = [
         id: 'find-assignments',
         heading: 'Find work from your tutor',
         html: `
-<p>If you're linked to a tutor on Studyworks, open <a href="/assignments">Assignments</a> to see the work they've shared with you. You may also see assigned work in the Tasks list on your Dashboard. Check the due date and any instructions before opening the assignment so you know how much time to set aside.</p>
+<p>If you're linked to a tutor on Studyworks, open <a href="/assignments">Assignments</a> to see the work they've shared with you. Your Dashboard shows assigned work too, newest first, and you can start a question set from there. Check the due date and any instructions before opening the assignment so you know how much time to set aside.</p>
 <p>If you expected to see work and the list is empty, check with your tutor that they've assigned it to the account you're using. If you're studying independently, you can follow the <a href="/help/study-routine">study routine</a> and choose your own practice questions.</p>
         `,
       },

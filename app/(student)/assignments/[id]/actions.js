@@ -23,6 +23,9 @@ import { rateLimit } from '@/lib/api/rateLimit';
 import { parseActAssignmentScope } from '@/lib/practice/act-assignment-scope';
 import { startActPracticeTest } from '@/app/(student)/practice/tests/actions';
 
+// Matches the practice_sessions.expires_at column default.
+const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+
 export async function startAssignmentPractice(_prevState, formData) {
   let ctx;
   try {
@@ -103,7 +106,7 @@ export async function startAssignmentPractice(_prevState, formData) {
   // not in_progress) both fall through to a fresh session below.
   const { data: resumable } = await supabase
     .from('practice_sessions')
-    .select('id, current_position')
+    .select('id, current_position, expires_at')
     .eq('user_id', user.id)
     .eq('test_type', testType)
     .eq('status', 'in_progress')
@@ -112,6 +115,21 @@ export async function startAssignmentPractice(_prevState, formData) {
     .limit(1)
     .maybeSingle();
   if (resumable) {
+    // A session lapses 30 days after it was created, but the assignment
+    // stays open until the student finishes it. The runner turns a
+    // lapsed session away to /practice/start, and because that session
+    // is still the earliest in-progress one it would be picked again on
+    // every click: the student could never continue. Renew it instead,
+    // so they return to their saved answers and place. If the renewal
+    // does not go through, the redirect below behaves as it did before.
+    if (Date.parse(resumable.expires_at) <= Date.now()) {
+      await supabase
+        .from('practice_sessions')
+        .update({ expires_at: new Date(Date.now() + SESSION_LIFETIME_MS).toISOString() })
+        .eq('id', resumable.id)
+        .eq('user_id', user.id)
+        .eq('status', 'in_progress');
+    }
     redirect(`/practice/s/${resumable.id}/${resumable.current_position ?? 0}`);
   }
 

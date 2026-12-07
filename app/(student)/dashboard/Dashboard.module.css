@@ -1,12 +1,12 @@
 /* =============================================================
-   Student dashboard. Tokens from [data-tree="next"].
+   Student dashboard.
 
    Layout: vertical stack inside .main —
-     - PageHeader (lib/ui) — greeting, eyebrow, Resume (no plan)
-     - Up next card (with a plan) — the day's primary action
-     - grid: Coming up (left, ends with the self-guided practice
-       link) | Progress box (right)
-     - Recently finished (full width)
+     - the primary action (dark card): greeting, the one thing to do
+       next, and the Study Plan's week for students who have a plan
+     - grid: to-do list + practice on your own (left)
+             | score + recent results (right)
+   Below 980px the grid is one column, in that reading order.
 ============================================================= */
 
 .main {
@@ -14,39 +14,23 @@
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
+  /* Shrinkable column: an implicit auto column grows to its widest
+     unwrapped child and scrolls a phone sideways. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
   font-family: var(--font-sans);
   color: var(--fg1);
 }
 
-/* ---------- Header buttons ---------- */
-
-.btnPrimary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 16px;
-  font-weight: 600;
-  font-size: 14px;
-  border-radius: var(--radius-md);
-  text-decoration: none;
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-std),
-              border-color var(--dur-fast) var(--ease-std);
-  border: 1px solid var(--color-app-accent);
-  background: var(--color-app-accent);
-  color: #fff;
-}
-.btnPrimary:hover {
-  background: var(--color-app-accent-hover);
-  border-color: var(--color-app-accent-hover);
+.srOnly {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0);
+  white-space: nowrap; border: 0;
 }
 
-
-
-/* ---------- Two-up grid: Tasks | Progress ---------- */
+/* ---------- Two-up grid ---------- */
 
 .grid {
   display: grid;
@@ -57,6 +41,13 @@
 
 @media (max-width: 980px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.workColumn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  min-width: 0;
 }
 
 /* ---------- Card chrome ---------- */
@@ -70,8 +61,7 @@
   min-width: 0;
 }
 
-.tasksCard,
-.progressCard {
+.tasksCard {
   display: flex;
   flex-direction: column;
   gap: var(--s3);
@@ -84,7 +74,7 @@
   gap: var(--s3);
 }
 
-/* Section labels double as the boxes' h2s — reset the heading defaults. */
+/* Section labels double as the cards' h2s — reset the heading defaults. */
 .sectionLabel {
   display: inline-flex;
   align-items: center;
@@ -95,13 +85,6 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--fg3);
-}
-
-.cardSub {
-  font-size: 12px;
-  color: var(--fg3);
-  margin-top: 2px;
-  max-width: 620px;
 }
 
 .cardHeaderLink {
@@ -128,9 +111,15 @@
 
 .inlineLink:hover { text-decoration: underline; }
 
-/* ---------- Tasks: notes ---------- */
+/* A streamed card's stand-in: the same chrome at about the card's
+   height, so the column does not jump when the card arrives. */
+.placeholder { min-height: 168px; }
+.placeholderTall { min-height: 290px; }
+
+/* ---------- Notes ---------- */
 
 .errorNote {
+  margin: 0;
   background: #fef2f2;
   border: 1px solid #fecaca;
   color: #991b1b;
@@ -141,6 +130,7 @@
 
 /* Plan-updated note (§2.5 auto re-pace) */
 .repaceNote {
+  margin: 0;
   background: #eef2ff;
   border: 1px solid #c7d2fe;
   color: #3730a3;
@@ -149,49 +139,7 @@
   font-size: 13px;
 }
 
-/* ---------- Tasks: done today ---------- */
-
-.doneList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.doneRow {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  font-size: 13px;
-  color: var(--fg3);
-  background: var(--color-slate-50);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md, 10px);
-  padding: 8px 14px;
-}
-
-.doneCheck {
-  color: var(--color-success-700, #15803d);
-  font-weight: 700;
-}
-
-.doneTitle {
-  text-decoration: line-through;
-  text-decoration-color: var(--color-slate-300);
-}
-
-.doneTag {
-  margin-left: auto;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-success-700, #15803d);
-}
-
-/* ---------- Tasks: task rows ---------- */
+/* ---------- To-do list: rows ---------- */
 
 .taskList {
   list-style: none;
@@ -212,17 +160,13 @@
   padding: 14px 16px;
 }
 
-/* Tutor-assigned work: the violet family the finished-list badge and
-   the plan hub's "Assigned" tag already use, so one color means
-   "from your tutor" everywhere. */
+/* Tutor-assigned work: the violet family the results badge and the
+   plan hub's "Assigned" tag already use, so one color means "from your
+   tutor" everywhere. */
 .taskRowAssigned {
   background: color-mix(in srgb, var(--tile-violet-bg, #ede9fe) 45%, var(--bg-white));
   border-left: 4px solid var(--tile-violet-fg, #5e3fbf);
 }
-
-.taskListAssigned { margin-top: var(--s1); }
-
-.taskIcon { flex: 0 0 auto; }
 
 .taskBody {
   flex: 1 1 auto;
@@ -236,16 +180,27 @@
   flex-wrap: wrap;
 }
 
-.taskTitle {
+.taskTitle,
+.taskTitleLink {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
   color: var(--color-navy-900);
 }
 
-.assignedPill,
-.overduePill,
-.upNextPill {
+/* An assignment's title opens its page; its button starts the work. */
+.taskTitleLink { text-decoration: none; overflow-wrap: anywhere; }
+.taskTitleLink:hover { text-decoration: underline; }
+
+/* The Start action's own failure message, under the button it belongs to. */
+.rowError {
+  margin: 6px 0 0;
+  max-width: 200px;
+  font-size: 12px;
+  color: var(--color-diff-hard-fg);
+}
+
+.overduePill {
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -253,45 +208,22 @@
   border-radius: var(--radius-pill);
   padding: 2px 8px;
   white-space: nowrap;
-}
-
-.assignedPill {
-  color: var(--tile-violet-fg, #5e3fbf);
-  background: var(--tile-violet-bg, #ede9fe);
-}
-
-.overduePill {
   color: var(--color-gold-800);
   background: var(--color-app-highlight-soft);
-}
-
-.upNextPill {
-  color: var(--fg2);
-  background: var(--color-slate-100);
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 600;
 }
 
 .taskMeta {
   margin-top: 3px;
   display: flex;
   align-items: baseline;
-  gap: var(--s3);
+  column-gap: var(--s3);
+  row-gap: 2px;
   flex-wrap: wrap;
   font-size: 13px;
 }
 
-.taskWhy { color: var(--fg2); }
-
 .taskMinutes {
   color: var(--fg3);
-  white-space: nowrap;
-}
-
-.taskDueOverdue {
-  color: var(--color-diff-hard-fg);
-  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -307,6 +239,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 36px;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -357,8 +290,13 @@
     width: 100%;
   }
   .startBtn { flex: 1 1 auto; }
+  /* The Start button sits inside its form; let the pair fill the row. */
+  .taskActions form:has(.startBtn) { flex: 1 1 auto; display: flex; }
 }
 
+/* An assignment row keeps its button beside the title on a phone too,
+   so the button column must not take the full width the stacked plan
+   rows give theirs. */
 .taskRow.assignmentRow {
   flex-direction: row;
   align-items: center;
@@ -368,197 +306,162 @@
   flex: 0 0 auto;
 }
 
-/* ---------- Tasks: caught-up / no-plan states ---------- */
-
-.cardFoot {
-  margin: var(--s2) 0 0;
-  padding-top: var(--s3);
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-  color: var(--fg2);
+.assignmentRow .taskActions {
+  width: auto;
+  flex: 0 0 auto;
 }
 
-.remainingDue > summary {
+.assignmentRow .taskActions form:has(.startBtn) { display: block; }
+
+/* ---------- To-do list: folded groups ---------- */
+
+.fold > summary {
   cursor: pointer;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-navy-900);
+  padding: 4px 0;
 }
 
-.remainingDue[open] > summary {
-  margin-bottom: var(--s3);
+.fold > summary:focus-visible {
+  outline: 2px solid var(--color-navy-500);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
-.caughtUpSub {
-  margin: 0;
-  font-size: 13px;
-  color: var(--fg2);
-  line-height: 1.55;
+.fold[open] > summary {
+  margin-bottom: var(--s2);
 }
 
-.noPlan {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s2);
-  padding: var(--s2) 0;
-}
-
-.noPlanTitle {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-navy-900);
-}
-
-.noPlanBody {
-  margin: 0 0 var(--s1);
-  max-width: 52ch;
-  font-size: 13px;
-  color: var(--fg2);
-  line-height: 1.55;
-}
-
-/* ---------- Progress: stat tiles ---------- */
-
-.statsRow {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s2);
-}
-
-@media (max-width: 480px) {
-  .statsRow { grid-template-columns: 1fr; }
-}
-
-.statCard {
-  background: var(--color-slate-50);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.statValueRow {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--s2);
-}
-
-.statValue {
-  font-size: 24px;
-  font-weight: 750;
-  letter-spacing: -0.01em;
-  color: var(--fg1);
-  line-height: 1.05;
-}
-
-.statLabelRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s2);
-  flex-wrap: wrap;
-}
-
-.statLabel {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--fg3);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-/* ---------- Progress: domain bars ---------- */
-
-.domainGroups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-}
-
-.domainGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.domainGroupTitle {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--fg2);
-}
-
-.domainTone_math { color: var(--color-subject-math, var(--fg2)); }
-.domainTone_rw   { color: var(--color-subject-rw, var(--fg2)); }
-.domainTone_act  { color: #0e7490; }
-
-.domainList {
+.doneList {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
-.domainRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) auto;
+.doneRow {
+  display: flex;
   align-items: center;
   gap: var(--s2);
-  font-size: 12px;
-}
-
-.domainName {
-  color: var(--fg1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.domainBar {
-  display: block;
-  height: 7px;
-  background: var(--color-slate-100);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-}
-
-.domainFill {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--color-slate-300);
-}
-
-.domainFill_good    { background: var(--color-diff-easy-fg); }
-.domainFill_ok      { background: var(--color-diff-med-fg); }
-.domainFill_warn    { background: var(--color-diff-hard-fg); }
-.domainFill_neutral { background: var(--color-slate-300); }
-
-.domainPct {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  color: var(--fg1);
-  white-space: nowrap;
-}
-
-.domainCount {
-  font-weight: 500;
+  font-size: 13px;
   color: var(--fg3);
+  background: var(--color-slate-50);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md, 10px);
+  padding: 8px 14px;
 }
 
-/* ---------- Recently finished ---------- */
+/* ---------- Practice on your own ---------- */
+
+.practiceRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2);
+  padding: 12px 14px;
+  border-radius: var(--radius-md, 10px);
+  background: var(--color-slate-50);
+}
+
+.quickList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.quickLink {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  min-height: 64px;
+  justify-content: center;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 10px);
+  background: var(--bg-white);
+  color: var(--fg2);
+  font-size: 12px;
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-std),
+              background var(--dur-fast) var(--ease-std);
+}
+
+.quickLink strong {
+  font-size: 14px;
+  color: var(--color-navy-900);
+}
+
+.quickLink:hover {
+  border-color: var(--color-navy-500);
+  background: var(--color-slate-50);
+  color: var(--fg2);
+}
+
+.quickLink:focus-visible {
+  outline: 2px solid var(--color-navy-500);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .quickList { grid-template-columns: minmax(0, 1fr); }
+  .quickLink { min-height: 56px; }
+}
+
+/* ---------- Score ---------- */
+
+.scoreRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: var(--s3);
+  row-gap: 2px;
+}
+
+.scoreValue {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-navy-900);
+}
+
+.scoreUp,
+.scoreDown {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.scoreUp   { color: var(--color-diff-easy-fg); }
+.scoreDown { color: var(--fg2); }
+
+.scoreMeta,
+.scoreTarget {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fg2);
+}
+
+.scoreTarget { font-weight: 600; color: var(--fg1); }
+
+/* ---------- Recent results ---------- */
 
 .finishedList {
   list-style: none;
   padding: 0;
   margin: 0;
   display: grid;
+  /* Shrinkable column: an implicit auto column grows to the widest
+     unwrapped title, which pushed the page wider than a phone screen
+     and moved the bottom tab bar off it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -595,9 +498,10 @@
 .typeBadge_assignment { background: var(--tile-violet-bg, #ede9fe); color: var(--tile-violet-fg, #5e3fbf); }
 .typeBadge_test       { background: #fff7ed; color: #c2410c; }
 .typeBadge_session    { background: #ecfdf5; color: #047857; }
-/* ACT practice sessions. Cyan matches the ACT launcher's IconTile
-   palette and reads as distinct from the green SAT practice badge. */
-.typeBadge_act_session { background: #ecfeff; color: #0e7490; }
+/* ACT work. Cyan matches the ACT launcher's IconTile palette and reads
+   as distinct from the SAT badges. */
+.typeBadge_act_session,
+.typeBadge_act_test { background: #ecfeff; color: #0e7490; }
 
 .finishedMain {
   flex: 1;
@@ -640,12 +544,26 @@
   flex-shrink: 0;
 }
 
+/* On a phone the badge sits above the title instead of beside it, and
+   the title wraps: side by side, the badge left room for about a dozen
+   characters. */
+@media (max-width: 560px) {
+  .finishedRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--s2);
+    row-gap: 6px;
+  }
+  .typeBadge { grid-column: 1 / -1; justify-self: start; }
+  .finishedTitle { white-space: normal; overflow-wrap: anywhere; }
+}
+
 .metricTone_good    { color: var(--color-diff-easy-fg); }
 .metricTone_ok      { color: var(--color-diff-med-fg); }
 .metricTone_warn    { color: var(--color-diff-hard-fg); }
 .metricTone_neutral { color: var(--fg1); }
 
-/* ---------- Up next (the day's primary action) ---------- */
+/* ---------- The primary action ---------- */
 
 .nextUp {
   display: flex;
@@ -665,6 +583,33 @@
   gap: var(--s2);
 }
 
+/* The page's h1. Small on purpose: it greets, the title below it leads. */
+.greeting {
+  margin: 0 0 var(--s1);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-navy-100);
+}
+
+/* An assignment finished in the last day. */
+.nextUpKudos {
+  margin: 0 0 var(--s1);
+  max-width: 540px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #fff;
+}
+
+.nextUpKudosLink {
+  color: #fff;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.nextUpKudosLink:hover { color: var(--color-gold-300); }
+
 .nextUpEyebrow {
   margin: 0;
   font-size: var(--eyebrow-size);
@@ -680,6 +625,7 @@
   font-size: 28px;
   font-weight: 700;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .nextUpBody {
@@ -693,7 +639,31 @@
 .nextUpMeta {
   margin: 0;
   font-size: 13px;
+  line-height: 1.6;
   color: var(--color-navy-200);
+}
+
+/* The tutor's own words on the assignment, set apart as a quotation. */
+.nextUpNote {
+  margin: 0;
+  max-width: 540px;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-gold-500);
+  font-size: 15px;
+  line-height: 1.5;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.nextUpOverdue {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.14);
+  color: var(--color-gold-300);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .nextUpActions {
@@ -701,6 +671,18 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: var(--s2);
+}
+
+.nextUpError {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #fecaca;
+}
+
+.nextUpActions button:disabled,
+.taskActions button:disabled {
+  cursor: progress;
+  opacity: 0.75;
 }
 
 .nextUpPrimary,
@@ -731,15 +713,15 @@
   color: #fff;
   font-weight: 600;
 }
-.nextUpGhost:hover { background: rgb(255 255 255 / 0.08); }
+.nextUpGhost:hover { background: rgb(255 255 255 / 0.08); color: #fff; }
 
 .nextUpPrimary:focus-visible,
-.nextUpGhost:focus-visible,
-.resumeBtn:focus-visible {
+.nextUpGhost:focus-visible {
   outline: 2px solid var(--color-gold-300);
   outline-offset: 2px;
 }
 
+/* The Study Plan's week, beside the action for students with a plan. */
 .nextUpSide {
   flex: 2 1 240px;
   min-width: 0;
@@ -750,8 +732,6 @@
   border-radius: var(--radius-lg);
   background: rgb(255 255 255 / 0.07);
 }
-
-.nextUpSide:empty { display: none; }
 
 .weekBlock {
   display: flex;
@@ -766,8 +746,7 @@
   gap: var(--s2);
 }
 
-.weekLabel { font-size: 13px; font-weight: 600; color: var(--color-navy-100); }
-.weekMeta  { font-size: 13px; color: var(--color-navy-200); }
+.weekMeta { font-size: 13px; color: var(--color-navy-200); }
 
 .weekCount {
   font-size: 30px;
@@ -781,58 +760,14 @@
   color: var(--color-navy-200);
 }
 
-.weekBar {
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: rgb(255 255 255 / 0.15);
-  overflow: hidden;
-}
-
-.weekFill {
-  height: 100%;
-  min-width: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--color-gold-500);
-}
-
-.resumeBlock {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  padding-top: var(--s4);
-  border-top: 1px solid rgb(255 255 255 / 0.14);
-}
-
-.weekBlock + .resumeBlock { margin-top: 0; }
-.resumeBlock:first-child { padding-top: 0; border-top: 0; }
-
-.resumeTitle { font-size: 14px; font-weight: 600; }
-.resumeMeta  { font-size: 13px; color: var(--color-navy-200); }
-
-.resumeBtn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  background: #fff;
-  color: var(--color-navy-900);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-}
-.resumeBtn:hover { background: var(--color-navy-50); color: var(--color-navy-900); }
+.planLink { color: white; font-size: 13px; text-underline-offset: 3px; }
+.planMeter { width: 100%; height: 8px; accent-color: var(--color-gold-500); }
 
 @media (max-width: 560px) {
   .nextUp { padding: 20px; }
   .nextUpTitle { font-size: 22px; }
-  .nextUpPrimary { width: 100%; justify-content: center; }
+  /* Full-width buttons, one per line: a thumb reaches either. */
+  .nextUpActions { flex-direction: column; align-items: stretch; }
+  .nextUpPrimary,
+  .nextUpGhost { width: 100%; justify-content: center; }
 }
-
-.workColumn { display: grid; gap: var(--s4); min-width: 0; }
-.groupLabel { font-size: 13px; color: var(--fg2); font-weight: 600; margin: 4px 0 8px; }
-summary.groupLabel { cursor: pointer; }
-.planLink { color: white; font-size: 13px; text-underline-offset: 3px; }
-.planMeter { width: 100%; height: 8px; accent-color: var(--color-gold-500); }
-.practiceRow { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s2); padding-top: var(--s3); }

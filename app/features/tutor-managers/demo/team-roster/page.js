@@ -68,11 +68,11 @@ export default function DemoTeamRosterPage() {
       </div>
 
       <div className="adminTeacherLegend muted small" style={{ marginTop: 12 }}>
-        <strong>Engagement</strong> = % of students active in last 7 days &nbsp;|&nbsp;
-        <strong>Avg Accuracy</strong> = mean student accuracy (30d) &nbsp;|&nbsp;
-        <strong>Avg Q/wk</strong> = questions per student per week &nbsp;|&nbsp;
+        <strong>Engagement</strong>{' '}= % of students active in last 7 days &nbsp;|&nbsp;
+        <strong>Avg Accuracy</strong>{' '}= mean student accuracy (30d) &nbsp;|&nbsp;
+        <strong>Avg Q/wk</strong>{' '}= questions per student per week &nbsp;|&nbsp;
         <strong>Avg Best Score</strong> = mean of each student{"'"}s highest test score &nbsp;|&nbsp;
-        <strong>Tested</strong> = students who took at least one test &nbsp;|&nbsp;
+        <strong>Tested</strong>{' '}= students who took at least one test &nbsp;|&nbsp;
         <strong>Completion</strong> = assignment completion rate
       </div>
     </main>

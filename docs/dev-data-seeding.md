@@ -62,35 +62,46 @@ The script creates three fixed-ID assignments, three synthetic roster members pe
 
 The expected assignment sizes are 12 math questions, 12 Reading and Writing questions, and 16 mixed questions.
 
-## Resetting a test student to first login
+## Testing a student account
 
-Admins can put a flagged student back at "first login" without
-creating a new account, from **Admin → Users → the student → Testing**
-(2026-09-17):
+**Living · verified in development on 2026-12-06**
 
-1. Flag the account as a **test account** (`profiles.is_test`). Only
-   students can be flagged, never demo accounts. The dev seed flags
-   every `*@test.studyworks` student.
-2. **Reset to first login**: type the account's email to confirm. One
-   transactional DB function (`reset_test_student`, migration
-   `20260917120000_test_student_reset.sql`, applied to dev and
-   production 2026-09-17) deletes everything the
-   student generated — attempts, sessions, plans and tasks, the intake
-   row, mastery snapshots, review queue, lesson progress, notes, error
-   notes, flashcards, saved calculator states, ACT and practice-test
-   attempts, reading-coach sessions, official scores — and clears
-   target score, test date, and the practice-test import stamp. It
-   keeps the auth user, name/email, role, tutor and class links,
-   assignments, subscription/entitlement rows, invite-code claims, and
-   tutor-authored notes.
-3. Optional **re-send the welcome email** (clears
-   `welcome_email_sent_at`); off by default so resets do not spam the
-   test inbox.
+Open **Admin → Users → student → Testing** and flag a dedicated student account.
+Only admins can change its test settings. The Users list marks flagged accounts.
+A simulation persists until changed or unflagged. It controls student navigation,
+dashboard, plan visibility, performance controls and welcome routing. It never
+changes access, billing, roster links, or the authenticated role. Tutor-managed
+mode on an unlinked account shows an empty assignment list. It creates no tutor.
 
-Guards live inside the function and are re-checked there: caller must
-be an admin, target must be a flagged student, never demo, and never an
-account with an active/trialing/past-due subscription. The dismissed
-help-banner state lives in the browser, so a fully clean run means a
-private window. The Playwright onboarding spec
-(`tests/e2e/onboarding.student.spec.ts`) uses the same function via the
-admin storage state to reset `student4` before walking the intake.
+To test first login with a sponsored student, choose **Brand-new student**, check
+the scope, then confirm the email. Open the dashboard as that student in a new
+private window. This runs a full reset, switches to self-study and hides assigned
+work. A plain full reset keeps the current view, so an assigned tutor can still
+suppress automatic onboarding. Welcome email delivery is opt-in on reset.
+
+| Reset | Effect |
+| --- | --- |
+| Full | Clears student activity through the original reset function, plus ACT official scores. Reopens assigned work. Preserves identity, access, classes, tutor links and tutor-authored notes. |
+| Onboarding | Clears intake, SAT target and date. Remove active and draft plans first. Existing practice can still suppress automatic routing. Open /welcome directly to replay the questions. |
+| Study plan | Deletes every plan and its tasks. Leaves practice and intake in place. |
+| SAT practice | Removes SAT practice sessions and practice-context answers. Preserves assignment and test answers, review, ACT, and ambiguous older responses without context. |
+| Assignments | Removes only this student's enrollments and mirrored tasks. Other students, the assignment definitions, answers and session history remain. |
+| Generated practice | Deletes only test_seed answers and sessions. Leaves the profile test date in place. |
+
+Practice presets are editable. Each run replaces only the previous generated batch,
+using 1–500 published, standard-pool SAT multiple-choice questions. Each section
+gets a separate accuracy target rounded to whole answers. Sessions cover a chosen
+date window of up to 365 days in the past two years (Eastern time). The test-day
+preset optionally overwrites the profile SAT date and requires no active or draft
+SAT plan. Practice generation does not create official scores or test attempts.
+Synthetic answers feed student reports and are excluded from question calibration.
+
+Before deploying the UI, apply `20261206191500_admin_test_student_controls.sql`
+and then `20261206194000_isolate_test_student_dashboard_answers.sql`. Generated
+sessions use their own answers in the dashboard even when a question repeats.
+The server action and database enforce admin authorization. The database locks
+the profile and checks a flagged non-demo student, confirmation email and absence
+of live subscriptions before changing data. Only view changes skip the last two
+checks. Run `scripts/verify-test-student-controls.sql` on development fixtures
+only. It checks successes and denials inside a rolled-back transaction. The
+original `reset_test_student` RPC remains available to the onboarding E2E fixture.
