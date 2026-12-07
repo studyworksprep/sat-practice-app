@@ -21,6 +21,7 @@ import { buildLessonCheckRollup, resolveLessonProgress, tallyFirstTry } from '@/
 import { addAssignmentMembers, submitAssignmentOnBehalf } from './actions';
 import { reassignAssignment } from './reassign-actions';
 import { AddMembersPicker } from './AddMembersPicker';
+import { DeleteStudentAssignmentButton } from './DeleteStudentAssignmentButton';
 import { LessonChecksRollupSection } from './LessonProgressSections';
 import { ReassignPanel } from './ReassignPanel';
 import { SubmitOnBehalfButton } from './SubmitOnBehalfButton';
@@ -44,7 +45,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
     supabase
       .from('assignments_v2')
       .select(`
-        id, assignment_type, title, description, due_date, archived_at, deleted_at,
+        id, teacher_id, assignment_type, title, description, due_date, archived_at, deleted_at,
         created_at, question_ids, filter_criteria, lesson_id, practice_test_id,
         test_type, act_source_test,
         teacher:profiles!assignments_v2_teacher_id_fkey (id, first_name, last_name),
@@ -317,6 +318,10 @@ export default async function TutorAssignmentDetailPage({ params }) {
 
   let eligibleTeachers = [];
   const teacherIds = (teacherJuncs ?? []).map((r) => r.teacher_id).filter(Boolean);
+  const canDelete = !profile.is_demo && (
+    user.id === assignment.teacher_id || profile.role === 'admin'
+    || (profile.role === 'manager' && teacherIds.includes(assignment.teacher_id))
+  );
   if (teacherIds.length > 0) {
     const { data: teacherRows } = await supabase
       .from('profiles')
@@ -531,6 +536,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
                   {(isQuestionLike || isLesson) && (
                     <th className={s.th}>Questions / report</th>
                   )}
+                  {canDelete && <th className={s.th}>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -564,7 +570,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
                         )
                       : null;
                   return (
-                    <tr key={stu.id} className={s.row}>
+                    <tr key={stu.id} id={`student-${stu.id}`} className={s.row}>
                       <td className={s.td}>
                         {reportHref && (
                           <Link
@@ -660,6 +666,19 @@ export default async function TutorAssignmentDetailPage({ params }) {
                           >
                             {questionPreview ? 'View questions →' : 'View report →'}
                           </Link>
+                        </td>
+                      )}
+                      {canDelete && (
+                        <td className={s.td}>
+                          {!stu.completed_at && stu.done === 0
+                            && !stu.reportSessionId && !stu.lesson?.completedBlocks
+                            && !stu.lesson?.answered && !stu.lesson?.completedAt ? (
+                              <DeleteStudentAssignmentButton
+                                assignmentId={assignment.id}
+                                studentId={stu.id}
+                                studentName={stu.name}
+                              />
+                            ) : <span className={s.muted}>—</span>}
                         </td>
                       )}
                     </tr>

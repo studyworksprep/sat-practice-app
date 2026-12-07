@@ -72,6 +72,11 @@ export function AssignmentRow({ a, reportSessionId, studentId, viewerId }: {
         {a.completed_at && <span className={s.reportPill}>View report →</span>}
       </Link>
       <div className={s.assignmentReview}>
+        {reportSessionId && !a.completed_at && (
+          <Link href={`/tutor/assignments/${a.id}#student-${studentId}`} className={s.cardHeaderLink}>
+            Manage assignment
+          </Link>
+        )}
         <ReviewedCheckbox assignmentId={a.id} studentId={studentId} reviewed={review.reviewed} title={review.title} />
       </div>
     </li>

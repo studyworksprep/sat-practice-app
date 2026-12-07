@@ -5358,6 +5358,10 @@ export type Database = {
         Args: { p_code: string; p_email: string }
         Returns: Json
       }
+      delete_unstarted_assignment_recipient: {
+        Args: { p_assignment_id: string; p_student_id: string }
+        Returns: string
+      }
       effective_plan: { Args: { p_user: string }; Returns: string }
       find_question_import_matches: {
         Args: { p_identifiers: string[]; p_stem: string }

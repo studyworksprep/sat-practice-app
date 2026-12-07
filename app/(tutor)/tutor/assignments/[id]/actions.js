@@ -25,11 +25,57 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireUser } from '@/lib/api/auth';
+import { redirect } from 'next/navigation';
+import { assertWriter, requireRole, requireUser } from '@/lib/api/auth';
 import { actionFail, actionOk, ApiError } from '@/lib/api/response';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
 
 const MAX_ADD_AT_ONCE = 100;
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export async function deleteStudentAssignment(_prev, formData) {
+  const assignmentId = formData.get('assignment_id');
+  const studentId = formData.get('student_id');
+  if (typeof assignmentId !== 'string' || typeof studentId !== 'string'
+    || !UUID.test(assignmentId) || !UUID.test(studentId)) {
+    return actionFail('Invalid assignment or student.');
+  }
+
+  let ctx;
+  try {
+    ctx = await requireRole(['teacher', 'manager', 'admin']);
+    assertWriter(ctx);
+  } catch (err) {
+    if (err instanceof ApiError) return err.toActionResult();
+    return actionFail('Could not verify your permissions.');
+  }
+
+  const { data, error } = await ctx.supabase.rpc('delete_unstarted_assignment_recipient', {
+    p_assignment_id: assignmentId,
+    p_student_id: studentId,
+  });
+  if (error) {
+    console.error('Could not delete student assignment', error);
+    return actionFail('Could not delete this assignment. Please try again.');
+  }
+  if (data === 'started') {
+    return actionFail('This student has saved work for this assignment.');
+  }
+  if (data !== 'student_removed' && data !== 'assignment_deleted') {
+    return actionFail('This assignment is unavailable or you do not have permission to delete it.');
+  }
+
+  revalidatePath('/tutor/assignments');
+  revalidatePath(`/tutor/assignments/${assignmentId}`);
+  revalidatePath(`/tutor/students/${studentId}`);
+  revalidatePath('/assignments');
+  revalidatePath(`/assignments/${assignmentId}`);
+  revalidatePath('/dashboard');
+  revalidatePath('/plan');
+
+  if (data === 'assignment_deleted') redirect('/tutor/assignments');
+  return actionOk();
+}
 
 export async function addAssignmentMembers(_prev, formData) {
   const assignmentId = formData.get('assignment_id');
@@ -66,6 +112,7 @@ export async function addAssignmentMembers(_prev, formData) {
     .from('assignments_v2')
     .select('id, test_type')
     .eq('id', assignmentId)
+    .is('deleted_at', null)
     .maybeSingle();
   if (!assignment) return actionFail('Assignment not found.');
 
