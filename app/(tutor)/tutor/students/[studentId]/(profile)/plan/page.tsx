@@ -12,9 +12,11 @@
 // Scope + auth: the route lives under /tutor/students/[studentId], so a
 // plan is always bound to a specific student. RLS (can_view) governs every
 // read and every write the actions perform — an invisible student 404s.
+//
+// The page is the Study plan tab of the student shell (../layout.tsx),
+// which carries the student's name and the way back; this renders the
+// plan cards alone.
 
-import { notFound } from 'next/navigation';
-import { requireRole } from '@/lib/api/auth';
 import { adherenceSummaryLine, ADHERENCE_LABELS } from '@/lib/plan/adherence';
 import { loadStudentPlanState } from '@/lib/plan/load-plan-state';
 import { resolveTestDate, soonestUpcoming } from '@/lib/practice/official-tests';
@@ -25,6 +27,7 @@ import type { UnitOption } from './PlanEditor';
 import styles from './StudyPlan.module.css';
 
 import { storedSectionFocus } from '@/lib/plan/section-focus';
+import { requireStudentPage } from '../../_load/student';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,21 +40,10 @@ function num(obj: unknown, key: string): number | null {
   return null;
 }
 
-function studentName(p: { first_name: string | null; last_name: string | null; email: string | null }): string {
-  return [p.first_name, p.last_name].filter(Boolean).join(' ') || p.email || 'Student';
-}
-
 export default async function StudentPlanPage({ params }: PageProps) {
   const { studentId } = await params;
-  const { supabase } = await requireRole(['teacher', 'manager', 'admin']);
-
-  const { data: student } = await supabase
-    .from('profiles')
-    .select('first_name, last_name, email, target_sat_score, sat_test_date')
-    .eq('id', studentId)
-    .maybeSingle();
   // RLS: a student this tutor can't see reads as absent → 404.
-  if (!student) notFound();
+  const { supabase, student } = await requireStudentPage(studentId);
 
   const today = new Date().toISOString().slice(0, 10);
   const [{ draft, active, tasksByPlan, adherence }, { data: registrationRows }] = await Promise.all([
@@ -77,16 +69,15 @@ export default async function StudentPlanPage({ params }: PageProps) {
     title: u.title,
   }));
 
-  const name = studentName(student);
   const defaults = {
-    goalScore: (student.target_sat_score ?? draft?.goal_score ?? active?.goal_score ?? '') as number | '',
+    goalScore: (student.targetScore ?? draft?.goal_score ?? active?.goal_score ?? '') as number | '',
     // Main's order (draft, then live plan); with neither, the date the
     // student chose, else their soonest upcoming registration.
     testDate: (
       draft?.test_date
       ?? active?.test_date
       ?? resolveTestDate({
-        profileDate: student.sat_test_date,
+        profileDate: student.satTestDate,
         nextRegistration: soonestUpcoming((registrationRows ?? []).map((r) => r.test_date), today),
         today,
       })
@@ -97,24 +88,15 @@ export default async function StudentPlanPage({ params }: PageProps) {
   };
 
   return (
-    <main className={styles.container}>
-      <a href={`/tutor/students/${studentId}`} className={styles.breadcrumb}>
-        ← Back to {name}
-      </a>
-
-      <header className={styles.header}>
-        <div className={styles.eyebrow}>Study plan · SAT</div>
-        <h1 className={styles.h1}>Study plan for {name}</h1>
-        <p className={styles.sub}>
-          Start with a suggested schedule or build from scratch. Add, move, and remove units or
-          individual tasks, then activate the draft when it is ready. Regeneration keeps your edits.
-        </p>
-      </header>
-
+    <div className={styles.embedded}>
       <section className={styles.card}>
         <h2 className={styles.cardTitle}>{active || draft ? 'Build or regenerate a draft' : 'Create a plan'}</h2>
+        <p className={styles.cardSub}>
+          SAT study plan. Start with a suggested schedule or build from scratch. Add, move, and remove
+          units or individual tasks, then activate the draft when it is ready. Regeneration keeps your edits.
+        </p>
         <GeneratePlanForm
-          profileTarget={student.target_sat_score}
+          profileTarget={student.targetScore}
           studentId={studentId}
           action={generatePlanAction}
           defaults={defaults}
@@ -163,6 +145,6 @@ export default async function StudentPlanPage({ params }: PageProps) {
       {!draft && !active ? (
         <p className={styles.empty}>No plan yet — generate a starting schedule or create a blank draft above.</p>
       ) : null}
-    </main>
+    </div>
   );
 }

@@ -12,7 +12,6 @@
 import Link from 'next/link';
 import { formatRelativeShort } from '@/lib/formatters';
 import { SatActComparisonCard } from '@/lib/practice/SatActComparisonCard';
-import type { ScoreRecord } from '@/lib/practice/sat-act-comparison';
 import type { ConcordanceTest } from '@/lib/practice/sat-act-concordance';
 import { DeletePracticeTestButton } from '../DeletePracticeTestButton';
 import { OfficialScoresCard } from '../OfficialScoresCard';
@@ -20,24 +19,26 @@ import { ActOfficialScoresCard } from '../ActOfficialScoresCard';
 import { ScoreProgressChart } from '../ScoreProgressChart';
 import { TestRegistrationsCard } from '../TestRegistrationsCard';
 import { UploadBluebookCard } from '../UploadBluebookCard';
-import type { StudentDetail } from '../load';
-import type { StudentActTests } from '../load-act-tests';
+import type { TestsData } from '../_load/tabs';
+import { profileHref } from '@/lib/tutor/student-page-paths';
 import { ActCategoryGridCard, ActFormCoverageCard, ActScoresCard } from './ActTestsCards';
 import { CardHead, ProfileRow, ScorePill } from './parts';
 import s from '../StudentDetail.module.css';
 
-export function TestsTab({ d, act, satAct }: {
-  d: StudentDetail;
-  act: StudentActTests | null;
-  /** Mixed SAT + ACT students only; the card hides itself unless there
-   *  is a total on each test. */
-  satAct?: {
-    records: ScoreRecord[];
-    scale: ConcordanceTest;
-    scaleHref: (scale: ConcordanceTest) => string;
-  } | null;
+export function TestsTab({ d, scale }: {
+  d: TestsData;
+  /** Which scale the SAT vs ACT card is drawn on (`?scale=act`). */
+  scale: ConcordanceTest;
 }) {
-  const { student, scoreSummary } = d;
+  const { student, scoreSummary, act } = d;
+  const testsHref = profileHref(student.id, 'tests');
+  // Mixed SAT + ACT students only; the card hides itself unless there
+  // is a total on each test.
+  const satAct = d.satActScores && {
+    records: d.satActScores,
+    scale,
+    scaleHref: (next: ConcordanceTest) => `${testsHref}${next === 'act' ? '?scale=act' : ''}`,
+  };
   return (
     <div className={s.contentGrid}>
       <div className={s.colMain}>
@@ -79,7 +80,7 @@ export function TestsTab({ d, act, satAct }: {
               {d.testRows.map((t) => (
                 <li key={t.id} className={s.testRowWrap}>
                   <Link
-                    href={t.status === 'completed' ? `/tutor/students/${student.id}/tests/${t.id}/results` : `/tutor/students/${student.id}?tab=tests`}
+                    href={t.status === 'completed' ? `${testsHref}/${t.id}/results` : testsHref}
                     className={s.testRow}
                   >
                     <div className={s.testRowLeft}>

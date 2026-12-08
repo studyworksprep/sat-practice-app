@@ -107,6 +107,10 @@ const LEGACY_REDIRECTS = [
   { from: /^\/practice\/?$/,                   to: () => `/practice/start` },
   { from: /^\/act-practice\/?$/,               to: () => `/practice/start` },
   { from: /^\/admin\/lessons\/([^/]+)\/editor\/?$/, to: (m) => `/admin/lessons/${m[1]}` },
+  // The tutor session workspace, retired 2026-12 into the student page
+  // (its coverage table is the Coverage tab there). /tutor/sessions/… —
+  // the practice session reports — is a different, live route.
+  { from: /^\/tutor\/session\/([^/]+)\/?$/, to: (m) => `/tutor/students/${m[1]}` },
 ];
 
 function matchLegacyRedirect(pathname) {

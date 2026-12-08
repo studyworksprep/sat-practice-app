@@ -99,11 +99,10 @@ Runs on every matched request. Detected: session refresh only.
 | `app/(tutor)/tutor/roster/actions.ts` | `updateStudentProfile` | requireRole[admin|manager|teacher] + requireServiceRole |
 | `app/(tutor)/tutor/roster/invite-actions.ts` | `inviteStudentToRoster`, `revokeRosterInvitation` | requireRole[admin|manager|teacher] + assertWriter |
 | `app/(tutor)/tutor/roster/membership-actions.ts` | `removeStudentFromRoster` | requireRole[admin|manager|teacher] + assertWriter |
-| `app/(tutor)/tutor/session/[studentId]/actions.ts` | `addTutorNote`, `deleteTutorNote` | requireRole[admin|manager|teacher] |
+| `app/(tutor)/tutor/students/[studentId]/(profile)/plan/actions.ts` | `generatePlanAction`, `activatePlanAction`, `moveTaskAction`, `removeTaskAction`, `swapSkillAction`, `addTaskAction`, `regenerateWeekAction`, `moveUnitAction`, `removeUnitAction` | requireRole[admin|manager|teacher] |
 | `app/(tutor)/tutor/students/[studentId]/act-score-actions.ts` | `addActOfficialScore`, `removeActOfficialScore` | requireRole[admin|manager|teacher] + assertWriter |
 | `app/(tutor)/tutor/students/[studentId]/actions.js` | `importStudentPracticeHistory`, `addTestRegistration`, `removeTestRegistration`, `addOfficialScore`, `deleteStudentPracticeTest`, `updateOfficialScoreDomains`, `removeOfficialScore` | requireUser + assertWriter + requireServiceRole |
 | `app/(tutor)/tutor/students/[studentId]/foundation-actions.ts` | `markLessonCovered`, `unmarkLessonCovered` | requireRole[admin|manager|teacher] + assertWriter |
-| `app/(tutor)/tutor/students/[studentId]/plan/actions.ts` | `generatePlanAction`, `activatePlanAction`, `moveTaskAction`, `removeTaskAction`, `swapSkillAction`, `addTaskAction`, `regenerateWeekAction`, `moveUnitAction`, `removeUnitAction` | requireRole[admin|manager|teacher] |
 | `app/(tutor)/tutor/tagging/[unitId]/actions.ts` | `loadTaggingQuestion` | requireRole[admin|manager] |
 | `app/(tutor)/tutor/training/assignments/[id]/actions.js` | `startTrainingAssignment` | requireUser + rateLimit |
 | `app/(tutor)/tutor/training/practice/actions.js` | `createTrainingSession`, `countAvailable` | requireUser + rateLimit |
@@ -139,4 +138,4 @@ deliberately public, or fix):
 - Route `/auth/callback` (app/auth/callback/route.js)
 - Route `/auth/confirm/verify` (app/auth/confirm/verify/route.ts)
 
-_23 route handlers, 85 server-action modules enumerated._
+_23 route handlers, 84 server-action modules enumerated._

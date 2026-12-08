@@ -84,7 +84,7 @@ export default async function TutorPracticeTestResultsPage({ params }) {
           reviewLinks={reviewLinks}
           insights={insights}
           viewerNote={studentName}
-          backHref={`/tutor/students/${studentId}?tab=tests`}
+          backHref={`/tutor/students/${studentId}/tests`}
           backLabel="← Back to tests & scores"
           headerExtra={reviewControl(review, act.attempt.userId)}
         />

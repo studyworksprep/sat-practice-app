@@ -1,34 +1,7 @@
-.container {
-  max-width: 860px;
-  margin: 0 auto;
-  padding: var(--s5) var(--s4) var(--s7);
-}
-
-.breadcrumb {
-  display: inline-block;
-  margin-bottom: var(--s3);
-  color: var(--fg3);
-  font-size: 0.875rem;
-  text-decoration: none;
-}
-.breadcrumb:hover { color: var(--fg1); }
-
-.header { margin-bottom: var(--s5); }
-.eyebrow {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-app-accent);
-  margin-bottom: var(--s1);
-}
-.h1 {
-  font-family: var(--font-serif);
-  font-size: 1.75rem;
-  color: var(--fg1);
-  margin: 0 0 var(--s2);
-}
-.sub { color: var(--fg2); font-size: 0.95rem; line-height: 1.5; margin: 0; max-width: 62ch; }
+/* The Study plan tab of the tutor's student page: the shell owns the
+   page width, padding and header. */
+.embedded { min-width: 0; }
+.embedded > :last-child { margin-bottom: 0; }
 
 .card {
   background: var(--card, var(--bg-white));

@@ -17,6 +17,26 @@
   color: var(--fg1);
 }
 
+/* Inside another page's shell (the tutor's student page): that page
+   owns the width, padding and header. */
+.embedded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+  font-family: var(--font-sans);
+  color: var(--fg1);
+}
+
+/* Embedded only: the views on the left, the date range on the right. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
 .breadcrumb {
   font-size: 13px;
   color: var(--fg3);

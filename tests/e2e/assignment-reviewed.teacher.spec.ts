@@ -10,7 +10,7 @@ import { USERS } from './helpers/fixtures';
 const REVIEWED_HEADING = /^Reviewed · \d+$/;
 
 test('a tutor can mark an assignment reviewed and undo it', async ({ page }) => {
-  await page.goto(`/tutor/students/${USERS.student1.id}?tab=assignments`);
+  await page.goto(`/tutor/students/${USERS.student1.id}/assignments`);
 
   const reviewedSection = page.locator('section').filter({
     has: page.getByRole('heading', { name: REVIEWED_HEADING }),
@@ -45,7 +45,7 @@ test('the overview carries work not yet reviewed, not just open work', async ({ 
 });
 
 test('the homework report header carries the same checkbox', async ({ page }) => {
-  await page.goto(`/tutor/students/${USERS.student1.id}?tab=assignments`);
+  await page.goto(`/tutor/students/${USERS.student1.id}/assignments`);
   const links = await page.locator('li a[href^="/tutor/"]').evaluateAll(
     (as) => as.map((a) => a.getAttribute('href')),
   );
@@ -78,7 +78,7 @@ test('the homework report header carries the same checkbox', async ({ page }) =>
 });
 
 test('a finished practice-test assignment opens its results with the checkbox', async ({ page }) => {
-  await page.goto(`/tutor/students/${USERS.student1.id}?tab=assignments`);
+  await page.goto(`/tutor/students/${USERS.student1.id}/assignments`);
   // Finished rows link through /tutor/dashboard/review, which redirects
   // to the practice test's results page.
   const row = page.locator('li').filter({ hasText: 'Practice test' }).filter({ hasText: 'View report' }).first();
