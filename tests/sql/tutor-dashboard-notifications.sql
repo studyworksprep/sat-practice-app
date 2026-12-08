@@ -65,6 +65,8 @@ begin
 end;
 $$;
 
+\ir ../../supabase/migrations/20261208163034_backfill_tutor_training_notifications.sql
+
 insert into public.profiles values
   ('00000000-0000-0000-0000-000000000001', 'teacher', 'Tutor', 'One', true),
   ('00000000-0000-0000-0000-000000000002', 'teacher', 'Tutor', 'Two', true),
@@ -79,13 +81,17 @@ insert into public.teacher_student_assignments values
 insert into public.assignments_v2 (id, teacher_id, title, archived_at) values
   ('00000000-0000-0000-0000-000000000021', '00000000-0000-0000-0000-000000000003', 'New training', null),
   ('00000000-0000-0000-0000-000000000022', '00000000-0000-0000-0000-000000000003', 'Archived training', now()),
-  ('00000000-0000-0000-0000-000000000023', '00000000-0000-0000-0000-000000000003', 'Completed training', null);
+  ('00000000-0000-0000-0000-000000000023', '00000000-0000-0000-0000-000000000003', 'Completed training', null),
+  ('00000000-0000-0000-0000-000000000024', '00000000-0000-0000-0000-000000000003', 'Backfilled training', null),
+  ('00000000-0000-0000-0000-000000000025', '00000000-0000-0000-0000-000000000003', 'Older training', null);
 
 insert into public.assignment_students_v2 (assignment_id, student_id, created_at, completed_at) values
   ('00000000-0000-0000-0000-000000000021', '00000000-0000-0000-0000-000000000001', now() + interval '2 seconds', null),
   ('00000000-0000-0000-0000-000000000021', '00000000-0000-0000-0000-000000000002', now() + interval '2 seconds', null),
-  ('00000000-0000-0000-0000-000000000022', '00000000-0000-0000-0000-000000000001', now() + interval '3 seconds', null),
-  ('00000000-0000-0000-0000-000000000023', '00000000-0000-0000-0000-000000000001', now() + interval '4 seconds', now());
+  ('00000000-0000-0000-0000-000000000022', '00000000-0000-0000-0000-000000000001', now() - interval '1 day', null),
+  ('00000000-0000-0000-0000-000000000023', '00000000-0000-0000-0000-000000000001', now() - interval '1 day', now()),
+  ('00000000-0000-0000-0000-000000000024', '00000000-0000-0000-0000-000000000001', now() - interval '7 days', null),
+  ('00000000-0000-0000-0000-000000000025', '00000000-0000-0000-0000-000000000001', now() - interval '7 days 1 second', null);
 
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
@@ -93,8 +99,8 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 do $$
 begin
   if (select array_agg(label order by occurred_at desc) from public.get_tutor_dashboard_notifications())
-       is distinct from array['New training', 'New Student'] then
-    raise exception 'Expected both new events and no existing, archived or completed work';
+       is distinct from array['New training', 'New Student', 'Backfilled training'] then
+    raise exception 'Expected the backfill boundary and new events, excluding older, archived and completed work';
   end if;
 
   begin
@@ -109,11 +115,12 @@ begin
 
   insert into public.tutor_notification_reads (tutor_id, kind, subject_id, occurred_at)
   select auth.uid(), kind, subject_id, occurred_at
-  from public.get_tutor_dashboard_notifications() where kind = 'assignment'
+  from public.get_tutor_dashboard_notifications()
+  where kind = 'assignment' and subject_id = '00000000-0000-0000-0000-000000000024'
   on conflict do nothing;
 
-  if (select array_agg(kind) from public.get_tutor_dashboard_notifications())
-       is distinct from array['student'] then
+  if (select array_agg(label order by occurred_at desc) from public.get_tutor_dashboard_notifications())
+       is distinct from array['New training', 'New Student'] then
     raise exception 'Acknowledgment did not clear exactly the clicked notification';
   end if;
 end;
