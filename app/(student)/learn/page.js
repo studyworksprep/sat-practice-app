@@ -1,5 +1,4 @@
-// Student · Learn. Lesson library + entry point to the Getting
-// Started tutorial. Server Component — lessons, topics, and
+// Student · Learn. Server Component — lessons, topics, and
 // progress all resolve server-side; the legacy version fetched
 // /api/lessons three times from a useEffect.
 //
@@ -12,8 +11,6 @@ import { requireUser } from '@/lib/api/auth';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import { estimateLessonMinutes, formatLessonDuration } from '@/lib/lesson/duration.mjs';
 import { Card } from '@/lib/ui/Card';
-import { IconTile } from '@/lib/ui/IconTile';
-import { BookOpenIcon } from '@/lib/ui/icons';
 import { LearnFilter } from './LearnFilter';
 import s from './Learn.module.css';
 
@@ -109,22 +106,6 @@ export default async function StudentLearnPage({ searchParams }) {
         title="Lessons"
         description="Short lessons on each skill. Search, or filter by topic."
       />
-
-      <a href="/learn/getting-started" className={s.gettingStartedLink}>
-        <Card tone="info" className={s.gettingStartedCard}>
-          <IconTile icon={BookOpenIcon} palette="navy" size="md" className={s.gettingStartedIcon} />
-          <div className={s.gettingStartedBody}>
-            <div className={s.gettingStartedTitle}>
-              Getting Started: Your Guide to SAT Practice
-            </div>
-            <p className={s.gettingStartedSub}>
-              New here? Learn how to build practice sets, take practice
-              tests, run review drills, use flashcards, and more.
-            </p>
-          </div>
-          <span className={s.gettingStartedArrow} aria-hidden="true">→</span>
-        </Card>
-      </a>
 
       <LearnFilter currentQuery={query} currentDomain={domainFilter} domains={domains} />
 
