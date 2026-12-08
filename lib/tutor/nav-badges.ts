@@ -1,7 +1,5 @@
-// Sidebar counts for the tutor shell: "N behind" on Roster and
-// "N late" on Assignments. Same idea as the student shell's Review /
-// Assignments counts: a small number on the link that says where the
-// waiting work is, before the tutor opens the page.
+// Sidebar counts for the tutor shell. Each badge uses the same
+// scope as the page it links to.
 //
 // The counts reuse the definitions the pages themselves use, so the
 // badge and the page never disagree:
@@ -9,6 +7,8 @@
 //     `behind` per computeAdherence (the roster's Plan column).
 //   - Assignments "late": an active (not archived) assignment the
 //     tutor sent, past its due date, with unfinished, unreviewed work.
+//   - Assigned to me "pending": an active SAT training assignment
+//     the tutor received and has yet to complete.
 //
 // The pure counting half lives here so it can be unit-tested without
 // a database; loadTutorNavBadges is the I/O half. Every read is
@@ -17,6 +17,7 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/server';
 import { computeAdherence, type AdherenceTask } from '../plan/adherence.ts';
 import { isPastDueDate } from '../formatters.js';
+import { TRAINING_ASSIGNMENTS_HREF } from '../ui/nav-links.ts';
 
 export interface NavBadgeCount {
   label: string;
@@ -68,16 +69,18 @@ export function countLateAssignments(rows: readonly AssignmentRow[], nowMs: numb
 }
 
 export function buildTutorNavBadges(
-  { behind, late }: { behind: number; late: number },
+  { behind, late, trainingPending }: { behind: number; late: number; trainingPending: number },
 ): Record<string, NavBadgeCount> {
   const badges: Record<string, NavBadgeCount> = {};
   if (behind > 0) badges[ROSTER_HREF] = { label: `${behind} behind`, tone: 'neutral' };
   if (late > 0) badges[ASSIGNMENTS_HREF] = { label: `${late} late`, tone: 'alert' };
+  if (trainingPending > 0) {
+    badges[TRAINING_ASSIGNMENTS_HREF] = { label: `${trainingPending} pending`, tone: 'neutral' };
+  }
   return badges;
 }
 
-/** Roster + Assignments counts for a teacher or manager. Admins get none:
- *  their sidebar is the platform union, and their "roster" is everyone. */
+/** Navigation counts for a teacher or manager. */
 export async function loadTutorNavBadges(
   supabase: TypedSupabaseClient,
   userId: string,
@@ -87,7 +90,7 @@ export async function loadTutorNavBadges(
 
   // Profiles and plans are RLS-scoped (can_view), the same reads the
   // roster page makes, so the count covers exactly the roster's students.
-  const [students, plans, assignments] = await Promise.all([
+  const [students, plans, assignments, trainingAssignments] = await Promise.all([
     supabase.from('profiles').select('id, is_active').eq('role', 'student'),
     supabase.from('study_plans')
       .select('student_id, plan_tasks(status, scheduled_date)')
@@ -98,6 +101,14 @@ export async function loadTutorNavBadges(
       .is('deleted_at', null)
       .is('archived_at', null)
       .not('due_date', 'is', null),
+    // Same SAT scope as the training assignments inbox, counted in Postgres.
+    supabase.from('assignment_students_v2')
+      .select('assignment:assignments_v2!inner(id)', { count: 'exact', head: true })
+      .eq('student_id', userId)
+      .eq('test_type', 'sat')
+      .is('completed_at', null)
+      .is('assignment.archived_at', null)
+      .is('assignment.deleted_at', null),
   ]);
 
   let behind = 0;
@@ -113,5 +124,7 @@ export async function loadTutorNavBadges(
     ? 0
     : countLateAssignments((assignments.data ?? []) as AssignmentRow[], Date.now());
 
-  return buildTutorNavBadges({ behind, late });
+  const trainingPending = trainingAssignments.error ? 0 : (trainingAssignments.count ?? 0);
+
+  return buildTutorNavBadges({ behind, late, trainingPending });
 }

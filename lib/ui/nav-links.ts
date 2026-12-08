@@ -55,6 +55,8 @@ export interface NavLink {
   /** Extra pathname prefixes that light this link up (the layouts are
    *  Server Components, so matchers must be serializable strings). */
   matchPrefix?: string | readonly string[];
+  /** Nested route handled by a separate navigation link. */
+  excludePrefix?: string;
   /** Sidebar icon key (resolved by AppSidebar). AppNav ignores it. */
   icon?: NavIconName;
 }
@@ -178,13 +180,18 @@ const TUTOR_PERFORMANCE: NavLink = {
 };
 // The Train context is the teacher's own SAT practice and review —
 // kept separate from the rosters they teach. The matchPrefix lights
-// up for everything under /tutor/training, including the practice
-// runner + assignment + review subpages, and also the shared-infra
+// up for the practice and review routes under /tutor/training and the shared-infra
 // /practice/test/* surfaces a tutor reaches via /tutor/training/tests
 // → "Launch test".
+export const TRAINING_ASSIGNMENTS_HREF = '/tutor/training/assignments';
+
 const TUTOR_TRAIN: NavLink = {
   href: '/tutor/training', label: 'Train', icon: 'train',
   matchPrefix: ['/tutor/training', '/practice/test', '/flashcards'],
+  excludePrefix: TRAINING_ASSIGNMENTS_HREF,
+};
+const TUTOR_TRAINING_ASSIGNMENTS: NavLink = {
+  href: TRAINING_ASSIGNMENTS_HREF, label: 'Assigned to me', icon: 'plan',
 };
 const MANAGER_TEACHERS: NavLink = {
   href: '/tutor/teachers', label: 'Teachers', icon: 'teachers',
@@ -205,6 +212,7 @@ const BASE_TUTOR_LINKS: readonly NavLink[] = [
   TUTOR_ASSIGNMENTS,
   TUTOR_PERFORMANCE,
   TUTOR_TRAIN,
+  TUTOR_TRAINING_ASSIGNMENTS,
 ];
 
 // ── Admin navigation: three clusters ─────────────────────────────
@@ -287,7 +295,7 @@ const TEACH_LINKS_FOR_ADMIN: readonly NavLink[] = [
   { ...MANAGER_TEACHERS, icon: 'teachers' },
 ];
 
-const TRAIN_LINKS_FOR_ADMIN: readonly NavLink[] = [TUTOR_TRAIN];
+const TRAIN_LINKS: readonly NavLink[] = [TUTOR_TRAIN, TUTOR_TRAINING_ASSIGNMENTS];
 
 /** Admin top-bar union. Dividers are { kind: 'divider' } sentinels —
  *  AppNav renders them as a thin vertical hairline between clusters
@@ -298,7 +306,7 @@ export function adminLinks(): NavItem[] {
     { kind: 'divider' },
     ...TEACH_LINKS_FOR_ADMIN,
     { kind: 'divider' },
-    ...TRAIN_LINKS_FOR_ADMIN,
+    ...TRAIN_LINKS,
   ];
 }
 
@@ -411,14 +419,14 @@ const TEACHER_SECTIONS: readonly NavSection[] = [
   { title: 'Teach', links: [TUTOR_DASHBOARD, TUTOR_ROSTER, TUTOR_LESSONS] },
   { title: 'Assign', links: [TUTOR_ASSIGNMENTS, TUTOR_LESSON_PACKS] },
   { title: 'Analyze', links: [TUTOR_PERFORMANCE] },
-  { title: 'Train', links: [TUTOR_TRAIN] },
+  { title: 'Train', links: TRAIN_LINKS },
   { title: 'Contribute', links: [CONTRIBUTE] },
 ];
 
 const ADMIN_SECTIONS: readonly NavSection[] = [
   { title: 'Operate', links: OPERATE_LINKS },
   { title: 'Teach', links: TEACH_LINKS_FOR_ADMIN },
-  { title: 'Train', links: TRAIN_LINKS_FOR_ADMIN },
+  { title: 'Train', links: TRAIN_LINKS },
 ];
 
 /** Sidebar sections for the tutor/admin trees. Mirrors
@@ -437,7 +445,7 @@ export function tutorSectionsForRole(role: string, opts: TutorNavOptions = {}): 
 }
 
 // ── Active-link matching ─────────────────────────────────────────
-// A link is active when its href is an exact pathname match, when the
+// Unless the route is excluded, a link is active for an exact match, when the
 // pathname starts with `${href}/` (so a nested route like
 // /practice/s/abc/0 highlights its parent), or when the link supplies
 // a matchPrefix that the pathname starts with. Shared by AppNav and
@@ -445,6 +453,9 @@ export function tutorSectionsForRole(role: string, opts: TutorNavOptions = {}): 
 // URL belongs to.
 
 export function isActive(pathname: string, link: NavLink): boolean {
+  const excluded = link.excludePrefix;
+  if (excluded && (pathname === excluded || pathname.startsWith(`${excluded}/`))) return false;
+
   const prefixes = Array.isArray(link.matchPrefix)
     ? link.matchPrefix
     : link.matchPrefix

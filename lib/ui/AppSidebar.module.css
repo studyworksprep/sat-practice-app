@@ -437,13 +437,21 @@
   color: var(--color-diff-hard-fg);
 }
 
-/* Icon rail: no room for labels — the link title carries the count. */
-.shellCollapsed .headerSlot,
-.shellCollapsed .badge { display: none; }
-
-@media (max-width: 767px) {
-  .shellCollapsed .headerSlot { display: block; }
-  .shellCollapsed .badge { display: inline-flex; }
+/* On the icon rail the dot is visible and the link label carries the count. */
+@media (min-width: 768px) {
+  .shellCollapsed .headerSlot { display: none; }
+  .shellCollapsed .link { position: relative; }
+  .shellCollapsed .badge {
+    position: absolute;
+    inset: 4px 10px auto auto;
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+    background: var(--color-app-primary);
+  }
+  .shellCollapsed .badgeAlert { background: var(--color-diff-hard-fg); }
 }
 
 /* ---------- Phone tab bar (students, <768px) ----------

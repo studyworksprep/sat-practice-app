@@ -422,12 +422,14 @@ function SidebarLink({
   badge: NavBadge | null;
 }) {
   const Icon = link.icon ? NAV_ICONS[link.icon] : null;
+  const collapsedLabel = collapsed ? (badge ? `${link.label} · ${badge.label}` : link.label) : undefined;
   return (
     <Link
       href={link.href}
       className={active ? `${s.link} ${s.linkActive}` : s.link}
       aria-current={active ? 'page' : undefined}
-      title={collapsed ? (badge ? `${link.label} · ${badge.label}` : link.label) : undefined}
+      title={collapsedLabel}
+      aria-label={collapsedLabel}
     >
       {Icon ? (
         <IconTile
