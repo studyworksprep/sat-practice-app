@@ -3,10 +3,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireUser, requireServiceRole } from '@/lib/api/auth';
+import { assertWriter, requireUser, requireServiceRole } from '@/lib/api/auth';
 import { actionOk, actionFail, ApiError } from '@/lib/api/response';
 import { recomputeAttemptScores } from '@/lib/practice-test/recompute-scores';
-import { isDuplicateError, parseTestType, validateSectionScores, withArticle } from '@/lib/practice/official-tests';
+import { isDuplicateError, parseDomainScores, parseTestType, SAT_DOMAIN_SELECT, validateSectionScores, withArticle } from '@/lib/practice/official-tests';
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -98,11 +98,6 @@ export async function importStudentPracticeHistory(_prev, formData) {
 // mutation pattern.
 // ──────────────────────────────────────────────────────────────
 
-const SAT_DOMAIN_FIELDS = [
-  'domain_ini', 'domain_cas', 'domain_eoi', 'domain_sec',
-  'domain_alg', 'domain_atm', 'domain_pam', 'domain_geo',
-];
-
 async function authorizeStudentEdit(studentId) {
   let ctx;
   try {
@@ -182,11 +177,9 @@ export async function addOfficialScore(_prev, formData) {
   const auth = await authorizeStudentEdit(studentId);
   if (!auth.ok) return auth.result;
 
-  const parseDomain = (raw) => {
-    if (raw == null || raw === '') return null;
-    const n = parseInt(String(raw), 10);
-    return n >= 1 && n <= 7 ? n : null;
-  };
+  const domains = parseDomainScores(formData);
+  if (!domains.ok) return actionFail(domains.error);
+
   const row = {
     student_id: studentId,
     test_date: testDate,
@@ -195,15 +188,13 @@ export async function addOfficialScore(_prev, formData) {
     composite_score: rw + math,
     test_type: testType,
     created_by: auth.ctx.user.id,
+    ...domains.scores,
   };
-  for (const key of SAT_DOMAIN_FIELDS) {
-    row[key] = parseDomain(formData.get(key));
-  }
 
   const { error, data } = await auth.ctx.supabase
     .from('sat_official_scores')
     .insert(row)
-    .select(`id, test_date, rw_score, math_score, composite_score, created_at, test_type, ${SAT_DOMAIN_FIELDS.join(', ')}`)
+    .select(`id, test_date, rw_score, math_score, composite_score, created_at, test_type, ${SAT_DOMAIN_SELECT}`)
     .single();
   if (error) {
     // One row per sitting. When the student already self-reported this
@@ -329,6 +320,39 @@ export async function deleteStudentPracticeTest(_prev, formData) {
 
   revalidatePath(`/tutor/students/${studentId}`);
   return actionOk({ id: attemptId });
+}
+
+export async function updateOfficialScoreDomains(_prev, formData) {
+  const studentId = String(formData.get('student_id') ?? '');
+  const id = String(formData.get('id') ?? '');
+  if (!studentId || !id) return actionFail('Student and score are required.');
+
+  const auth = await authorizeStudentEdit(studentId);
+  if (!auth.ok) return auth.result;
+  try {
+    assertWriter(auth.ctx);
+  } catch (error) {
+    if (error instanceof ApiError) return error.toActionResult();
+    throw error;
+  }
+
+  const domains = parseDomainScores(formData);
+  if (!domains.ok) return actionFail(domains.error);
+  if (Object.keys(domains.scores).length === 0) return actionOk({ id });
+
+  const { data, error } = await auth.ctx.supabase
+    .from('sat_official_scores')
+    .update(domains.scores)
+    .eq('id', id)
+    .eq('student_id', studentId)
+    .select('id')
+    .maybeSingle();
+  if (error) return actionFail(error.message);
+  if (!data) return actionFail('This score is no longer available.');
+
+  revalidatePath(`/tutor/students/${studentId}`);
+  revalidatePath('/performance');
+  return actionOk({ id });
 }
 
 export async function removeOfficialScore(_prev, formData) {

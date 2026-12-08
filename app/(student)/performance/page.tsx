@@ -25,6 +25,7 @@ import {
   isSelfReported,
   parseTestType,
   resolveTestDate,
+  SAT_DOMAIN_FIELDS,
   soonestUpcoming,
 } from '@/lib/practice/official-tests';
 import type { ActOfficialScoreRow } from '@/lib/practice/act-official-scores';
@@ -102,7 +103,11 @@ async function loadTestsPanel(
         .order('test_date', { ascending: true }),
       supabase
         .from('sat_official_scores')
-        .select('id, student_id, test_date, test_type, rw_score, math_score, composite_score, created_by')
+        .select(`
+          id, student_id, test_date, test_type, rw_score, math_score, composite_score, created_by,
+          domain_ini, domain_cas, domain_eoi, domain_sec,
+          domain_alg, domain_atm, domain_pam, domain_geo
+        `)
         .eq('student_id', user.id)
         .order('test_date', { ascending: false }),
       supabase.from('profiles').select('sat_test_date').eq('id', user.id).maybeSingle(),
@@ -129,6 +134,10 @@ async function loadTestsPanel(
     rw_score: r.rw_score,
     math_score: r.math_score,
     composite_score: r.composite_score,
+    domains: SAT_DOMAIN_FIELDS.flatMap(([key, label]) => {
+      const band = r[key];
+      return band == null ? [] : [{ key, label, band }];
+    }),
     mine: isSelfReported(r),
   }));
 

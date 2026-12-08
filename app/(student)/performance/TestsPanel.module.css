@@ -164,6 +164,35 @@
   font-variant-numeric: tabular-nums;
 }
 
+.scoreDomains {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--fg2);
+}
+.scoreDomains dl {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.scoreDomains dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.scoreDomains dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.scoreDomains summary,
+.domainDisclosure summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-app-accent);
+}
+
 /* ---------- Awaiting scores ---------- */
 
 .awaiting {
