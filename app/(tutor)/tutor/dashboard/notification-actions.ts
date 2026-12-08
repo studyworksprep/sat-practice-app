@@ -10,7 +10,7 @@ export async function openTutorNotification(
   _previous: { error: string } | null,
   formData: FormData,
 ) {
-  const { user, profile, supabase, actingAs } = await requireRole(['teacher', 'manager', 'admin']);
+  const { user, profile, supabase } = await requireRole(['teacher', 'manager', 'admin']);
   const kind = formData.get('kind');
   const subjectId = formData.get('subject_id');
   const occurredAt = formData.get('occurred_at');
@@ -20,7 +20,7 @@ export async function openTutorNotification(
     return { error: 'This notification could not be opened. Refresh the dashboard and try again.' };
   }
 
-  if (!profile.is_demo && !actingAs) {
+  if (!profile.is_demo) {
     const { error } = await supabase.from('tutor_notification_reads').upsert({
       tutor_id: user.id,
       kind,
