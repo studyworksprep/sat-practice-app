@@ -45,9 +45,7 @@ export default async function TutorTreeLayout({ children }) {
   // tools such as Contribute.
   const navOpts = { studyworks: profile.subscription_exempt === true };
 
-  // "N behind" on Roster, "N late" on Assignments (teachers and
-  // managers only; see lib/tutor/nav-badges). Loaded alongside the
-  // flag read so the counts don't add a round trip to every page.
+  // Load navigation counts alongside the sidebar rollout flag.
   const [sidebarOn, badges] = await Promise.all([
     sidebarEnabledFor(profile.role),
     loadTutorNavBadges(supabase, user.id, profile.role),
