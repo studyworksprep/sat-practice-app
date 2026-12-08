@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { formatDate, isPastDueDate } from '@/lib/formatters';
 import type { SubjectCode } from '@/lib/types';
-import type { StudentAssignment } from '../load';
+import type { StudentAssignment } from '../_load/assignments';
 import { ReviewedCheckbox } from '@/lib/tutor/ReviewedCheckbox';
 import { reviewStateOf } from '@/lib/tutor/assignment-review-state';
 import s from '../StudentDetail.module.css';

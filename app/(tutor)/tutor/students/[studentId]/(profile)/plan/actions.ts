@@ -92,7 +92,6 @@ function revalidateFor(fd: FormData): void {
   revalidatePath('/dashboard');
   revalidatePath('/plan');
   revalidatePath('/tutor/roster');
-  if (UUID_RE.test(studentId)) revalidatePath(`/tutor/session/${studentId}`);
 }
 
 export async function moveTaskAction(

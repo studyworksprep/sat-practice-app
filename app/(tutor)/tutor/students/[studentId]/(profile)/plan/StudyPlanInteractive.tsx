@@ -54,7 +54,7 @@ export function GeneratePlanForm({ studentId, action, defaults, profileTarget, h
         {profileTarget != null ? <div className={styles.field}>
           <span className={styles.label}>Target score</span>
           <span>{profileTarget} · From student profile</span>
-          <Link href={`/tutor/students/${studentId}`} className={styles.cardSub}>Edit student profile</Link>
+          <Link href={`/tutor/students/${studentId}/settings`} className={styles.cardSub}>Edit under Settings</Link>
         </div> : <label className={styles.field}>
           <span className={styles.label}>Target score</span>
           <input

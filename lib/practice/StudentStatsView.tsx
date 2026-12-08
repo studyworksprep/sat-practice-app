@@ -12,7 +12,10 @@
 //
 // Layout: PageHeader (with the date-range switch), a stat strip, then
 // one tab at a time (links, `?tab=`, so each tab is a plain server
-// render):
+// render). With `embedded` (the tutor's student page, which has its own
+// header and tab bar) there is no page header: the views and the date
+// range sit in one row of switches above the stat strip.
+//
 //   - Overview     — SAT accuracy by domain and difficulty, and the
 //                    same split for practice vs practice tests
 //   - All skills   — every SAT skill split by difficulty, grouped by
@@ -117,6 +120,9 @@ interface Props {
   /** Overrides the Test date tile (the student page passes the date
    *  their countdown uses; the tutor view shows the profile date). */
   testDate?: string | null;
+  /** Rendered inside another page's shell: no <main>, breadcrumb or
+   *  page header (h1, eyebrow, subtitle and back link are not shown). */
+  embedded?: boolean;
 }
 
 export async function StudentStatsView({
@@ -135,6 +141,7 @@ export async function StudentStatsView({
   subtitle,
   testsPanel,
   testDate,
+  embedded = false,
 }: Props) {
   const tab: StatsTab = requestedTab === TESTS_TAB.id && !testsPanel ? 'overview' : requestedTab;
   const tabs = testsPanel ? [...STATS_TABS, TESTS_TAB] : STATS_TABS;
@@ -369,34 +376,60 @@ export async function StudentStatsView({
   const noPractice = (kind: string) =>
     days == null ? `No ${kind}practice yet.` : `No ${kind}practice in the last ${days} days.`;
 
+  const tabLabel = (t: (typeof tabs)[number]) =>
+    focus === 'act' && t.id === 'skills' ? 'All categories'
+      : focus === 'act' && t.id === TESTS_TAB.id ? 'Official scores'
+        : t.label;
+  const rangeSwitch = (
+    <nav className={s.switch} aria-label="Date range">
+      {STATS_RANGES.map((r) => (
+        <Link
+          key={r.id}
+          href={hrefFor({ range: r.id })}
+          className={r.id === range ? `${s.switchItem} ${s.switchOn}` : s.switchItem}
+          aria-current={r.id === range ? 'true' : undefined}
+          scroll={false}
+        >
+          {r.label}
+        </Link>
+      ))}
+    </nav>
+  );
+  const Shell = embedded ? 'div' : 'main';
+
   return (
-    <main className={s.container}>
-      {backHref && (
+    <Shell className={embedded ? s.embedded : s.container}>
+      {!embedded && backHref && (
         <Link href={backHref} className={s.breadcrumb}>
           ← {displayBackLabel}
         </Link>
       )}
 
-      <PageHeader
-        eyebrow={displayEyebrow}
-        title={displayH1}
-        description={subtitle}
-        actions={
-          <nav className={s.switch} aria-label="Date range">
-            {STATS_RANGES.map((r) => (
+      {embedded ? (
+        <div className={s.toolbar}>
+          <nav className={s.switch} aria-label="Statistics views">
+            {tabs.map((t) => (
               <Link
-                key={r.id}
-                href={hrefFor({ range: r.id })}
-                className={r.id === range ? `${s.switchItem} ${s.switchOn}` : s.switchItem}
-                aria-current={r.id === range ? 'true' : undefined}
+                key={t.id}
+                href={tabHref(t.id)}
+                className={t.id === tab ? `${s.switchItem} ${s.switchOn}` : s.switchItem}
+                aria-current={t.id === tab ? 'page' : undefined}
                 scroll={false}
               >
-                {r.label}
+                {tabLabel(t)}
               </Link>
             ))}
           </nav>
-        }
-      />
+          {rangeSwitch}
+        </div>
+      ) : (
+        <PageHeader
+          eyebrow={displayEyebrow}
+          title={displayH1}
+          description={subtitle}
+          actions={rangeSwitch}
+        />
+      )}
 
       {/* ---------- Stat strip ---------- */}
       <section className={s.statsRow} aria-label="Summary">
@@ -428,22 +461,22 @@ export async function StudentStatsView({
         )}
       </section>
 
-      {/* ---------- Tabs ---------- */}
-      <nav className={s.tabs} aria-label="Statistics views">
-        {tabs.map((t) => (
-          <Link
-            key={t.id}
-            href={tabHref(t.id)}
-            className={t.id === tab ? `${s.tab} ${s.tabOn}` : s.tab}
-            aria-current={t.id === tab ? 'page' : undefined}
-            scroll={false}
-          >
-            {focus === 'act' && t.id === 'skills' ? 'All categories'
-              : focus === 'act' && t.id === TESTS_TAB.id ? 'Official scores'
-                : t.label}
-          </Link>
-        ))}
-      </nav>
+      {/* ---------- Tabs (embedded: the switch row above) ---------- */}
+      {!embedded && (
+        <nav className={s.tabs} aria-label="Statistics views">
+          {tabs.map((t) => (
+            <Link
+              key={t.id}
+              href={tabHref(t.id)}
+              className={t.id === tab ? `${s.tab} ${s.tabOn}` : s.tab}
+              aria-current={t.id === tab ? 'page' : undefined}
+              scroll={false}
+            >
+              {tabLabel(t)}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {tab === TESTS_TAB.id && testsPanel}
 
@@ -743,7 +776,7 @@ export async function StudentStatsView({
             )}
         </>
       )}
-    </main>
+    </Shell>
   );
 }
 

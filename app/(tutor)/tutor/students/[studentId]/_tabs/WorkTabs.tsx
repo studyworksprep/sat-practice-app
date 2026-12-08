@@ -6,20 +6,25 @@
 import Link from 'next/link';
 import { formatReportTimestamp } from '@/lib/practice/report-dates';
 import { splitForReview } from '@/lib/tutor/assignment-review';
-import type { StudentDetail } from '../load';
+import type { StudentAssignments } from '../_load/assignments';
+import type { PracticeSessionRow } from '../_load/tabs';
+import { profileHref } from '@/lib/tutor/student-page-paths';
 import { AssignmentRow, CardHead } from './parts';
 import s from '../StudentDetail.module.css';
 
-export function AssignmentsTab({ d }: { d: StudentDetail }) {
-  const id = d.student.id;
-  const { toReview, open, reviewed } = splitForReview(d.assignments);
-  const row = (a: StudentDetail['assignments'][number]) => (
+export function AssignmentsTab({ studentId: id, viewerId, work }: {
+  studentId: string;
+  viewerId: string;
+  work: StudentAssignments;
+}) {
+  const { toReview, open, reviewed } = splitForReview(work.assignments);
+  const row = (a: StudentAssignments['assignments'][number]) => (
     <AssignmentRow
       key={a.id}
       a={a}
-      reportSessionId={d.reportSessionByAssignment.get(a.id) ?? null}
+      reportSessionId={work.reportSessionByAssignment.get(a.id) ?? null}
       studentId={id}
-      viewerId={d.viewerId}
+      viewerId={viewerId}
     />
   );
   const actions = (
@@ -34,7 +39,7 @@ export function AssignmentsTab({ d }: { d: StudentDetail }) {
       <Link href={`/tutor/assignments/new?student=${id}`} className={s.cardHeaderLink}>+ New assignment</Link>
     </>
   );
-  if (d.assignments.length === 0) {
+  if (work.assignments.length === 0) {
     return (
       <section className={s.card}>
         <CardHead title="Assignments">{actions}</CardHead>
@@ -70,21 +75,20 @@ export function AssignmentsTab({ d }: { d: StudentDetail }) {
   );
 }
 
-export function PracticeTab({ d }: { d: StudentDetail }) {
-  const id = d.student.id;
+export function PracticeTab({ studentId: id, sessions }: { studentId: string; sessions: PracticeSessionRow[] }) {
   return (
     <section className={s.card}>
       <CardHead title="Recent practice sessions">
-        <Link href={`/tutor/students/${id}/stats`} className={s.cardHeaderLink}>All statistics →</Link>
+        <Link href={profileHref(id, 'stats')} className={s.cardHeaderLink}>All statistics →</Link>
       </CardHead>
       <p className={s.cardSub}>
         Self-guided sets and drills. Work done for an assignment shows under Assignments.
       </p>
-      {d.sessions.length === 0 ? (
+      {sessions.length === 0 ? (
         <p className={s.empty}>No practice sessions yet.</p>
       ) : (
         <ul className={s.sessionList}>
-          {d.sessions.map((row) => (
+          {sessions.map((row) => (
             <li key={row.id}>
               <Link href={`/tutor/sessions/${row.id}`} className={s.sessionRow}>
                 <div className={s.sessionRowLeft}>

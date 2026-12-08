@@ -6,12 +6,12 @@ import { formatDate } from '@/lib/formatters';
 import { EditTargetStartButton } from '../EditTargetStartModal';
 import { ExtendedTimeCard } from '../ExtendedTimeCard';
 import { StepBackOffersCard } from '../StepBackOffersCard';
-import type { StudentDetail } from '../load';
+import type { StudentProfile } from '../_load/student';
+import type { SettingsData } from '../_load/tabs';
 import { CardHead, ProfileRow } from './parts';
 import s from '../StudentDetail.module.css';
 
-export function SettingsTab({ d }: { d: StudentDetail }) {
-  const { student, settings } = d;
+export function SettingsTab({ student, settings }: { student: StudentProfile; settings: SettingsData }) {
   return (
     <div className={s.settingsGrid}>
       <section className={s.card}>

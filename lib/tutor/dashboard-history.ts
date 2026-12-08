@@ -13,7 +13,7 @@ export function parseHistory(value: string | null): DashboardHistoryState {
 }
 
 export function studentFromPath(path: string) {
-  return path.match(/^\/tutor\/(?:students|session)\/([^/]+)(?:\/|$)/)?.[1]
+  return path.match(/^\/tutor\/students\/([^/]+)(?:\/|$)/)?.[1]
     ?? path.match(/^\/tutor\/assignments\/[^/]+\/students\/([^/]+)(?:\/|$)/)?.[1]
     ?? null;
 }

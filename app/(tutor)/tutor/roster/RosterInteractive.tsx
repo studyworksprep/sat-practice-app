@@ -8,9 +8,9 @@
 //            Score / goal / Test / Assignments / [Foundations] / actions
 //   Past   — Name / Starting / Final / Impact / Target / Reach / Restore
 //
-// Each active row has one visible action, Session; everything else
-// (assign work, the study plan, quick edit, archive) sits in the row's
-// ⋯ menu so the table reads as a list of students, not of buttons.
+// The student's name opens their page; a row's actions (assign work,
+// the study plan, quick edit, archive) sit in its ⋯ menu so the table
+// reads as a list of students, not of buttons.
 //
 // The default sort, "Needs attention first", ranks by the weight from
 // lib/tutor/dashboard-attention (plan behind, overdue work, a week
@@ -261,10 +261,7 @@ function ActiveTable({ students, canEdit, onEdit, showFoundations, nowMs }: {
                 </td>
               )}
               <td className={s.tdAction}>
-                <div className={s.actionRow}>
-                  <Link href={`/tutor/session/${st.id}`} className={s.sessionBtn}>Session</Link>
-                  <RowMenu student={st} canEdit={canEdit} onEdit={onEdit} />
-                </div>
+                <RowMenu student={st} canEdit={canEdit} onEdit={onEdit} />
               </td>
             </tr>
           ))}

@@ -198,24 +198,6 @@
 .accessWarn { background: #fef2f2; color: #b91c1c; }
 .accessInfo { background: var(--color-slate-100, #f1f5f9); color: var(--fg2, #475569); }
 
-/* The row's one visible action: the session workspace. */
-.sessionBtn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  background: var(--color-navy-900);
-  border: 1px solid var(--color-navy-900);
-  color: #fff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.sessionBtn:hover { background: var(--color-app-primary-hover, #243b53); color: #fff; }
-
 /* ---------- Row ⋯ menu ---------- */
 
 .menuWrap { position: relative; display: inline-flex; white-space: normal; text-align: left; }
@@ -415,15 +397,6 @@
 }
 .btnSecondary:hover { background: var(--color-slate-100); }
 .btnSecondary:disabled { opacity: 0.6; cursor: not-allowed; }
-
-/* ---------- Per-row action cluster ---------- */
-
-.actionRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  justify-content: flex-end;
-}
 
 .restoreBtn {
   background: var(--color-app-accent-soft);
