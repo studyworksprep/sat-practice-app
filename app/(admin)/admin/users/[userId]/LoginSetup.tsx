@@ -11,6 +11,8 @@ import {
   isPlaceholderEmail,
   type LoginSetupMetadata,
 } from '@/lib/email/loginSetup';
+import { isStaffSessionTimestamp } from '@/lib/act-as/core';
+import type { ActAsHistoryEntry } from '@/lib/act-as/server';
 import { LoginSetupCard, type LoginState } from './LoginSetupCard';
 
 interface LoginSetupProps {
@@ -20,9 +22,12 @@ interface LoginSetupProps {
     welcome_email_sent_at: string | null;
     lessonworks_student_id: string | null;
   };
+  /** Sign-in-as sessions against this account. Starting one mints a
+   *  login for the student, which moves the two timestamps below. */
+  actAsHistory?: ActAsHistoryEntry[];
 }
 
-export async function LoginSetup({ subject }: LoginSetupProps) {
+export async function LoginSetup({ subject, actAsHistory = [] }: LoginSetupProps) {
   let state: LoginState | null = null;
   let loadError: string | null = null;
   try {
@@ -40,7 +45,9 @@ export async function LoginSetup({ subject }: LoginSetupProps) {
         placeholder: isPlaceholderEmail(u.email),
         emailConfirmedAt: u.email_confirmed_at ?? null,
         lastSignInAt: u.last_sign_in_at ?? null,
+        lastSignInByStaff: isStaffSessionTimestamp(u.last_sign_in_at, actAsHistory),
         recoverySentAt: u.recovery_sent_at ?? null,
+        recoveryByStaff: isStaffSessionTimestamp(u.recovery_sent_at, actAsHistory),
         setupSentAt: setup?.sent_at ?? null,
         setupUsedAt: setup?.used_at ?? null,
       };

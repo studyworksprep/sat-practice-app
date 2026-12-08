@@ -1,6 +1,14 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { entitlementsGateEnabled } from './lib/flags';
+import {
+  ACT_AS_ACTOR_HEADER,
+  ACT_AS_COOKIE,
+  ACT_AS_SESSION_HEADER,
+  actAsHomePath,
+  isActAsBlockedPath,
+} from './lib/act-as/core';
+import { resolveActAsOverlay } from './lib/act-as/overlay';
 
 // entitlements_gate (§1.5 switchover): when 'on', the subscription gate
 // below resolves access through the has_plan() SQL resolver instead of
@@ -141,6 +149,9 @@ export async function proxy(request) {
 
   const cookiesToSet = new Map();
   const authHeaders = new Headers();
+  // Set when the browser carries a sign-in-as cookie that no longer
+  // matches a live session; every response path then removes it.
+  let dropActAsCookie = false;
 
   // Every response path must retain session-cookie updates, including
   // redirects and rejected demo writes. Otherwise a rotated refresh token
@@ -148,6 +159,9 @@ export async function proxy(request) {
   function withAuthCookies(response) {
     for (const { name, value, options } of cookiesToSet.values()) {
       response.cookies.set(name, value, options);
+    }
+    if (dropActAsCookie) {
+      response.cookies.set(ACT_AS_COOKIE, '', { path: '/', maxAge: 0 });
     }
     authHeaders.forEach((value, name) => response.headers.set(name, value));
     return response;
@@ -177,14 +191,97 @@ export async function proxy(request) {
   );
 
   // Refresh session if expired — important for Server Components
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user: sessionUser } } = await supabase.auth.getUser();
+
+  // Who the rest of this request runs as. Normally the browser's own
+  // session; during "Sign in as" (lib/act-as/core.ts) the person a
+  // staff member is acting as.
+  let user = sessionUser;
+  let db = supabase;
+  let actingActorId = null;
+  let actingSealedSession = null;
+
+  // Sign in as. The browser keeps the staff member's own session plus
+  // an opaque `sw-act-as` cookie; the target's session lives in the
+  // database, encrypted. When the cookie checks out, the target's
+  // session is handed to the app, still encrypted, in a request header
+  // (below), which the server Supabase client reads instead of the
+  // browser's cookies. It travels on the forwarded REQUEST only —
+  // nothing here ever sets it on a response, so the target's tokens
+  // never reach the browser. When the cookie does not check out, drop
+  // it and stop: a request made as the student must not quietly run as
+  // the tutor.
+  const actAsCookie = request.cookies.get(ACT_AS_COOKIE)?.value;
+  if (actAsCookie) {
+    const overlay = await resolveActAsOverlay({
+      cookieValue: actAsCookie,
+      actor: sessionUser,
+      actorClient: supabase,
+    });
+    if (overlay.kind === 'active') {
+      user = overlay.targetUser;
+      db = overlay.targetClient;
+      actingActorId = overlay.actorId;
+      actingSealedSession = overlay.sealedSession;
+    } else {
+      dropActAsCookie = true;
+      if (sessionUser) {
+        const isPageLoad =
+          (request.method === 'GET' || request.method === 'HEAD') &&
+          !pathname.startsWith('/api/');
+        if (isPageLoad) {
+          // Same URL again, now as themselves; the tree layouts send
+          // them home if the page belongs to another role.
+          return withAuthCookies(NextResponse.redirect(request.nextUrl.clone()));
+        }
+        return withAuthCookies(new NextResponse(
+          JSON.stringify({ error: 'Your sign-in-as session has ended. Reload the page.' }),
+          { status: 409, headers: { 'content-type': 'application/json' } },
+        ));
+      }
+      // Nobody is signed in underneath: carry on as an anonymous visitor.
+    }
+  }
 
   // Snapshot after refresh/cleanup so Server Components read the updated
   // Cookie header and do not retry the same stale refresh token.
   const requestHeaders = new Headers(request.headers);
 
+  // Only this proxy may say a request is running as someone else, or
+  // supply the session it runs with: drop any inbound copy of the two
+  // headers before (maybe) setting them. That includes the copies Next
+  // itself re-sends when a Server Action redirects — such a request
+  // still carries the browser's own cookies, so it is resolved afresh
+  // above like any other.
+  requestHeaders.delete(ACT_AS_ACTOR_HEADER);
+  requestHeaders.delete(ACT_AS_SESSION_HEADER);
+  if (actingActorId) {
+    requestHeaders.set(ACT_AS_ACTOR_HEADER, actingActorId);
+    requestHeaders.set(ACT_AS_SESSION_HEADER, actingSealedSession);
+  }
+
   if (user) {
     requestHeaders.set('x-user-id', user.id);
+  }
+
+  // Closed while signed in as someone else: account settings, billing,
+  // and the sign-in pages (changes that outlive the session or move
+  // money). The server actions and routes behind them refuse too
+  // (assertNotActingAs); this keeps the pages themselves out of reach.
+  if (actingActorId && isActAsBlockedPath(pathname)) {
+    const isPageLoad =
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      !pathname.startsWith('/api/');
+    if (isPageLoad) {
+      const url = request.nextUrl.clone();
+      url.pathname = actAsHomePath(user?.app_metadata?.role);
+      url.search = '';
+      return withAuthCookies(NextResponse.redirect(url));
+    }
+    return withAuthCookies(new NextResponse(
+      JSON.stringify({ error: 'Not available while signed in as another user' }),
+      { status: 403, headers: { 'content-type': 'application/json' } },
+    ));
   }
 
   // Demo-account write lockdown for REST mutations. The DB enforces this
@@ -234,7 +331,7 @@ export async function proxy(request) {
     const justCheckedOut = request.nextUrl.searchParams.get('checkout') === 'success';
 
     if (needsRoleCheck || needsSubCheck) {
-      const { data: profile } = await supabase
+      const { data: profile } = await db
         .from('profiles')
         .select('role, subscription_exempt')
         .eq('id', user.id)
@@ -265,8 +362,8 @@ export async function proxy(request) {
       if (needsSubCheck && !justCheckedOut) {
         let denied = null;
 
-        if (await entitlementsGateOn(supabase)) {
-          const { data: hasFull, error: planErr } = await supabase.rpc('has_plan', {
+        if (await entitlementsGateOn(db)) {
+          const { data: hasFull, error: planErr } = await db.rpc('has_plan', {
             p_user: user.id,
             p_min_plan: 'full',
           });
@@ -274,7 +371,7 @@ export async function proxy(request) {
         }
 
         if (denied === null && !['admin', 'manager'].includes(role) && !profile?.subscription_exempt) {
-          const { data: sub } = await supabase
+          const { data: sub } = await db
             .from('subscriptions')
             .select('status')
             .eq('user_id', user.id)

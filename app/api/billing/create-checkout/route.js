@@ -2,7 +2,7 @@ import { teacherCheckoutItem } from '@/lib/billing/teacher-pricing.mjs';
 import { studentCheckoutItem } from '@/lib/billing/student-pricing.mjs';
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { requireUser } from '@/lib/api/auth';
+import { requireUser, assertNotActingAs } from '@/lib/api/auth';
 import { legacyApiRoute } from '@/lib/api/response';
 import { userHasAccess } from '@/lib/subscription';
 import { planForRole, checkoutReturnPath } from '@/lib/billing/plan-for-role';
@@ -24,7 +24,10 @@ const PRICE_IDS = {
 // when it matches the plan the account's role allows (planForRole). A
 // tutor buys the teacher plan; everyone else the student plan.
 export const POST = legacyApiRoute(async (request) => {
-  const { user, profile: authProfile, supabase } = await requireUser();
+  const ctx = await requireUser();
+  // Nobody buys a plan on someone else's behalf ("Sign in as").
+  assertNotActingAs(ctx);
+  const { user, profile: authProfile, supabase } = ctx;
 
   const body = await request.json().catch(() => ({}));
   const plan = planForRole(authProfile?.role);

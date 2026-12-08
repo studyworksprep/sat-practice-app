@@ -1,0 +1,117 @@
+/* Sign in as — the floating marker (ActAsPill.tsx). Above everything
+   else in the app (the highest other layer is 1100). */
+
+.stripe {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--color-app-highlight, #f0b429);
+  z-index: 2000;
+  pointer-events: none;
+}
+
+/* Default spot: the top right corner, which page headers leave empty
+   (titles sit left, header buttons sit lower). */
+.pill {
+  position: fixed;
+  top: 8px;
+  right: 12px;
+  z-index: 2001;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 16px);
+  padding: 5px 5px 5px 10px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-navy-900, #102a43);
+  color: #fff;
+  border: 1px solid var(--color-app-highlight, #f0b429);
+  box-shadow: var(--shadow-lg, 0 8px 30px rgba(16, 42, 67, 0.12));
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+/* On a phone there is no empty corner; centre it over the top bar. */
+@media (max-width: 767px) {
+  .pill {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+/* Once dragged, left/top come from the inline style. */
+.pill.pillMoved {
+  right: auto;
+  transform: none;
+}
+
+.pill:active {
+  cursor: grabbing;
+}
+
+.grip {
+  flex: none;
+  width: 6px;
+  height: 14px;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.55) 1px, transparent 1.5px);
+  background-size: 3px 4px;
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.role {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.form {
+  flex: none;
+  display: flex;
+  margin: 0;
+}
+
+.exit {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-app-highlight, #f0b429);
+  color: var(--color-navy-950, #0a1929);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exit:hover {
+  background: var(--color-app-highlight-hover, #f7c948);
+}
+
+.exit:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.exit:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media print {
+  .stripe,
+  .pill {
+    display: none;
+  }
+}

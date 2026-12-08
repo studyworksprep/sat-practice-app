@@ -27,6 +27,7 @@ import { maybeSendWelcomeEmail } from '@/lib/email/maybeSendWelcomeEmail';
 import { sidebarEnabledFor } from '@/lib/flags-server';
 import { parseIntakeRow, shouldRouteToWelcome } from '@/lib/plan/intake';
 import { AppNav } from '@/lib/ui/AppNav';
+import { ActAsBanner } from '@/lib/act-as/ActAsBanner';
 import { AppShell } from '@/lib/ui/AppSidebar';
 import { SidebarFooterStrip } from '@/lib/ui/SidebarFooterStrip';
 import { SidebarTestSwitch, SidebarTestSwitchFallback } from '@/lib/ui/SidebarTestSwitch';
@@ -57,7 +58,7 @@ function isSharedInfraPath(pathname) {
 }
 
 export default async function StudentTreeLayout({ children }) {
-  const { user, profile, supabase } = await requireUserPage();
+  const { user, profile, supabase, actingAs } = await requireUserPage();
   const pathname = (await headers()).get('x-pathname') ?? '';
   const sharedInfra = isSharedInfraPath(pathname);
 
@@ -77,6 +78,7 @@ export default async function StudentTreeLayout({ children }) {
     role: profile.role ?? 'student',
     firstName: profile.first_name ?? null,
     isDemo: profile.is_demo,
+    actingAs: Boolean(actingAs),
   };
 
   // On shared-infra paths, render the nav appropriate for the user's
@@ -92,7 +94,9 @@ export default async function StudentTreeLayout({ children }) {
 
   // Welcome-email delivery uses its own service client and idempotent stamp.
   // It must not hold up the shell, even when the mail provider is slow.
-  if (profile.role === 'student' && !profile.is_demo) {
+  // Not during "Sign in as": the email marks the student's own first
+  // sign-in, and a tutor looking at the account is not that.
+  if (profile.role === 'student' && !profile.is_demo && !actingAs) {
     after(() => maybeSendWelcomeEmail({ userId: user.id, email: user.email }));
   }
 
@@ -234,14 +238,18 @@ export default async function StudentTreeLayout({ children }) {
       );
     }
     return (
-      <AppShell user={navUser} sections={sections} headerSlot={headerSlot} badges={badges} footer={footer} tabs={tabs}>
-        {children}
-      </AppShell>
+      <>
+        <ActAsBanner />
+        <AppShell user={navUser} sections={sections} headerSlot={headerSlot} badges={badges} footer={footer} tabs={tabs}>
+          {children}
+        </AppShell>
+      </>
     );
   }
 
   return (
     <>
+      <ActAsBanner />
       <AppNav user={navUser} links={links} />
       {children}
     </>

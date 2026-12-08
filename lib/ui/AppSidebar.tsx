@@ -35,6 +35,7 @@ import type { ComponentType, ReactNode } from 'react';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/browser';
+import { exitActAs } from '@/lib/act-as/exit-client';
 import { canSendFeedback } from '@/lib/feedback/report';
 import { FeedbackButton } from './FeedbackButton';
 import { IconTile } from './IconTile';
@@ -116,6 +117,9 @@ interface ShellUser {
   role?: string | null;
   firstName?: string | null;
   isDemo?: boolean;
+  /** True while a staff member is signed in as this user ("Sign in
+   *  as", lib/act-as/core.ts). */
+  actingAs?: boolean;
 }
 
 /** A small count shown on a nav link, e.g. "6 due" on Review. */
@@ -295,10 +299,21 @@ export function AppShell({ user, sections, headerSlot, badges, footer, tabs, chi
             </div>
           )}
           <div className={s.userActions}>
-            <Link href="/account" className={s.accountLink}>Account</Link>
-            <button type="button" onClick={handleSignOut} className={s.signOutBtn}>
-              Sign out
-            </button>
+            {/* During "Sign in as", the browser's own session is the
+                staff member's: Sign out would sign THEM out everywhere,
+                and Account is closed. Offer the way back instead. */}
+            {user?.actingAs ? (
+              <button type="button" onClick={() => exitActAs()} className={s.signOutBtn}>
+                Exit sign-in-as
+              </button>
+            ) : (
+              <>
+                <Link href="/account" className={s.accountLink}>Account</Link>
+                <button type="button" onClick={handleSignOut} className={s.signOutBtn}>
+                  Sign out
+                </button>
+              </>
+            )}
           </div>
         </div>
       </aside>

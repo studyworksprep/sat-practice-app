@@ -1,8 +1,16 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import { createClient as createJsClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
+import {
+  ACT_AS_COOKIE,
+  ACT_AS_SESSION_HEADER,
+  SessionCookieJar,
+  isSupabaseAuthCookie,
+  openSession,
+  parseActAsCookie,
+} from '@/lib/act-as/core';
 
 // Server-side Supabase client for use inside route handlers, Server
 // Components, and Server Actions. Async because Next.js 15+ made
@@ -29,17 +37,42 @@ function requiredEnv(name: string): string {
 
 export async function createClient(): Promise<TypedSupabaseClient> {
   const cookieStore = await cookies();
+  // "Sign in as" (lib/act-as/core.ts): while a staff member is acting
+  // as someone else, the proxy passes the target's session, sealed, in
+  // a request header. This client then reads its session from there,
+  // not from the browser's cookies (which are still the staff
+  // member's own), and keeps any session write in memory: the browser
+  // never had the target's session and must not get it now — a write
+  // through would replace the staff member's login with the target's.
+  // A header that does not open (it takes the cookie's secret and the
+  // server key) leaves an empty jar: signed out, never the staff
+  // member's own session by mistake.
+  const sealedSession = (await headers()).get(ACT_AS_SESSION_HEADER);
+  let actAsJar: SessionCookieJar | null = null;
+  if (sealedSession != null) {
+    const actAs = parseActAsCookie(cookieStore.get(ACT_AS_COOKIE)?.value);
+    actAsJar =
+      (actAs &&
+        (await openSession(sealedSession, actAs.secret, process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''))) ||
+      new SessionCookieJar();
+  }
   return createServerClient<Database>(
     requiredEnv('NEXT_PUBLIC_SUPABASE_URL'),
     requiredEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
     {
       cookies: {
         getAll() {
-          return cookieStore.getAll();
+          if (!actAsJar) return cookieStore.getAll();
+          return [
+            ...cookieStore.getAll().filter((c) => !isSupabaseAuthCookie(c.name)),
+            ...actAsJar.getAll(),
+          ];
         },
         setAll(cookiesToSet) {
+          if (actAsJar) actAsJar.apply(cookiesToSet);
           try {
             for (const { name, value, options } of cookiesToSet) {
+              if (actAsJar && isSupabaseAuthCookie(name)) continue;
               cookieStore.set(name, value, options);
             }
           } catch {

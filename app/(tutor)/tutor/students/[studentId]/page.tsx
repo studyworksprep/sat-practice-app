@@ -18,6 +18,8 @@ import { requireUser } from '@/lib/api/auth';
 import { formatCalendarDate, formatRelativeShort } from '@/lib/formatters';
 import { adherenceSummaryLine, ADHERENCE_LABELS } from '@/lib/plan/adherence';
 import { PageHeader } from '@/lib/ui/PageHeader';
+import { ActAsButton } from '@/lib/act-as/ActAsButton';
+import { canActAs } from '@/lib/act-as/server';
 import { loadStudentDetail, type StudentDetail } from './load';
 import { loadStudentActTests } from './load-act-tests';
 import { loadSatActScores } from '@/lib/practice/load-sat-act-scores';
@@ -54,9 +56,12 @@ export default async function TutorStudentDetailPage({ params, searchParams }: P
   const { student } = d;
   // The ACT history is the heaviest read on the page; only its tab needs
   // it. So do the scores behind the SAT vs ACT card (students with both).
-  const [act, satActScores] = await Promise.all([
+  const [act, satActScores, mayActAs] = await Promise.all([
     tab === 'tests' && d.hasActTests ? loadStudentActTests(supabase, studentId) : null,
     tab === 'tests' && d.hasActActivity && !d.actOnly ? loadSatActScores(supabase, studentId) : null,
+    // Sign in as: this tutor's own student, a manager's tutors'
+    // students, or anyone for an admin (the database's can_act_as).
+    canActAs(supabase, studentId),
   ]);
   const scale = sp.scale === 'act' ? 'act' : 'sat';
 
@@ -85,6 +90,14 @@ export default async function TutorStudentDetailPage({ params, searchParams }: P
         description={description || undefined}
         actions={
           <>
+            {mayActAs && (
+              <ActAsButton
+                targetId={student.id}
+                label={`Sign in as ${student.name.split(' ')[0] || 'student'}`}
+                returnTo={tabHref(tab)}
+                className={s.headerBtn}
+              />
+            )}
             <Link href={`/tutor/students/${student.id}/plan`} className={s.headerBtn}>Study plan</Link>
             <Link href={`/tutor/assignments/new?student=${student.id}`} className={s.headerBtn}>Assign work</Link>
             <Link href={`/tutor/session/${student.id}`} className={s.headerBtnPrimary}>Start session</Link>

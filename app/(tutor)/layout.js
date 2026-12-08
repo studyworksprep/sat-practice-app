@@ -22,13 +22,14 @@ import { redirect } from 'next/navigation';
 import { requireUserPage } from '@/lib/api/auth';
 import { sidebarEnabledFor } from '@/lib/flags-server';
 import { AppNav } from '@/lib/ui/AppNav';
+import { ActAsBanner } from '@/lib/act-as/ActAsBanner';
 import { AppShell } from '@/lib/ui/AppSidebar';
 import { tutorLinksForRole, tutorSectionsForRole } from '@/lib/ui/nav-links';
 import { DashboardHistory } from '@/lib/tutor/DashboardHistory';
 import { loadTutorNavBadges } from '@/lib/tutor/nav-badges';
 
 export default async function TutorTreeLayout({ children }) {
-  const { user, profile, supabase } = await requireUserPage();
+  const { user, profile, supabase, actingAs } = await requireUserPage();
 
   if (profile.role === 'student' || profile.role === 'practice') redirect('/dashboard');
   if (!['teacher', 'manager', 'admin'].includes(profile.role)) redirect('/');
@@ -38,6 +39,7 @@ export default async function TutorTreeLayout({ children }) {
     role: profile.role,
     firstName: profile.first_name ?? null,
     isDemo: profile.is_demo,
+    actingAs: Boolean(actingAs),
   };
   // Outside (non-Studyworks) teachers don't get Studyworks-internal
   // tools such as Contribute.
@@ -53,14 +55,18 @@ export default async function TutorTreeLayout({ children }) {
 
   if (sidebarOn) {
     return (
-      <AppShell user={navUser} sections={tutorSectionsForRole(profile.role, navOpts)} badges={badges}>
-        <DashboardHistory key={user.id} userId={user.id}>{children}</DashboardHistory>
-      </AppShell>
+      <>
+        <ActAsBanner />
+        <AppShell user={navUser} sections={tutorSectionsForRole(profile.role, navOpts)} badges={badges}>
+          <DashboardHistory key={user.id} userId={user.id}>{children}</DashboardHistory>
+        </AppShell>
+      </>
     );
   }
 
   return (
     <>
+      <ActAsBanner />
       <AppNav user={navUser} links={tutorLinksForRole(profile.role, navOpts)} />
       <DashboardHistory key={user.id} userId={user.id}>{children}</DashboardHistory>
     </>

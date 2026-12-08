@@ -15,6 +15,8 @@ import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
 import { GoalIcon, InboxIcon } from '@/lib/ui/icons';
 import { IconTile } from '@/lib/ui/IconTile';
 import { RosterFinder } from '../../dashboard/RosterFinder';
+import { ActAsButton } from '@/lib/act-as/ActAsButton';
+import { canActAs } from '@/lib/act-as/server';
 import s from './TeacherDetail.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -149,6 +151,7 @@ export default async function ManagerTeacherDetailPage({ params }) {
     [teacher.first_name, teacher.last_name].filter(Boolean).join(' ')
     || teacher.email
     || 'Teacher';
+  const mayActAs = await canActAs(supabase, teacher.id);
 
   // Reuse the dashboard's roster shape so RosterFinder works
   // unchanged.
@@ -294,6 +297,17 @@ export default async function ManagerTeacherDetailPage({ params }) {
         <div className={s.eyebrow}>Manager · Teacher</div>
         <h1 className={s.h1}>{teacherName}</h1>
         {teacher.email && <div className={s.sub}>{teacher.email}</div>}
+        {/* Sign in as: a manager for a tutor on their team, an admin
+            for anyone (the database's can_act_as decides). */}
+        {mayActAs && (
+          <div style={{ marginTop: 12 }}>
+            <ActAsButton
+              targetId={teacher.id}
+              label={`Sign in as ${teacher.first_name || 'this teacher'}`}
+              returnTo={`/tutor/teachers/${teacher.id}`}
+            />
+          </div>
+        )}
       </header>
 
       <div className={s.statsStrip}>

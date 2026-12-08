@@ -16,6 +16,7 @@ import { redirect } from 'next/navigation';
 import { isOutsideTeacher, requireUserPage } from '@/lib/api/auth';
 import { sidebarEnabledFor } from '@/lib/flags-server';
 import { AppNav } from '@/lib/ui/AppNav';
+import { ActAsBanner } from '@/lib/act-as/ActAsBanner';
 import { AppShell } from '@/lib/ui/AppSidebar';
 import {
   tutorLinksForRole,
@@ -29,7 +30,7 @@ export default async function ContributorTreeLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, profile } = await requireUserPage();
+  const { user, profile, actingAs } = await requireUserPage();
 
   // The application-layer mirror of the DB's can_contribute():
   // Studyworks staff (admin, manager, a Studyworks teacher) or the
@@ -52,6 +53,7 @@ export default async function ContributorTreeLayout({
     role: profile.role,
     firstName: profile.first_name ?? null,
     isDemo: profile.is_demo,
+    actingAs: Boolean(actingAs),
   };
 
   const sections = isStaff ? tutorSectionsForRole(profile.role) : contributorSections();
@@ -59,14 +61,18 @@ export default async function ContributorTreeLayout({
 
   if (await sidebarEnabledFor(profile.role)) {
     return (
-      <AppShell user={navUser} sections={sections}>
-        {children}
-      </AppShell>
+      <>
+        <ActAsBanner />
+        <AppShell user={navUser} sections={sections}>
+          {children}
+        </AppShell>
+      </>
     );
   }
 
   return (
     <>
+      <ActAsBanner />
       <AppNav user={navUser} links={links} />
       {children}
     </>

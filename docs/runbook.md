@@ -7,6 +7,7 @@
 > ACT practice taxonomy rollout instructions verified: 2026-10-31.
 > Assignment loading and test switcher verified against code: 2026-11-02.
 > Tutor dashboard activity instructions verified: 2026-11-01.
+> Sign in as section verified against code and studyworks-dev: 2026-12-07.
 
 Short operational playbook. Expand as new scenarios come up.
 
@@ -629,3 +630,83 @@ with no matching sessions, and zero traffic on `/auth/update-password`.
 Local dev needs no manual step — `supabase/config.toml` points the local
 stack at the same template file, and Inbucket (port 54324) captures the
 emails.
+
+## Sign in as (staff using the app as someone else)
+
+A tutor, manager, or admin can open the app as a person they supervise
+and see exactly what that person sees. The button reads **Sign in as …**
+and sits on the tutor's student page, the manager's teacher page, and
+the admin user page. Code: `lib/act-as/` (start with `core.ts`).
+
+Who may act as whom is one database function, `can_act_as(target)`:
+
+| Staff member | May sign in as |
+| --- | --- |
+| Admin | Anyone but themselves |
+| Manager | A tutor on their team, or one of those tutors' students (or their own students) |
+| Tutor (Studyworks or outside) | A student on their roster |
+
+During a session a gold stripe runs along the top of the window and a
+pill names the person, with **Exit**. The pill can be dragged out of
+the way. Exit returns to the page the session started from.
+
+What to know before using it or answering a question about it:
+
+- **What they do is recorded as the other person's.** Answers, study
+  time, plan edits and the intake all land on the student's account.
+  It is "act as", not a read-only view.
+- **Closed during a session:** `/account` (login email, tutor links),
+  billing (`/api/billing/*`, so no checkout or Stripe portal), and the
+  sign-in pages. `/subscribe` stays viewable, because an unsubscribed
+  student is sent there, but paying is refused.
+- **The welcome email is not sent** by a staff session; it still goes
+  out on the student's own first sign-in.
+- **Two fields on the student's login record move** when a session
+  starts, because starting one mints a login for them: *last sign-in*,
+  and the slot that holds a pending "Forgot password?" link. A reset
+  link the student requested but has not clicked yet stops working;
+  they can request another. The admin **Login** section labels both
+  values when they came from a staff session.
+- **A session lasts two hours**, and a staff member has one at a time
+  (starting another ends the first). It also ends by itself when the
+  relationship goes away (student leaves the tutor's roster, role
+  changes).
+- **Sessions do not nest.** A manager signed in as a tutor is not
+  offered that tutor's students; exit and sign in as the student
+  directly.
+- **Unconfirmed and deactivated accounts are refused**, with a message
+  saying why.
+
+How it stays safe: the staff member's browser never holds the other
+person's login. It keeps the staff member's own session plus an opaque
+httpOnly cookie (`sw-act-as`). The other person's session lives in
+`act_as_sessions`, encrypted; the proxy fetches it on each request and
+hands it to the server in a request header. Opening it takes the
+secret in that cookie *and* a key only the server has (derived from
+`SUPABASE_SERVICE_ROLE_KEY`), so the staff member cannot turn what
+they hold into the other person's login, even by calling the database
+directly, and so cannot change their password. A lost cookie, an
+expired session, or any failed check falls back to the staff member's
+own account.
+
+Operations:
+
+- **Who signed in as this person?** Admin user page → **Sign in as** →
+  "Recent sessions as this user". Or in SQL:
+  `select actor_id, actor_role, started_at, ended_at, end_reason from act_as_sessions where target_id = '<uuid>' order by started_at desc;`
+- **End every open session now** (for one staff member, or drop the
+  `where` to end all):
+  `update act_as_sessions set ended_at = now(), end_reason = 'revoked', session_cookies = null where ended_at is null and actor_id = '<uuid>';`
+  The next request from that browser falls back to their own account.
+- **Logs:** `act_as_started` and `act_as_ended` (session, actor,
+  target). Service-role calls made during a session carry
+  `acting_actor_id` on the `service_role_bypass` line.
+- **Deploying:** the migration
+  (`20261207150000_act_as_sessions.sql`) and the code can go out in
+  either order. Without the migration the button does not render;
+  without the code the new table and functions sit unused.
+- **Needs `SUPABASE_SERVICE_ROLE_KEY`** to start a session
+  (`auth.admin`) and to open one on each request, so the button reports
+  an error where the key is a placeholder. Rotating the key ends any
+  open sessions; staff start again. `tests/e2e/act-as.teacher.spec.ts`
+  covers the walk.
