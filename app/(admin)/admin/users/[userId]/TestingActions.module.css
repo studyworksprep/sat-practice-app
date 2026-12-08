@@ -99,3 +99,18 @@
     flex: auto;
   }
 }
+
+.trend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  gap: var(--s2);
+}
+.trend > div {
+  display: grid;
+  padding: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-variant-numeric: tabular-nums;
+}
+.trend small { color: var(--fg2); }
+.trend strong { color: var(--color-app-accent); font-size: 18px; }
