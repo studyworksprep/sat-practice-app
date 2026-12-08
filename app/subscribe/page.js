@@ -12,6 +12,7 @@ import { requireUser } from '@/lib/api/auth';
 import { userHasAccess } from '@/lib/subscription';
 import { planForRole, homePathForRole } from '@/lib/billing/plan-for-role';
 import { SubscribeClient } from './SubscribeClient';
+import { ActAsBanner } from '@/lib/act-as/ActAsBanner';
 import { publicPageMetadata } from '@/lib/config/site';
 
 export const dynamic = 'force-dynamic';
@@ -54,12 +55,17 @@ export default async function SubscribePage(props) {
   const onlyPlan = signedIn ? planForRole(role) : null;
 
   return (
-    <SubscribeClient
-      teacherPrice={teacherPrice}
-      studentPrice={studentPrice}
-      canceled={canceled}
-      signedIn={signedIn}
-      onlyPlan={onlyPlan}
-    />
+    <>
+      {/* "Sign in as" an unsubscribed student lands here (the proxy
+          sends them, as it would the student); this is the way out. */}
+      <ActAsBanner />
+      <SubscribeClient
+        teacherPrice={teacherPrice}
+        studentPrice={studentPrice}
+        canceled={canceled}
+        signedIn={signedIn}
+        onlyPlan={onlyPlan}
+      />
+    </>
   );
 }

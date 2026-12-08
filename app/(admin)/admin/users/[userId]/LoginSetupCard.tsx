@@ -20,10 +20,16 @@ export interface LoginState {
   placeholder: boolean;
   emailConfirmedAt: string | null;
   lastSignInAt: string | null;
+  /** The last sign-in was a staff "Sign in as" session, not the
+   *  student. Whether the student ever signed in is then unknown from
+   *  this field; the welcome email (first real sign-in) still tells. */
+  lastSignInByStaff: boolean;
   /** When the student's own "Forgot password?" link was last issued
    *  (or when a setup link was used — spending one mints a recovery
    *  token too). */
   recoverySentAt: string | null;
+  /** Same, for the password-link timestamp (a session shares its slot). */
+  recoveryByStaff: boolean;
   /** When this page last sent a setup email, and whether that link has
    *  been used (null while it is still live or has lapsed unused). */
   setupSentAt: string | null;
@@ -85,7 +91,9 @@ export function LoginSetupCard({
           <dd style={S.dd}>
             {state
               ? state.lastSignInAt
-                ? `Last ${formatDate(state.lastSignInAt)}`
+                ? `Last ${formatDate(state.lastSignInAt)}${
+                    state.lastSignInByStaff ? ' (a staff sign-in-as session, not the student)' : ''
+                  }`
                 : 'Never'
               : '—'}
           </dd>
@@ -107,7 +115,9 @@ export function LoginSetupCard({
           <dd style={S.dd}>
             {state
               ? state.recoverySentAt
-                ? `Last ${formatDate(state.recoverySentAt)}`
+                ? state.recoveryByStaff
+                  ? `${formatDate(state.recoverySentAt)} was a staff sign-in-as session, not a reset`
+                  : `Last ${formatDate(state.recoverySentAt)}`
                 : 'Never'
               : '—'}
           </dd>

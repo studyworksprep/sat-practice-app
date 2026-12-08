@@ -30,7 +30,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireUser } from '@/lib/api/auth';
+import { requireUser, assertNotActingAs } from '@/lib/api/auth';
 import { actionOk, actionFail, ApiError } from '@/lib/api/response';
 
 function trimOrNull(raw) {
@@ -192,6 +192,8 @@ export async function updateEmail(_prev, formData) {
   let ctx;
   try {
     ctx = await requireUser();
+    // The login address stays with the account's owner ("Sign in as").
+    assertNotActingAs(ctx);
   } catch (err) {
     if (err instanceof ApiError) return err.toActionResult();
     return actionFail('Unexpected error loading user');
@@ -238,6 +240,8 @@ export async function addTeacherCode(_prev, formData) {
   let ctx;
   try {
     ctx = await requireUser();
+    // Tutor links stay with the account's owner ("Sign in as").
+    assertNotActingAs(ctx);
   } catch (err) {
     if (err instanceof ApiError) return err.toActionResult();
     return actionFail('Unexpected error loading user');
@@ -281,6 +285,8 @@ export async function leaveTeacher(input) {
   let ctx;
   try {
     ctx = await requireUser();
+    // Tutor links stay with the account's owner ("Sign in as").
+    assertNotActingAs(ctx);
   } catch (err) {
     if (err instanceof ApiError) return err.toActionResult();
     return actionFail('Unexpected error loading user');

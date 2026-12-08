@@ -107,6 +107,7 @@ Runs on every matched request. Detected: session refresh only.
 | `app/(tutor)/tutor/training/practice/actions.js` | `createTrainingSession`, `countAvailable` | requireUser + rateLimit |
 | `app/(tutor)/tutor/training/review/actions.js` | `createTrainingWeakQueueDrill`, `createTrainingSkillDrill` | requireUser + rateLimit |
 | `app/account/actions.js` | `updateProfile`, `updateDetourPreference`, `updateTimeAccommodation`, `updateEmail`, `addTeacherCode`, `leaveTeacher` | requireUser |
+| `lib/act-as/actions.ts` | `startActAs`, `endActAs` | requireUser + requireServiceRole + rateLimit |
 | `lib/bluebook/submission-actions.ts` | `crossCheckAttempt`, `loadAttemptEntryView`, `createHtmlUploadSubmission`, `createAttemptLinkedSubmission`, `createManualGridSubmission`, `reviewSubmission`, `artifactDownloadUrl`, `promoteSubmission` | requireRole[...CONTRIBUTOR_ROLES|...STAFF_ROLES] + requireServiceRole |
 | `lib/lesson/editor-question-actions.ts` | `searchLessonEditorQuestions`, `getLessonEditorQuestion` | requireRole[admin|manager|teacher] |
 | `lib/plan/plan-actions.ts` | `generateStudyPlan`, `activatePlan`, `proposeRepace` | requireUser |
@@ -136,4 +137,4 @@ deliberately public, or fix):
 - Route `/auth/callback` (app/auth/callback/route.js)
 - Route `/auth/confirm/verify` (app/auth/confirm/verify/route.ts)
 
-_23 route handlers, 82 server-action modules enumerated._
+_23 route handlers, 83 server-action modules enumerated._

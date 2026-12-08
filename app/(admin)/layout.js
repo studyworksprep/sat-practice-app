@@ -21,11 +21,12 @@ import { redirect } from 'next/navigation';
 import { requireUserPage } from '@/lib/api/auth';
 import { sidebarEnabledFor } from '@/lib/flags-server';
 import { AppNav } from '@/lib/ui/AppNav';
+import { ActAsBanner } from '@/lib/act-as/ActAsBanner';
 import { AppShell } from '@/lib/ui/AppSidebar';
 import { tutorLinksForRole, tutorSectionsForRole } from '@/lib/ui/nav-links';
 
 export default async function AdminTreeLayout({ children }) {
-  const { user, profile } = await requireUserPage();
+  const { user, profile, actingAs } = await requireUserPage();
 
   // Admin-only. Other roles bounce to their natural landing page.
   if (profile.role !== 'admin') {
@@ -46,6 +47,7 @@ export default async function AdminTreeLayout({ children }) {
     role: profile.role,
     firstName: profile.first_name ?? null,
     isDemo: profile.is_demo,
+    actingAs: Boolean(actingAs),
   };
 
   // No runner surfaces live under (admin), so no shell suppression
@@ -53,14 +55,18 @@ export default async function AdminTreeLayout({ children }) {
   // (tutor) trees, whose layouts handle it.
   if (await sidebarEnabledFor(profile.role)) {
     return (
-      <AppShell user={navUser} sections={tutorSectionsForRole(profile.role)}>
-        {children}
-      </AppShell>
+      <>
+        <ActAsBanner />
+        <AppShell user={navUser} sections={tutorSectionsForRole(profile.role)}>
+          {children}
+        </AppShell>
+      </>
     );
   }
 
   return (
     <>
+      <ActAsBanner />
       <AppNav user={navUser} links={tutorLinksForRole(profile.role)} />
       {children}
     </>

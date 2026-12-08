@@ -49,6 +49,51 @@ export type Database = {
           },
         ]
       }
+      act_as_sessions: {
+        Row: {
+          actor_id: string
+          actor_role: string
+          end_reason: string | null
+          ended_at: string | null
+          expires_at: string
+          id: string
+          return_path: string | null
+          secret_hash: string
+          session_cookies: Json | null
+          started_at: string
+          target_id: string
+          target_role: string
+        }
+        Insert: {
+          actor_id: string
+          actor_role: string
+          end_reason?: string | null
+          ended_at?: string | null
+          expires_at: string
+          id?: string
+          return_path?: string | null
+          secret_hash: string
+          session_cookies?: Json | null
+          started_at?: string
+          target_id: string
+          target_role: string
+        }
+        Update: {
+          actor_id?: string
+          actor_role?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          expires_at?: string
+          id?: string
+          return_path?: string | null
+          secret_hash?: string
+          session_cookies?: Json | null
+          started_at?: string
+          target_id?: string
+          target_role?: string
+        }
+        Relationships: []
+      }
       act_attempts: {
         Row: {
           created_at: string
@@ -5265,6 +5310,27 @@ export type Database = {
       }
     }
     Functions: {
+      act_as_begin: {
+        Args: {
+          p_return_path?: string | null
+          p_secret_hash: string
+          p_session_cookies: Json
+          p_target: string
+        }
+        Returns: string
+      }
+      act_as_end: {
+        Args: { p_id: string; p_reason?: string; p_secret: string }
+        Returns: string
+      }
+      act_as_resolve: {
+        Args: { p_id: string; p_secret: string }
+        Returns: Json
+      }
+      act_as_store: {
+        Args: { p_id: string; p_secret: string; p_session_cookies: Json }
+        Returns: boolean
+      }
       edit_study_plan: {
         Args: { p_edit: Json; p_plan_id: string }
         Returns: number
@@ -5303,6 +5369,7 @@ export type Database = {
         Args: { p_revision_id: string }
         Returns: boolean
       }
+      can_act_as: { Args: { p_target: string }; Returns: boolean }
       can_view: { Args: { target: string }; Returns: boolean }
       can_view_from: {
         Args: { target: string; viewer: string }

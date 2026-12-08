@@ -25,12 +25,14 @@
 
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import type { User } from '@supabase/supabase-js';
 import { createClient, createServiceClient } from '../supabase/server';
 import type { TypedSupabaseClient } from '../supabase/server';
 import type { UserRole } from '@/lib/types/api';
 import { ApiError } from './response';
 import { logger } from './logger';
+import { ACT_AS_ACTOR_HEADER, isUuid } from '@/lib/act-as/core';
 
 /** The profile shape every server entry point sees. `role` is cast to
  *  the UserRole union exactly once, here at the seam — the DB CHECK
@@ -44,10 +46,19 @@ export interface AuthProfile {
   testMode?: 'self' | 'tutor' | null;
 }
 
+/** Set while a staff member is signed in as this request's user
+ *  ("Sign in as", lib/act-as/core.ts). `user`, `profile` and
+ *  `supabase` are then the TARGET's; `actorId` is the staff member. */
+export interface ActingAs {
+  actorId: string;
+}
+
 export interface AuthContext {
   user: User;
   profile: AuthProfile;
   supabase: TypedSupabaseClient;
+  /** Null on an ordinary request. */
+  actingAs: ActingAs | null;
 }
 
 export interface ServiceRoleContext extends AuthContext {
@@ -109,7 +120,13 @@ const getUserAndProfile = cache(async (): Promise<AuthContext> => {
     : { data: null };
   const mode = testing?.test_student_mode;
 
+  // The proxy sets this header (and strips any inbound copy) when it
+  // has swapped a sign-in-as target's session into the request.
+  const actorId = (await headers()).get(ACT_AS_ACTOR_HEADER);
+  const actingAs: ActingAs | null = isUuid(actorId) ? { actorId } : null;
+
   return {
+    actingAs,
     user,
     profile: profile
       ? {
@@ -183,6 +200,22 @@ export function assertWriter(
 ): void {
   if (ctx?.profile?.is_demo) {
     throw new ApiError('Demo accounts are read-only', 403);
+  }
+}
+
+/**
+ * Throw while a staff member is signed in as this user. For the few
+ * actions that must stay with the account's real owner: changing the
+ * login email, linking or leaving a tutor, anything that bills. The
+ * proxy also keeps the pages behind them out of reach (see
+ * isActAsBlockedPath in lib/act-as/core.ts); this is the check that
+ * holds if an action is called some other way.
+ */
+export function assertNotActingAs(
+  ctx: { actingAs?: ActingAs | null } | null | undefined,
+): void {
+  if (ctx?.actingAs) {
+    throw new ApiError('Not available while signed in as another user', 403);
   }
 }
 
@@ -306,6 +339,8 @@ export async function requireServiceRole(
       reason,
       user_id: ctx.user.id,
       caller_role: ctx.profile?.role ?? 'unknown',
+      // Present when a staff member is signed in as this user.
+      acting_actor_id: ctx.actingAs?.actorId ?? null,
     },
     'service_role_bypass',
   );

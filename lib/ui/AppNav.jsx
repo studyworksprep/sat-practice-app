@@ -15,6 +15,7 @@
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/browser';
+import { exitActAs } from '@/lib/act-as/exit-client';
 import { canSendFeedback } from '@/lib/feedback/report';
 import { FeedbackButton } from './FeedbackButton';
 import { isActive } from './nav-links';
@@ -23,7 +24,9 @@ import s from './AppNav.module.css';
 
 /**
  * @param {object} props
- * @param {{email: string, role: string, firstName?: string|null, isDemo?: boolean}} props.user
+ * @param {{email: string, role: string, firstName?: string|null, isDemo?: boolean, actingAs?: boolean}} props.user
+ *   `actingAs` is true while a staff member is signed in as this user
+ *   ("Sign in as", lib/act-as/core.ts).
  * @param {Array<import('./nav-links').NavItem>} props.links — NavLink entries plus { kind: 'divider' } sentinels
  * @param {React.ReactNode} [props.rightExtras] — optional slot for
  *   role-specific extras (e.g. a "Switch role" toggle for tutors).
@@ -77,14 +80,25 @@ export function AppNav({ user, links, rightExtras = null }) {
           {user?.role && (
             <span className={s.roleBadge}>{user.role}</span>
           )}
-          <Link href="/account" className={s.billingLink}>Account</Link>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className={s.signOutBtn}
-          >
-            Sign out
-          </button>
+          {/* During "Sign in as", the browser's own session is the staff
+              member's: Sign out would sign THEM out everywhere, and
+              Account is closed. Offer the way back instead. */}
+          {user?.actingAs ? (
+            <button type="button" onClick={() => exitActAs()} className={s.signOutBtn}>
+              Exit sign-in-as
+            </button>
+          ) : (
+            <>
+              <Link href="/account" className={s.billingLink}>Account</Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className={s.signOutBtn}
+              >
+                Sign out
+              </button>
+            </>
+          )}
         </div>
       </div>
     </nav>

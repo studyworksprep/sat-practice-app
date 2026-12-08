@@ -19,6 +19,8 @@ import { StatusActions } from './StatusActions';
 import { Relationships } from './Relationships';
 import { TestingActions } from './TestingActions';
 import { LoginSetup } from './LoginSetup';
+import { ActAsSection } from './ActAsSection';
+import { canActAs, loadActAsHistory } from '@/lib/act-as/server';
 import a from '../../../admin.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +47,7 @@ export default async function AdminUserDetailPage({ params }) {
   if (!subject) notFound();
 
   const isStudentRole = subject.role === 'student' || subject.role === 'practice';
-  const [{ data: subscription }, { data: sponsored }] = await Promise.all([
+  const [{ data: subscription }, { data: sponsored }, mayActAs, actAsHistory] = await Promise.all([
     supabase
       .from('subscriptions')
       .select('plan, status')
@@ -56,6 +58,9 @@ export default async function AdminUserDetailPage({ params }) {
     isStudentRole
       ? supabase.rpc('is_sponsored_student', { p_user: userId })
       : Promise.resolve({ data: null }),
+    // Sign in as: may this admin act as the user, and who has before.
+    canActAs(supabase, userId),
+    loadActAsHistory(supabase, userId),
   ]);
   const exempt = isStudentRole ? sponsored === true : subject.subscription_exempt === true;
 
@@ -109,7 +114,20 @@ export default async function AdminUserDetailPage({ params }) {
           fixes a placeholder login address first). */}
       {(subject.role === 'student' || subject.role === 'practice') && !subject.is_demo && (
         <Section title="Login">
-          <LoginSetup subject={subject} />
+          <LoginSetup subject={subject} actAsHistory={actAsHistory} />
+        </Section>
+      )}
+
+      {/* Sign in as: use the app as this person, and the record of who
+          has. Hidden only on the admin's own page with no history. */}
+      {(!isSelf || actAsHistory.length > 0) && (
+        <Section title="Sign in as">
+          <ActAsSection
+            userId={subject.id}
+            canStart={mayActAs}
+            isSelf={isSelf}
+            history={actAsHistory}
+          />
         </Section>
       )}
 

@@ -1,0 +1,28 @@
+/* Sign in as — the start button (ActAsButton.tsx). */
+
+.form {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+}
+
+/* A <button> wearing a page's own link-button class: give it what an
+   <a> has by default. */
+.plain {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.plain:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.error {
+  max-width: 320px;
+  color: var(--color-danger);
+  font-size: 12px;
+  font-weight: 600;
+}

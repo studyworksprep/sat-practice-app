@@ -1,6 +1,6 @@
 # Studyworks database operations
 
-> **Status: Living document.** Last verified against code: 2026-07-12 (official ACT scores section: 2026-12-03)
+> **Status: Living document.** Last verified against code: 2026-07-12 (official ACT scores section: 2026-12-03; sign-in-as section: 2026-12-07, studyworks-dev)
 > (question-bank write policies re-verified against production
 > 2026-09-01; attempt-stat read paths re-verified 2026-09-06; ACT union of
 > those paths verified against production 2026-10-13;
@@ -455,6 +455,49 @@ cron, and the external/public API-key routes. Those API-key routes
 plus a constant-time (`timingSafeEqual`) API-key check — since the
 proxy skips session auth for them. Either way, every call site is
 audit-greppable.
+
+## Sign in as sessions
+
+`act_as_sessions` (migration `20261207150000_act_as_sessions.sql`)
+records every session in which a staff member used the app as someone
+else; the feature is described in `docs/runbook.md` ("Sign in as") and
+`lib/act-as/core.ts`. One row per session, kept after it ends.
+
+| Column | Meaning |
+| --- | --- |
+| `actor_id`, `actor_role` | The staff member, and their role when it started |
+| `target_id`, `target_role` | Who they signed in as |
+| `secret_hash` | sha256 of the secret half of the browser's `sw-act-as` cookie |
+| `session_cookies` | The target's Supabase session cookies while live, encrypted by the app; null once ended |
+| `return_path` | Page to go back to on Exit |
+| `started_at`, `expires_at`, `ended_at`, `end_reason` | Two-hour lifetime; `exit`, `expired`, `revoked`, `replaced`, `session_lost`, `mismatch` |
+
+The privilege boundary is in SQL. Nothing is granted on the table but
+an admin-only `SELECT` of the audit columns (a column-level grant:
+`select *` is refused, name the columns). `secret_hash` and
+`session_cookies` are readable only by the `SECURITY DEFINER`
+functions, which are also the only writers. `session_cookies` is
+ciphertext even to them: the app seals it (`sealSession` in
+`lib/act-as/core.ts`, AES-256-GCM) under a key derived from
+`SUPABASE_SERVICE_ROLE_KEY` and the cookie's secret, of which the
+table holds only the hash. A staff member calling `act_as_resolve`
+directly therefore gets nothing they can use.
+
+| Function | Caller | Does |
+| --- | --- | --- |
+| `can_act_as(target)` | anyone signed in | The rule: admin → anyone; manager → a tutor or student they can view; teacher → a student they can view. Roles from `profiles`, relationships from `can_view_from`. Never true for a demo session or for yourself. |
+| `act_as_begin(target, secret_hash, cookies, return_path)` | the staff member | Re-checks the rule, ends their other open session, inserts the row. Raises `42501` otherwise. |
+| `act_as_resolve(id, secret)` | the staff member, every request | Returns the (encrypted) cookies to the row's own actor with the right secret, while live and still allowed; ends the row when it has expired (`expired`) or the rule no longer holds (`revoked`). |
+| `act_as_store(id, secret, cookies)` | the staff member | Saves the target's cookies after a token refresh. |
+| `act_as_end(id, secret, reason)` | either party | Ends the row, clears the cookies, returns `return_path`. |
+
+A new role, or a new way for one user to supervise another, needs a
+decision in `can_act_as` (and its mirror for buttons, `roleMayActAs`
+in `lib/act-as/core.ts`). Until then the new role can act as no one.
+
+Starting a session is the one step that needs the service role
+(`auth.admin.generateLink` to mint the target's login), through
+`requireServiceRole` in `lib/act-as/actions.ts`.
 
 ## Question pools and import batches
 
