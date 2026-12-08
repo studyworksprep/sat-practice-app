@@ -5,7 +5,10 @@ import { ACT_SECTIONS } from '../practice/act-taxonomy.ts';
 import { isActFormat } from '../practice/act-test-plan.ts';
 import { SimulationError, type Bank } from './simulate-answers.ts';
 
+import { profiles, scenariosFor, gainOptions, type Plan, type Profile } from './simulation-scenarios.ts';
+
 export type Selection = {
+  count?: number;
   key: string;
   label: string;
   kind: 'set' | 'lesson' | 'sat' | 'act';
@@ -84,9 +87,25 @@ export async function simulationCatalog(db: TypedSupabaseClient, student: string
       const count = a.question_ids?.length ?? 0;
       if (!lesson && !count) continue;
       const label = a.title || a.lesson?.title || (lesson ? 'Lesson' : 'Question set');
-      choices.push({ ...base, kind: lesson ? 'lesson' : 'set', form: a.lesson_id ?? '', sections: [],
+      choices.push({ ...base, count: lesson ? undefined : count, kind: lesson ? 'lesson' : 'set', form: a.lesson_id ?? '', sections: [],
         label: label + (lesson ? ' · Lesson' : ' · ' + bank.toUpperCase() + ' · ' + count + ' questions') });
     }
   }
   return [...choices, ...tests];
+}
+
+export function readScenario(c: Selection, fd: FormData): Plan {
+  const mode = scenariosFor(c).find(m => m.value === (fd.get('scenario') ?? 'complete'))?.value;
+  const profile = String(fd.get('profile') ?? 'recent');
+  if (!mode || !Object.hasOwn(profiles, profile)) throw new SimulationError('Choose a valid scenario and preset.');
+  function option(key: string, options: number[]) {
+    const value = options.find(n => String(n) === fd.get(key));
+    if (value == null) throw new SimulationError('Choose valid simulation settings.');
+    return value;
+  }
+  return { mode, profile: profile as Profile,
+    progress: mode === 'partial' ? option('progress', [25, 50, 75]) : 100,
+    count: mode === 'series' ? option('count', [2, 3, 4, 5, 6]) : 1,
+    weeks: mode === 'series' ? option('weeks', [4, 8, 12, 16, 24]) : 0,
+    gain: mode === 'series' ? option('gain', gainOptions(c)) : 0 };
 }

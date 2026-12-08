@@ -5,6 +5,8 @@ import { chooseModule2Route, resolveRoute } from '../practice-test/adaptive-rout
 import { scaleSectionScoreWithLookup, type ScoreConversionRow } from '../practice-test/scoring.ts';
 import type { SubjectCode, RouteCode } from '../types/practice';
 
+import type { Profile } from './simulation-scenarios';
+
 export type Bank = 'sat' | 'act';
 export type Topic = { section: string; skill: string };
 export type Item = Topic & {
@@ -17,7 +19,7 @@ export type Item = Topic & {
 export type History = Topic & { correct: boolean };
 export class SimulationError extends Error {}
 
-export function ability(history: History[], override?: number) {
+export function ability(history: History[], override?: number, profile: Profile = 'recent') {
   const stats = new Map<string, { total: number; hits: number }>();
   for (const row of history) {
     for (const key of ['all', row.section, row.section + '/' + row.skill]) {
@@ -33,11 +35,16 @@ export function ability(history: History[], override?: number) {
     return stat ? (stat.hits + prior * weight) / (stat.total + weight) : prior;
   }
   const overall = mean('all', 0.7, 8);
-  return (item: Topic & { difficulty: number }) => {
+  return (item: Topic & { difficulty: number }, index = 0, total = 1) => {
     const section = mean(item.section, overall, 10);
     const local = mean(item.section + '/' + item.skill, section, 6);
     const base = override == null ? local : override / 100 + (local - overall) * 0.5;
-    return Math.min(0.99, Math.max(0.03, base - item.difficulty * 0.17));
+    const lean = profile === 'math' ? 1 : profile === 'verbal' ? -1 : 0;
+    const bias = item.section === 'science' ? 0 : (item.section === 'math' ? 1 : -1) * lean * 0.18;
+    const position = index / Math.max(1, total - 1);
+    const pattern = profile === 'uneven' ? (Math.floor(index / 3) % 2 ? -0.28 : 0.16)
+      : profile === 'pace' ? -0.55 * Math.max(0, position - 0.55) / 0.45 : 0;
+    return Math.min(0.99, Math.max(0.03, base + bias + pattern - item.difficulty * 0.17));
   };
 }
 
@@ -82,9 +89,9 @@ export function selectHits(probabilities: number[], count?: number, random = Mat
 }
 
 export function answers(items: Item[], predict: ReturnType<typeof ability>, count?: number,
-  random = Math.random, limitMs?: number) {
+  random = Math.random, limitMs?: number, profile: Profile = 'recent') {
   if (!items.length) throw new SimulationError('Invalid question count.');
-  const hits = selectHits(items.map(predict), count, random);
+  const hits = selectHits(items.map((item, i) => predict(item, i, items.length)), count, random);
   const rows = items.map((item, i) => {
     const correct = hits.has(i);
     const candidates = item.choices.filter(c => c.correct === correct);
@@ -93,7 +100,9 @@ export function answers(items: Item[], predict: ReturnType<typeof ability>, coun
     if (!response || (item.numeric == null && !item.choices.some(c => c.correct))) {
       throw new SimulationError('A question has an incomplete answer key. No changes saved.');
     }
-    const ms = Math.round(1000 * (42 + item.difficulty * 12 + random() * 30 + (correct ? 0 : 8)));
+    const pace = profile === 'pace' ? (i / items.length >= 0.75 ? 0.22 : 1.65)
+      : profile === 'uneven' ? (i % 2 ? 0.52 : 1.45) : 1;
+    const ms = Math.round(1000 * pace * (42 + item.difficulty * 12 + random() * 30 + (correct ? 0 : 8)));
     return { id: item.id, item: item.itemId, response, correct, ms };
   });
   const total = rows.reduce((sum, r) => sum + r.ms, 0);
@@ -156,4 +165,10 @@ export function checkTargetGap(bank: Bank, targets: Record<string, number>, scor
     throw new SimulationError('No attempt saved. The closest this form can score is ' + misses.join(', ')
       + '. Use the suggested score or choose another form.');
   }
+}
+
+export function prefixSize(total: number, progress = 100) {
+  if (progress === 100) return total;
+  if (total < 2) throw new SimulationError('Choose work with at least two items to simulate a partial attempt.');
+  return Math.max(1, Math.min(total - 1, Math.round(total * progress / 100)));
 }

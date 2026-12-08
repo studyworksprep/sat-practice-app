@@ -2,7 +2,7 @@ import type { TypedSupabaseClient } from '../supabase/server';
 import { reviewQuestions } from '../lesson/check-review.mjs';
 import { applyCheckAttempt } from '../lesson/runtime-progress.mjs';
 import { numericCheckCorrectAnswer } from '../lesson/numeric-check.mjs';
-import { ability, numericResponse, selectHits, SimulationError } from './simulate-answers.ts';
+import { ability, numericResponse, prefixSize, selectHits, SimulationError } from './simulate-answers.ts';
 
 type Content = {
   allow_retry?: boolean;
@@ -10,19 +10,21 @@ type Content = {
   validation?: { expected?: string[] };
 };
 
-export async function simulateLesson(db: TypedSupabaseClient, lesson: string, predict: ReturnType<typeof ability>, accuracy?: number) {
+export async function simulateLesson(db: TypedSupabaseClient, lesson: string, predict: ReturnType<typeof ability>, accuracy?: number, progress = 100) {
   const [blocks, topics] = await Promise.all([
     db.from('lesson_blocks').select('id,block_type,content').eq('lesson_id', lesson).order('sort_order'),
     db.from('lesson_topics').select('section,skill_code').eq('lesson_id', lesson),
   ]);
   if (blocks.error || topics.error || !blocks.data.length) throw new SimulationError('Unable to load the lesson.');
+  const done = blocks.data.slice(0, prefixSize(blocks.data.length, progress));
   const questions = reviewQuestions(blocks.data);
+  for (const block of blocks.data.slice(done.length)) questions.delete(block.id);
   const checks: Record<string, unknown> = {};
   const probabilities = Array.from(questions.keys(), (_, index) => {
     const tag = topics.data.length ? topics.data[index % topics.data.length] : null;
     const difficulty = questions.size > 1 ? index / (questions.size - 1) - 0.5 : 0;
     return predict({ section: tag?.section?.toLowerCase().includes('math') ? 'math' : 'rw',
-      skill: tag?.skill_code || 'lesson', difficulty });
+      skill: tag?.skill_code || 'lesson', difficulty }, index, questions.size);
   });
   const hits = selectHits(probabilities, accuracy == null ? undefined : Math.round(questions.size * accuracy / 100));
   let index = 0;
@@ -54,6 +56,6 @@ export async function simulateLesson(db: TypedSupabaseClient, lesson: string, pr
     const first = applyCheckAttempt(null, submission(right, time));
     checks[block.id] = retry ? applyCheckAttempt(first, submission(true, time + 30000)) : first;
   }
-  return { blocks: blocks.data.map(b => b.id), checks,
-    message: questions.size ? hits.size + ' of ' + questions.size + ' checks correct on the first try' : 'Lesson completed' };
+  return { blocks: blocks.data.map(b => b.id), completed: done.map(b => b.id), checks,
+    message: progress < 100 ? done.length + ' of ' + blocks.data.length + ' steps completed' : questions.size ? hits.size + ' of ' + questions.size + ' checks correct on the first try' : 'Lesson completed' };
 }
