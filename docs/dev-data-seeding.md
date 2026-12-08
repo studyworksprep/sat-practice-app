@@ -105,3 +105,27 @@ of live subscriptions before changing data. Only view changes skip the last two
 checks. Run `scripts/verify-test-student-controls.sql` on development fixtures
 only. It checks successes and denials inside a rolled-back transaction. The
 original `reset_test_student` RPC remains available to the onboarding E2E fixture.
+
+### Simulate an attempt
+
+In **Testing → Simulate an attempt**, choose an open assignment or a published
+practice test. Question sets and lesson checks use the last 200 answers in
+that bank, with a 70% starting estimate, or an accuracy target. An assigned
+test uses its assigned sections. Standalone tests create a new practice report.
+Section targets use the SAT's adaptive routing and score conversions or the
+ACT form's raw score table and composite rule. The saved report shows the
+attainable scores and individual responses. If a section would miss by more
+than 20 SAT points or one ACT point, the simulator suggests the closest
+target and saves nothing. Official scores stay unchanged.
+
+Confirm the flagged test student's email. Started assignments and in-progress
+test forms are protected. The service-only function saves all rows in one
+transaction. Generated SAT answers use `test_sim` and ACT answers use
+`test_sim:<session UUID>` so overlapping attempts stay separate. The
+**Generated practice only** reset leaves these simulations intact. A full
+reset clears them along with all other student activity.
+
+Apply `20261207233220_simulate_student_attempt.sql` before releasing the
+controls. Run `scripts/verify-simulated-attempts.sql` on development fixtures
+only. Its transaction rolls back, including a deliberately invalid final
+answer that checks for partial writes.

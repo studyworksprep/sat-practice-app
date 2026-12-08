@@ -19,7 +19,7 @@
 
 import { sectionLabel, type ActSection } from '@/lib/practice/act-taxonomy';
 import {
-  buildActSectionRows,
+  buildActSectionRows, belongsToActSession,
   type ActReportCategory,
   type ActReportItem,
   type ActReportMetric,
@@ -147,15 +147,17 @@ export async function loadActTestResults({
           .select('id, section, category, subcategory, difficulty, is_modeling').in('id', questionIds)
         : Promise.resolve({ data: [], error: null }),
       questionIds.length && session
-        ? supabase.from('act_attempts').select('question_id, is_correct, created_at, time_spent_ms')
+        ? supabase.from('act_attempts').select('question_id, is_correct, created_at, time_spent_ms, source')
             .eq('user_id', row.user_id).in('question_id', questionIds)
             .gte('created_at', session.created_at)
             .lte('created_at', entry.finished_at ?? row.finished_at)
         : Promise.resolve({ data: [], error: null }),
     ]);
     if (questionError || answerError) throw new Error('Unable to load ACT report answers.');
+    const scoped = (answers ?? []).filter((a: { source?: string }) =>
+      belongsToActSession(a.source, entry.session_id, entry.plan?.simulated));
     const rows = buildActSectionRows(
-      questionIds, questions ?? [], answers ?? [], row as unknown as Record<string, unknown>,
+      questionIds, questions ?? [], scoped, row as unknown as Record<string, unknown>,
       entry.finished_at ?? row.finished_at,
     );
     if (entry.section && !rows.some((section) => section.section === entry.section)) {
