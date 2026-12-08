@@ -51,8 +51,10 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
-      - name: Dashboard summary SQL and authorization regressions
-        run: psql -v ON_ERROR_STOP=1 -f tests/sql/dashboard-summaries.sql
+      - name: Dashboard SQL and authorization regressions
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/sql/dashboard-summaries.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/tutor-dashboard-notifications.sql
         env:
           PGHOST: localhost
           PGPORT: 5432

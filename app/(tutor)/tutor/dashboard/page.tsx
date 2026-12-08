@@ -17,17 +17,19 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireUser } from '@/lib/api/auth';
 import { loadTutorDashboard } from '@/lib/practice/load-tutor-dashboard';
+import { loadTutorNotifications } from '@/lib/tutor/dashboard-notifications';
 import { buildAttention, buildDashboardTiles, dashboardSummary, summarizeAttention } from '@/lib/tutor/dashboard-attention';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import { RosterFinder } from './RosterFinder';
 import { ActivityFeed } from './ActivityFeed';
+import { NotificationBar } from './NotificationBar';
 import { AttentionSummaryCard, CountTiles, StudentsPanel } from './DashboardSections';
 import s from './Dashboard.module.css';
 
 export const dynamic = 'force-dynamic';
 
 export default async function TutorDashboardPage() {
-  const { user, profile } = await requireUser();
+  const { user, profile, supabase } = await requireUser();
 
   // Role gate. The (tutor) layout already enforces this, but
   // belt-and-suspenders keeps this page correct if the layout
@@ -37,12 +39,19 @@ export default async function TutorDashboardPage() {
 
   const greeting = profile.first_name ? `Welcome back, ${profile.first_name}` : 'Welcome back';
 
-  let payload;
-  try {
-    payload = await loadTutorDashboard(user.id);
-  } catch (err) {
+  const [dashboard, notifications] = await Promise.allSettled([
+    loadTutorDashboard(user.id),
+    profile.is_demo ? Promise.resolve([]) : loadTutorNotifications(supabase),
+  ]);
+  const notificationBar = notifications.status === 'fulfilled'
+    ? <NotificationBar notifications={notifications.value} />
+    : null;
+
+  if (dashboard.status === 'rejected') {
+    const err: unknown = dashboard.reason;
     return (
       <main className={s.container}>
+        {notificationBar}
         <PageHeader eyebrow="Teach · Dashboard" title={greeting} />
         <div className={s.errorCard} role="alert">
           Failed to load students: {err instanceof Error ? err.message : String(err)}
@@ -51,7 +60,7 @@ export default async function TutorDashboardPage() {
     );
   }
 
-  const { rawStudents, activities, activityUnavailable, signals, lateAssignments, signalsUnavailable } = payload;
+  const { rawStudents, activities, activityUnavailable, signals, lateAssignments, signalsUnavailable } = dashboard.value;
   const students = rawStudents.map((row) => ({
     id: row.user_id,
     name: [row.first_name, row.last_name].filter(Boolean).join(' ') || row.email || '—',
@@ -74,6 +83,7 @@ export default async function TutorDashboardPage() {
   if (students.length === 0) {
     return (
       <main className={s.container}>
+        {notificationBar}
         <PageHeader eyebrow="Teach · Dashboard" title={greeting} description={dashboardSummary(0, 0)} actions={actions} />
         <section className={s.card}>
           <p className={s.empty}>
@@ -88,6 +98,7 @@ export default async function TutorDashboardPage() {
 
   return (
     <main className={s.container}>
+      {notificationBar}
       <PageHeader
         eyebrow="Teach · Dashboard"
         title={greeting}

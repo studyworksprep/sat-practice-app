@@ -5212,6 +5212,49 @@ export type Database = {
         }
         Relationships: []
       }
+      tutor_notification_reads: {
+        Row: {
+          kind: string
+          occurred_at: string
+          subject_id: string
+          tutor_id: string
+        }
+        Insert: {
+          kind: string
+          occurred_at: string
+          subject_id: string
+          tutor_id: string
+        }
+        Update: {
+          kind?: string
+          occurred_at?: string
+          subject_id?: string
+          tutor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tutor_notification_reads_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutor_notification_reads_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutor_notification_reads_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "student_practice_stats"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
     }
     Views: {
       act_practice_taxonomy: {
@@ -5648,6 +5691,15 @@ export type Database = {
           from_test: boolean
           skill_code: string
           skill_name: string
+        }[]
+      }
+      get_tutor_dashboard_notifications: {
+        Args: never
+        Returns: {
+          kind: string
+          label: string
+          occurred_at: string
+          subject_id: string
         }[]
       }
       get_tutor_mastery_movement: {
