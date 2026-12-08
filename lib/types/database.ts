@@ -5398,6 +5398,10 @@ export type Database = {
         Args: { p_lesson_id: string; p_task_id: string }
         Returns: undefined
       }
+      test_student_scenarios: {
+        Args: { p_actor: string; p_confirm: string; p_request: Json; p_student: string }
+        Returns: Json
+      }
       simulate_student_attempt: {
         Args: {
           p_actor: string
