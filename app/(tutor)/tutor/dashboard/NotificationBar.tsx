@@ -7,29 +7,24 @@ import { openTutorNotification } from './notification-actions';
 import s from './Dashboard.module.css';
 
 export function NotificationBar({ notifications }: { notifications: TutorNotification[] }) {
-  const hasNotifications = notifications.length > 0;
+  if (notifications.length === 0) return null;
 
   return (
-    <section
-      className={hasNotifications ? `${s.notifications} ${s.notificationsOpen}` : s.notifications}
-      aria-labelledby="tutor-notifications-heading"
-    >
+    <section className={s.notifications} aria-labelledby="tutor-notifications-heading">
       <h2 id="tutor-notifications-heading" className={s.notificationsHeading}>
         <InboxIcon size={17} aria-hidden="true" />
-        {hasNotifications ? `Notifications · ${notifications.length} new` : 'Notifications'}
+        Notifications · {notifications.length} new
       </h2>
-      {hasNotifications && (
-        <ul className={s.notificationList}>
-          {notifications.map((notification) => (
-            <li
-              key={`${notification.kind}:${notification.subject_id}:${notification.occurred_at}`}
-              className={s.notificationRow}
-            >
-              <NotificationLink notification={notification} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className={s.notificationList}>
+        {notifications.map((notification) => (
+          <li
+            key={`${notification.kind}:${notification.subject_id}:${notification.occurred_at}`}
+            className={s.notificationRow}
+          >
+            <NotificationLink notification={notification} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

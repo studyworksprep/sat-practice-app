@@ -35,9 +35,6 @@
 
 .notifications {
   color: var(--fg2);
-}
-
-.notificationsOpen {
   background: var(--color-app-highlight-soft);
   border: 1px solid color-mix(in srgb, var(--color-app-highlight) 48%, var(--border));
   border-inline-start: 4px solid var(--color-app-highlight);
@@ -49,13 +46,9 @@
   align-items: center;
   gap: var(--s2);
   margin: 0;
-  padding: 4px 0;
+  padding: 10px 14px;
   font-size: 13px;
   font-weight: 650;
-}
-
-.notificationsOpen .notificationsHeading {
-  padding: 10px 14px;
   color: var(--color-navy-900);
 }
 
