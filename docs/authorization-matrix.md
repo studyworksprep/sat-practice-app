@@ -138,4 +138,4 @@ deliberately public, or fix):
 - Route `/auth/callback` (app/auth/callback/route.js)
 - Route `/auth/confirm/verify` (app/auth/confirm/verify/route.ts)
 
-_23 route handlers, 83 server-action modules enumerated._
+_23 route handlers, 84 server-action modules enumerated._
