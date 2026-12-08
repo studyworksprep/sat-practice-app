@@ -1,0 +1,51 @@
+.domains {
+  display: grid;
+  gap: var(--s3);
+  margin-top: var(--s2);
+  padding: var(--s3);
+  background: var(--bg-subtle, var(--card));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fg3);
+}
+
+.group {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg1);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 13px;
+  color: var(--fg2);
+}
+
+.field select {
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-white);
+  color: var(--fg1);
+  font: inherit;
+}

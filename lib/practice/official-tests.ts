@@ -43,6 +43,52 @@ export function validateSectionScores(
   return null;
 }
 
+export const SAT_DOMAIN_GROUPS = [
+  {
+    section: 'Reading & Writing',
+    fields: [
+      ['domain_ini', 'Information and Ideas'],
+      ['domain_cas', 'Craft and Structure'],
+      ['domain_eoi', 'Expression of Ideas'],
+      ['domain_sec', 'Standard English Conventions'],
+    ],
+  },
+  {
+    section: 'Math',
+    fields: [
+      ['domain_alg', 'Algebra'],
+      ['domain_atm', 'Advanced Math'],
+      ['domain_pam', 'Problem-Solving and Data Analysis'],
+      ['domain_geo', 'Geometry and Trigonometry'],
+    ],
+  },
+] as const;
+
+export const SAT_DOMAIN_FIELDS = SAT_DOMAIN_GROUPS.flatMap(({ fields }) => [...fields]);
+export const SAT_DOMAIN_SELECT = SAT_DOMAIN_FIELDS.map(([key]) => key).join(', ');
+export const SAT_DOMAIN_BANDS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+type DomainField = typeof SAT_DOMAIN_FIELDS[number][0];
+export type DomainScores = Partial<Record<DomainField, number | null>>;
+
+/** Omitted fields stay absent so a partial edit leaves them alone. */
+export function parseDomainScores(formData: FormData):
+  { ok: true; scores: DomainScores } | { ok: false; error: string } {
+  const scores: DomainScores = {};
+  for (const [key, label] of SAT_DOMAIN_FIELDS) {
+    const raw = formData.get(key);
+    if (raw === null) continue;
+    if (raw === '') {
+      scores[key] = null;
+      continue;
+    }
+    const band = SAT_DOMAIN_BANDS.find((n) => String(n) === raw);
+    if (band === undefined) return { ok: false, error: `${label} must be a band from 1 to 7.` };
+    scores[key] = band;
+  }
+  return { ok: true, scores };
+}
+
 interface AuthoredRow {
   student_id?: string | null;
   created_by?: string | null;

@@ -18,6 +18,7 @@ import { useState, useTransition, type FormEvent } from 'react';
 import { parseLocalOrIso } from '@/lib/formatters';
 import { useConfirm } from '@/lib/ui/ConfirmDialog';
 import { Button } from '@/lib/ui/Button';
+import { OfficialScoreDomainFields } from '@/lib/practice/OfficialScoreDomainFields';
 import { SECTION_RANGE, type OfficialTestType } from '@/lib/practice/official-tests';
 import {
   addOfficialScoreAction,
@@ -41,6 +42,7 @@ export interface PanelScore {
   rw_score: number;
   math_score: number;
   composite_score: number;
+  domains: { key: string; label: string; band: number }[];
   mine: boolean;
 }
 
@@ -292,6 +294,7 @@ function ScoresCard({
   const [testType, setTestType] = useState<OfficialTestType>('SAT');
   const [rw, setRw] = useState('');
   const [math, setMath] = useState('');
+  const [domainFormKey, setDomainFormKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [confirm, confirmDialog] = useConfirm();
@@ -301,7 +304,7 @@ function ScoresCard({
   function onAdd(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-    const fd = new FormData();
+    const fd = new FormData(e.currentTarget);
     fd.set('test_type', testType);
     fd.set('test_date', scoreDate);
     fd.set('rw_score', rw);
@@ -316,6 +319,7 @@ function ScoresCard({
         setScoreDate('');
         setRw('');
         setMath('');
+        setDomainFormKey((key) => key + 1);
       });
     });
   }
@@ -392,6 +396,19 @@ function ScoresCard({
                   </button>
                 ) : <span className={s.removeSpacer} aria-hidden="true" />}
               </div>
+              {sc.domains.length > 0 && (
+                <details className={s.scoreDomains}>
+                  <summary>Domain scores</summary>
+                  <dl>
+                    {sc.domains.map(({ key, label, band }) => (
+                      <div key={key}>
+                        <dt>{label}</dt>
+                        <dd>{band} / 7</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              )}
             </li>
           ))}
         </ul>
@@ -453,6 +470,10 @@ function ScoresCard({
             />
           </label>
         </div>
+        <details key={domainFormKey} className={s.domainDisclosure}>
+          <summary>Add domain scores (optional)</summary>
+          <OfficialScoreDomainFields disabled={pending} />
+        </details>
         <div className={s.formFoot}>
           <span className={s.totalPreview}>
             {total != null && Number.isFinite(total) ? <>Total <strong>{total}</strong></> : null}

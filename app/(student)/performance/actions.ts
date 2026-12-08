@@ -28,6 +28,7 @@ import {
   isDuplicateError,
   isIsoDate,
   MAX_DAYS_AHEAD,
+  parseDomainScores,
   parseTestType,
   validateSectionScores,
   withArticle,
@@ -237,7 +238,11 @@ export async function addOfficialScoreAction(
   const invalid = validateSectionScores(testType, rw, math);
   if (invalid) return actionFail(invalid);
 
+  const domains = parseDomainScores(fd);
+  if (!domains.ok) return actionFail(domains.error);
+
   const { error } = await ctx.supabase.from('sat_official_scores').insert({
+    ...domains.scores,
     student_id: ctx.user.id,
     test_date: testDate,
     test_type: testType,

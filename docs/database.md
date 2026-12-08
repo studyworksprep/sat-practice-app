@@ -345,7 +345,9 @@ Test dates & scores (`app/(student)/performance`).
 | Tutor | `is_teacher() and can_view(student_id)` | same |
 | Student | `student_id = auth.uid() and created_by = auth.uid()` | same: only rows they entered |
 
-Nobody has UPDATE, so a row's author is fixed at insert. A row with
+Students and tutors can include any of the eight optional domain bands
+when entering a SAT or PSAT score. Tutors who can manage a student's scores
+can update only the domain bands on a saved score. A row with
 `created_by = student_id` is **self-reported**. The rules live in
 `lib/practice/official-tests.ts`:
 
