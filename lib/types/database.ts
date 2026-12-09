@@ -442,6 +442,7 @@ export type Database = {
           id: string
           is_broken: boolean
           is_modeling: boolean
+          is_unscored: boolean
           question_type: string
           rationale_html: string | null
           section: string
@@ -466,6 +467,7 @@ export type Database = {
           id?: string
           is_broken?: boolean
           is_modeling?: boolean
+          is_unscored?: boolean
           question_type?: string
           rationale_html?: string | null
           section: string
@@ -490,6 +492,7 @@ export type Database = {
           id?: string
           is_broken?: boolean
           is_modeling?: boolean
+          is_unscored?: boolean
           question_type?: string
           rationale_html?: string | null
           section?: string

@@ -87,13 +87,24 @@ export async function loadOwnActAttempt(
 
 /** Raw score for one section session: one act_attempts row per
  *  question since the session was created (test mode updates it in
- *  place, so first and last are the same row). */
+ *  place, so first and last are the same row). Unscored field-test
+ *  items (act_questions.is_unscored, online practice tests) count in
+ *  neither correct nor total, so the raw score stays on the form's
+ *  act_score_conversion scale. */
 export async function sectionRawScore(
   supabase: Db,
   userId: string,
-  questionIds: string[],
+  allQuestionIds: string[],
   sinceIso: string | null,
 ): Promise<{ correct: number; total: number }> {
+  if (allQuestionIds.length === 0) return { correct: 0, total: 0 };
+  const { data: unscoredRows } = await supabase
+    .from('act_questions')
+    .select('id')
+    .in('id', allQuestionIds)
+    .eq('is_unscored', true);
+  const unscored = new Set(((unscoredRows ?? []) as Array<{ id: string }>).map((r) => r.id));
+  const questionIds = allQuestionIds.filter((qid) => !unscored.has(qid));
   if (questionIds.length === 0) return { correct: 0, total: 0 };
   const { data } = await supabase
     .from('act_attempts')
