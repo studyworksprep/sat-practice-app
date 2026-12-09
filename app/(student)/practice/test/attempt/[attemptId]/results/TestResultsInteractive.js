@@ -12,7 +12,6 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { recalculateScore } from '@/lib/practice-test/score-actions';
 import { Button } from '@/lib/ui/Button';
@@ -37,6 +36,8 @@ import { formatReportTimestamp } from '@/lib/practice/report-dates';
 import { QuestionMapGrid } from '@/lib/practice/QuestionMapGrid';
 import { BookmarkIcon, CorrectIcon, IncorrectIcon, NotesIcon, TimeSpentIcon } from '@/lib/ui/icons';
 import { IconTile } from '@/lib/ui/IconTile';
+import { ActionLink, BackLink } from '@/lib/ui/ActionLink';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import s from './TestResults.module.css';
 
 const SUBJECT_NAME = { RW: 'Reading & Writing', MATH: 'Math' };
@@ -346,12 +347,12 @@ export function TestResultsInteractive({
             <div className={s.sectionLabel}>
               <IconTile icon={TimeSpentIcon} palette="cyan" size="sm" />
               Timing
-            </div>
-            <div className={s.cardHeaderHint}>
-              Each module bar shows your time per question — segment
-              widths are proportional to time spent, colored by
-              result. Hover a segment for the question, click to jump
-              to it below.
+              <InfoTip label="the timing bars">
+                Each module bar shows your time per question. Segment
+                widths are proportional to time spent, colored by
+                result. Hover a segment for the question, click to jump
+                to it below.
+              </InfoTip>
             </div>
           </div>
 
@@ -628,10 +629,8 @@ export function TestResultsInteractive({
       </div>
 
       <div className={s.footer}>
-        <Link href="/review" className={s.footerLink}>← All practice</Link>
-        <Link href="/practice/start" className={s.footerLinkPrimary}>
-          Start another →
-        </Link>
+        <BackLink href="/review">All practice</BackLink>
+        <ActionLink href="/practice/start" variant="outline">Start another</ActionLink>
       </div>
 
       {/* ---------- Presenter mode (§4.2) ---------- */}

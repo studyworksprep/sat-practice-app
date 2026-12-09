@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ActionLink } from '@/lib/ui/ActionLink';
 import { formatDate } from '@/lib/formatters';
 import { LocalDate } from '@/lib/ui/LocalDate';
 import { MANUAL_COMPLETE_TYPES, taskTitle, taskWhy, type TodayWeek } from '@/lib/plan/today';
@@ -358,9 +359,7 @@ export function NextUpCard({
           <div className={s.weekBlock}>
             <div className={s.weekRow}>
               <strong>Your Study Plan</strong>
-              <Link className={s.planLink} href="/plan">
-                Full plan →
-              </Link>
+              <ActionLink href="/plan">Full plan</ActionLink>
             </div>
             {plan.context && <span className={s.weekMeta}>{plan.context}</span>}
             {week && (

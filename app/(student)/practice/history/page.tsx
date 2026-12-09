@@ -25,6 +25,7 @@
 
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { ActionLink, ArrowIcon, actionLinkClass } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
 import { paginate } from '@/lib/api/paginate';
 import { PageHeader } from '@/lib/ui/PageHeader';
@@ -239,7 +240,7 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
           {allRows.length === 0 && status === 'all' ? (
             <>
               No {isAct ? 'ACT ' : ''}practice sessions yet.{' '}
-              <Link href={startHref}>Build your first set →</Link>
+              <ActionLink href={startHref} variant="outline" className={s.emptyAction}>Build your first set</ActionLink>
             </>
           ) : (
             <>
@@ -290,10 +291,10 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
                     </span>
                     <Link
                       href={`/practice/review/${r.id}`}
-                      className={s.reviewLink}
+                      className={actionLinkClass('outline', s.reviewLink)}
                       aria-label={`Review ${r.label.title}, ${g.heading} ${formatRowTime(r.createdAt)}`}
                     >
-                      Review →
+                      Review<ArrowIcon />
                     </Link>
                   </li>
                 ))}

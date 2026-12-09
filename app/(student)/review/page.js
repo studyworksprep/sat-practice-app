@@ -59,6 +59,8 @@ import { WeakQueueLauncher } from './WeakQueueLauncher';
 import { DueReviewLauncher } from './DueReviewLauncher';
 import { SkillDrillButton } from './SkillDrillButton';
 import { HelpButton } from '@/app/(student)/help/HelpButton';
+import { ActionLink } from '@/lib/ui/ActionLink';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import s from './Review.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -473,13 +475,11 @@ function ReviewCommonErrors({ commonErrors, labelKind, createAction }) {
                   createAction={createAction}
                 />
                 {row.lesson && (
-                  <Link
-                    href={`/learn/${row.lesson.lessonId}`}
-                    className={s.skillLessonLink}
-                    title={row.lesson.title}
-                  >
-                    Learn it first →
-                  </Link>
+                  <span title={row.lesson.title}>
+                    <ActionLink href={`/learn/${row.lesson.lessonId}`} variant="outline">
+                      Learn it first
+                    </ActionLink>
+                  </span>
                 )}
               </div>
             </li>
@@ -498,12 +498,13 @@ function ReviewWeakQueue({ queueCount, createAction }) {
           <div className={s.h2}>
             <IconTile icon={TargetIcon} palette="cyan" size="md" />
             <span>Weak questions drill</span>
+            <InfoTip label="the weak questions drill">
+              Your trickiest questions, ordered by how recently you
+              missed them and how hard they are. Answers and rationales
+              reveal at the end of each question.
+            </InfoTip>
           </div>
-          <div className={s.cardHint}>
-            Your trickiest questions, ordered by how recently you
-            missed them and how hard they are. Answers and rationales
-            reveal at the end of each question.
-          </div>
+          <div className={s.cardHint}>Questions you&apos;ve missed, worst first.</div>
         </div>
         <span className={s.cardTag}>
           {queueCount.toLocaleString()} in queue

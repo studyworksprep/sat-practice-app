@@ -4,6 +4,7 @@
 // load-sections.ts shapes the entries; this renders them.
 
 import Link from 'next/link';
+import { ActionLink } from '@/lib/ui/ActionLink';
 import { LocalDate } from '@/lib/ui/LocalDate';
 import s from './Dashboard.module.css';
 
@@ -35,9 +36,7 @@ export function RecentResults({ entries }: { entries: FinishedEntry[] }) {
         <h2 id="dashboard-finished" className={s.sectionLabel}>
           Recent results
         </h2>
-        <Link className={s.cardHeaderLink} href="/practice/history">
-          All results →
-        </Link>
+        <ActionLink href="/practice/history">All results</ActionLink>
       </div>
       {entries.length === 0 ? (
         <p className={s.empty}>Finished work shows up here with a link to its report.</p>

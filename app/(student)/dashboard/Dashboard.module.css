@@ -70,7 +70,7 @@
 .cardHeader {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: var(--s3);
 }
 
@@ -87,15 +87,12 @@
   color: var(--fg3);
 }
 
-.cardHeaderLink {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-app-accent);
-  text-decoration: none;
-  white-space: nowrap;
+.emptyWithAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
 }
-
-.cardHeaderLink:hover { text-decoration: underline; }
 
 .empty {
   color: var(--fg3);
@@ -741,7 +738,7 @@
 
 .weekRow {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--s2);
 }
@@ -760,7 +757,6 @@
   color: var(--color-white);
 }
 
-.planLink { color: white; font-size: 13px; text-underline-offset: 3px; }
 .planMeter { width: 100%; height: 8px; accent-color: var(--color-gold-500); }
 
 @media (max-width: 560px) {

@@ -10,6 +10,7 @@
 
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { BackLink } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
 import { loadErrorNotes } from '@/lib/practice/load-error-notes';
 import { NotesIcon } from '@/lib/ui/icons';
@@ -41,7 +42,7 @@ export default async function ReviewErrorLogPage() {
   return (
     <main className={s.container}>
       <header className={s.header}>
-        <Link href="/review" className={s.backLink}>← Back to Review</Link>
+        <BackLink href="/review" className={s.backLink}>Review</BackLink>
         <div className={s.titleRow}>
           <IconTile icon={NotesIcon} palette="amber" size="md" />
           <div>

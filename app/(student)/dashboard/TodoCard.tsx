@@ -8,6 +8,7 @@
 // reach.
 
 import Link from 'next/link';
+import { ActionLink } from '@/lib/ui/ActionLink';
 import { formatDate } from '@/lib/formatters';
 import { taskTitle } from '@/lib/plan/today';
 import type { DashboardAgenda, DashboardTask, OpenAssignment } from '@/lib/plan/dashboard-tasks';
@@ -123,9 +124,7 @@ export function TodoCard({ agenda, today, hasPlan, tutored, wasAutoRepaced }: To
           {hasPlan ? 'Your tasks' : `Your assignments · ${agenda.openAssignments.length} open`}
         </h2>
         {tutored && (
-          <Link className={s.cardHeaderLink} href="/assignments">
-            All assignments →
-          </Link>
+          <ActionLink href="/assignments">All assignments</ActionLink>
         )}
       </div>
       {wasAutoRepaced && (
