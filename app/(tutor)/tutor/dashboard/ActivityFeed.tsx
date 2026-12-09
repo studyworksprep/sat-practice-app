@@ -10,6 +10,8 @@ import { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { formatReportTimestamp } from '@/lib/practice/report-dates';
 import { groupRecentWork, type ActivityKind, type DashboardActivity } from '@/lib/tutor/dashboard-activity';
+import { ArrowIcon, actionLinkClass } from '@/lib/ui/ActionLink';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import { ReportLink } from './ReportLink';
 import s from './Dashboard.module.css';
 
@@ -57,7 +59,13 @@ export function ActivityFeed({ activities, students, unavailable = false }: {
     <section className={s.card} aria-labelledby="activity-heading">
       <div className={s.cardHeader}>
         <div>
-          <h2 id="activity-heading" className={s.cardTitle}>Recent work</h2>
+          <h2 id="activity-heading" className={s.cardTitle}>
+            Recent work
+            <InfoTip label="recent work">
+              &ldquo;Marked complete&rdquo; can include tutor submissions. Open the work to see
+              recorded answers. Question-set sizes are not answer counts.
+            </InfoTip>
+          </h2>
           <p className={s.cardSub}>The last 14 days, newest first.</p>
         </div>
         {!unavailable && (
@@ -105,8 +113,9 @@ export function ActivityFeed({ activities, students, unavailable = false }: {
                         </time>
                       </div>
                     </div>
-                    <ReportLink href={row.href} studentId={row.studentId} assignmentType={row.kind} className={s.activityAction}>
-                      {row.action} →
+                    <ReportLink href={row.href} studentId={row.studentId} assignmentType={row.kind} className={actionLinkClass('outline', s.activityAction)}>
+                      {row.action}
+                      <ArrowIcon />
                     </ReportLink>
                   </li>
                 ))}
@@ -118,10 +127,6 @@ export function ActivityFeed({ activities, students, unavailable = false }: {
               Show earlier
             </button>
           )}
-          <p className={s.footnote}>
-            &ldquo;Marked complete&rdquo; can include tutor submissions. Open the work to see
-            recorded answers. Question-set sizes are not answer counts.
-          </p>
         </>
       )}
     </section>

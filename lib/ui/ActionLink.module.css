@@ -1,0 +1,67 @@
+/* ActionLink / BackLink — see ActionLink.tsx. */
+
+.base {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std),
+              color var(--dur-fast) var(--ease-std),
+              border-color var(--dur-fast) var(--ease-std);
+}
+
+.icon { flex: 0 0 auto; }
+
+/* Card-header link: a soft cyan pill beside the card title. */
+.pill {
+  padding: 5px 10px 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-cyan-soft);
+  color: var(--color-app-primary-ink);
+  font-size: 12px;
+}
+.pill:hover { background: var(--color-app-primary); color: var(--color-white); }
+
+/* Row action: a compact outlined button at the end of a list row. */
+.outline {
+  padding: 6px 10px 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-app-primary) 35%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-app-primary);
+  font-size: 13px;
+}
+.outline:hover {
+  border-color: var(--color-app-primary);
+  background: var(--color-app-primary-soft);
+  color: var(--color-app-primary-hover);
+}
+
+.base:focus-visible,
+.back:focus-visible {
+  outline: 2px solid var(--color-app-primary);
+  outline-offset: 2px;
+}
+
+/* Breadcrumb back link above a page title. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  align-self: flex-start;
+  padding: 4px 10px 4px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-slate-100);
+  color: var(--fg2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.back:hover { background: var(--color-brand-cyan-soft); color: var(--color-app-primary-ink); }

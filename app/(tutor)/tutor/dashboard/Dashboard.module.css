@@ -286,9 +286,6 @@
 .cardSub { margin: 4px 0 0; font-size: 13px; color: var(--fg3); }
 .cardFoot { margin: var(--s3) 0 0; font-size: 13px; color: var(--fg3); }
 .empty { margin: 0; color: var(--fg2); font-size: 14px; line-height: 1.5; }
-.footnote { margin: var(--s3) 0 0; font-size: 12px; color: var(--fg3); }
-.reviewAction { font-size: 13px; font-weight: 650; color: var(--color-app-accent); text-decoration: none; }
-.reviewAction:hover { text-decoration: underline; }
 
 /* ---------- Needs your attention (summary) ---------- */
 
@@ -345,8 +342,7 @@
 .activityStudent:hover { text-decoration: underline; }
 .kindPill { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--color-slate-100); color: var(--fg2); vertical-align: 1px; }
 .activityDetail { margin-top: 3px; font-size: 12px; color: var(--fg3); }
-.activityAction { flex-shrink: 0; padding: 10px 0 10px 10px; font-size: 13px; font-weight: 650; color: var(--color-app-accent); text-decoration: none; }
-.activityAction:hover { text-decoration: underline; }
+.activityAction { flex-shrink: 0; margin-left: 10px; }
 
 /* ---------- Your students ---------- */
 
@@ -371,9 +367,7 @@
 .studentScoreValue { font-size: 15px; font-weight: 700; color: var(--color-navy-900); }
 
 .searchResult:focus-visible,
-.activityAction:focus-visible,
 .activityStudent:focus-visible,
-.reviewAction:focus-visible,
 .studentRow:focus-visible,
 .tileLink:focus-visible,
 .activityFilters button:focus-visible,
@@ -385,7 +379,7 @@
   .finder { width: auto; flex: 1 1 100%; }
   .activityRow { flex-wrap: wrap; }
   .activityBody { flex-basis: 100%; }
-  .activityAction { padding: 4px 0; }
+  .activityAction { margin-left: 0; }
   .studentsPanel { position: static; }
 }
 @media (max-width: 1000px) {
