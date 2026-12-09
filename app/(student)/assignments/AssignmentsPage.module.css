@@ -347,3 +347,83 @@
 }
 
 .emptyBody { font-size: 13px; color: var(--fg3); }
+
+/* ---------- Earlier completed (collapsed) ---------- */
+
+.earlier {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.earlierSummary {
+  cursor: pointer;
+  padding: 12px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-app-accent);
+  list-style-position: inside;
+}
+.earlier[open] .earlierSummary { border-bottom: 1px solid var(--border); }
+
+.earlierBody {
+  display: grid;
+  gap: var(--s3);
+  padding: 12px 18px 16px;
+}
+
+.monthGroup { display: grid; gap: 4px; }
+
+.monthLabel {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg3);
+}
+
+.compactList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+}
+
+.compactRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 8px 6px;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: inherit;
+  font-size: 13px;
+}
+.compactRow:hover { background: var(--color-slate-50); color: inherit; }
+
+.compactTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg1);
+  font-weight: 500;
+}
+
+.compactPct {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pctGood { color: var(--color-diff-easy-fg); }
+.pctOk   { color: var(--color-diff-med-fg); }
+.pctBad  { color: var(--color-diff-hard-fg); }
+
+.compactDate {
+  color: var(--fg3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  min-width: 84px;
+  text-align: right;
+}
