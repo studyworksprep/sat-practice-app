@@ -1,4 +1,8 @@
-/* ActionLink / BackLink — see ActionLink.tsx. */
+/* ActionLink / BackLink — see ActionLink.tsx.
+
+   Variant selectors are doubled (.pill.pill) on purpose: pages often
+   style links by descendant rules such as `.breadcrumb a` or `.sub a`,
+   which outrank a single class. Doubling wins without !important. */
 
 .base {
   display: inline-flex;
@@ -18,17 +22,17 @@
 .icon { flex: 0 0 auto; }
 
 /* Card-header link: a soft cyan pill beside the card title. */
-.pill {
+.pill.pill {
   padding: 5px 10px 5px 12px;
   border-radius: var(--radius-pill);
   background: var(--color-brand-cyan-soft);
   color: var(--color-app-primary-ink);
   font-size: 12px;
 }
-.pill:hover { background: var(--color-app-primary); color: var(--color-white); }
+.pill.pill:hover { background: var(--color-app-primary); color: var(--color-white); }
 
 /* Row action: a compact outlined button at the end of a list row. */
-.outline {
+.outline.outline {
   padding: 6px 10px 6px 12px;
   border: 1px solid color-mix(in srgb, var(--color-app-primary) 35%, transparent);
   border-radius: var(--radius-md);
@@ -36,20 +40,20 @@
   color: var(--color-app-primary);
   font-size: 13px;
 }
-.outline:hover {
+.outline.outline:hover {
   border-color: var(--color-app-primary);
   background: var(--color-app-primary-soft);
   color: var(--color-app-primary-hover);
 }
 
 .base:focus-visible,
-.back:focus-visible {
+.back.back:focus-visible {
   outline: 2px solid var(--color-app-primary);
   outline-offset: 2px;
 }
 
 /* Breadcrumb back link above a page title. */
-.back {
+.back.back {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -64,4 +68,4 @@
   text-decoration: none;
   transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
 }
-.back:hover { background: var(--color-brand-cyan-soft); color: var(--color-app-primary-ink); }
+.back.back:hover { background: var(--color-brand-cyan-soft); color: var(--color-app-primary-ink); }

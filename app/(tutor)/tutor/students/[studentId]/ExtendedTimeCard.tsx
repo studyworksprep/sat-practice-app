@@ -19,6 +19,7 @@ import {
   type TimeAccommodation,
 } from '@/lib/practice/time-accommodation';
 import { updateStudentProfile } from '@/app/(tutor)/tutor/roster/actions';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import s from './StudentDetail.module.css';
 
 export function ExtendedTimeCard({
@@ -70,11 +71,13 @@ export function ExtendedTimeCard({
           ))}
         </select>
         <div className={s.toggleText}>
-          <span className={s.toggleLabel}>Timed practice tests</span>
-          <span className={s.toggleHelp}>
-            Pre-selected on every SAT and ACT practice-test launch and
-            applied as-is when one of your assignments starts a test.
-            The student can also change it from their Account page.
+          <span className={s.toggleLabel}>
+            Timed practice tests
+            <InfoTip label="this setting">
+              Pre-selected on every SAT and ACT practice-test launch and
+              applied as-is when one of your assignments starts a test.
+              The student can also change it from their Account page.
+            </InfoTip>
           </span>
         </div>
       </div>

@@ -23,6 +23,7 @@ import {
   removeLessonTechnique,
 } from './actions';
 import a from '../../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,7 +69,7 @@ export default async function AdminLessonEditPage({ params }) {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-        <a href="/admin/lessons">← Lessons</a>
+        <BackLink href="/admin/lessons">Lessons</BackLink>
         <a href={`/admin/lessons/${lesson.id}/preview`} className={a.link}>
           Preview ↗
         </a>

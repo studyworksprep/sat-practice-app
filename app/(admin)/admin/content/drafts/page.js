@@ -9,6 +9,7 @@ import { requireUser } from '@/lib/api/auth';
 import { formatDate } from '@/lib/formatters';
 import { Table, Th, Td } from '@/lib/ui/Table';
 import a from '../../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +50,7 @@ export default async function DraftsListPage() {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <Link href="/admin/content">← Admin content</Link>
+        <BackLink href="/admin/content">Admin content</BackLink>
       </nav>
 
       <header className={a.header}>

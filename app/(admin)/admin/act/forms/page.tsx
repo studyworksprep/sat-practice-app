@@ -30,6 +30,7 @@ import { KindSelect } from './KindSelect';
 import { NameInput } from './NameInput';
 import { actFormNamer, compareActForms, defaultActFormName, parseActSourceTest } from '@/lib/practice/act-form-names';
 import s from '../questions/ActQuestions.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -105,7 +106,7 @@ export default async function AdminActFormsPage() {
   return (
     <main className={s.container}>
       <header className={s.header}>
-        <Link href="/admin/act/questions" className={s.backLink}>← ACT questions</Link>
+        <BackLink href="/admin/act/questions">ACT questions</BackLink>
         <div className={s.titleRow}>
           <h1 className={s.h1}>ACT forms</h1>
           <div className={s.actions}>

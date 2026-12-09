@@ -7,6 +7,7 @@ import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { ImportIntoLessonClient } from './ImportIntoLessonClient';
 import a from '../../../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,7 @@ export default async function AdminLessonImportPage({ params }) {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <a href={`/admin/lessons/${lesson.id}`}>← Editor</a>
+        <BackLink href={`/admin/lessons/${lesson.id}`}>Editor</BackLink>
       </nav>
 
       <header className={a.header}>

@@ -10,6 +10,7 @@
 
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { ActionLink } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
 import { fetchAll } from '@/lib/supabase/fetchAll';
 import { buildWeakQueue, commonErrorsFromAttempts } from '@/lib/practice/weak-queue';
@@ -226,9 +227,9 @@ export default async function TutorTrainingReviewPage() {
               Create a set to start stashing terms you want to keep
               fresh before the test.
             </div>
-            <Link href="/flashcards" className={s.emptyCta}>
-              Go to flashcards →
-            </Link>
+            <ActionLink href="/flashcards" variant="outline" className={s.emptyCta}>
+              Go to flashcards
+            </ActionLink>
           </div>
         ) : (
           <div className={s.flashcardRow}>
@@ -270,9 +271,9 @@ export default async function TutorTrainingReviewPage() {
               the Error log button on it to jot down what tripped you
               up. Your notes show up here.
             </div>
-            <Link href="/tutor/training/practice" className={s.emptyCta}>
-              Start a session →
-            </Link>
+            <ActionLink href="/tutor/training/practice" variant="outline" className={s.emptyCta}>
+              Start a session
+            </ActionLink>
           </div>
         ) : (
           <div className={s.flashcardRow}>

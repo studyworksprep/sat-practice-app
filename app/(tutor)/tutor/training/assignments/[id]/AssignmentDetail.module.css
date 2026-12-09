@@ -14,14 +14,6 @@
   color: var(--fg1);
 }
 
-.breadcrumb {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-app-accent);
-  text-decoration: none;
-  align-self: flex-start;
-}
-.breadcrumb:hover { text-decoration: underline; }
 
 /* ---------- Header ---------- */
 

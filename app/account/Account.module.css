@@ -125,12 +125,6 @@
   padding: 8px 0 0;
 }
 
-.inlineLink {
-  color: var(--color-app-accent);
-  font-weight: 600;
-  text-decoration: none;
-}
-.inlineLink:hover { text-decoration: underline; }
 
 .help {
   font-size: 12px;

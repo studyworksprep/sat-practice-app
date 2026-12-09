@@ -6,12 +6,12 @@
 // tag the same concept. Replaces the tag tab of the legacy
 // AdminDashboard, which was the last home of these operations.
 
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { fetchAll } from '@/lib/supabase/fetchAll';
 import a from '../../admin.module.css';
 import { ConceptTagsManager, type TagRow } from './ConceptTagsManager';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +53,7 @@ export default async function AdminConceptTagsPage() {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <Link href="/admin">← Admin</Link>
+        <BackLink href="/admin">Admin</BackLink>
       </nav>
 
       <header className={a.header}>

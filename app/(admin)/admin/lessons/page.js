@@ -26,6 +26,7 @@ import { createLesson } from './actions';
 import { refreshEfficacy } from './efficacy-actions';
 import { DeleteLessonButton } from './DeleteLessonButton';
 import a from '../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -140,7 +141,7 @@ export default async function AdminLessonsPage({ searchParams }) {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <a href="/admin">← Admin</a>
+        <BackLink href="/admin">Admin</BackLink>
       </nav>
 
       <header className={a.header}>

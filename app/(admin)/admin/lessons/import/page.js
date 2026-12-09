@@ -10,6 +10,7 @@ import { requireUser } from '@/lib/api/auth';
 import { ImportClient } from './ImportClient';
 import { createLessonFromSpec } from './actions';
 import a from '../../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,7 @@ export default async function AdminLessonsImportPage() {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <a href="/admin/lessons">← Lessons</a>
+        <BackLink href="/admin/lessons">Lessons</BackLink>
       </nav>
 
       <header className={a.header}>

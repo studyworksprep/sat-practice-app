@@ -8,6 +8,7 @@
 
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { BackLink } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
 import { loadErrorNotes } from '@/lib/practice/load-error-notes';
 import { NotesIcon } from '@/lib/ui/icons';
@@ -44,9 +45,7 @@ export default async function TutorTrainingErrorLogPage() {
             </p>
           </div>
         </div>
-        <Link href="/tutor/training/review" className={s.backLink}>
-          ← Back to Review
-        </Link>
+        <BackLink href="/tutor/training/review" className={s.backLink}>Review</BackLink>
       </header>
 
       {totalNotes > 0 && (

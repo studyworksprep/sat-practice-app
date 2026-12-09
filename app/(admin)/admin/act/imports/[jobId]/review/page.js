@@ -13,6 +13,7 @@ import { fetchAll } from '@/lib/supabase/fetchAll';
 // review or parsing buckets.
 
 import Link from 'next/link';
+import { BackLink } from '@/lib/ui/ActionLink';
 import { notFound, redirect } from 'next/navigation';
 import { requireRole } from '@/lib/api/auth';
 import { loadActFormNamer } from '@/lib/practice/act-form-names';
@@ -102,9 +103,7 @@ export default async function ReviewPage({ params, searchParams }) {
   return (
     <main className={s.container}>
       <header className={s.header}>
-        <Link href={`/admin/act/imports/${jobId}`} className={s.backLink}>
-          ← Job status
-        </Link>
+        <BackLink href={`/admin/act/imports/${jobId}`}>Job status</BackLink>
         <div className={s.titleRow}>
           <div>
             <h1 className={s.h1}>{nameOf(job.source_test)}</h1>

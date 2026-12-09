@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { requireUser } from '@/lib/api/auth';
@@ -7,6 +6,7 @@ import { LessonSlideshow } from '@/lib/ui/LessonSlideshow';
 import { ReviewActions } from './ReviewActions';
 import { publishRevision, rejectRevision, requestRevisionChanges } from './actions';
 import a from '@/app/(admin)/admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -140,7 +140,7 @@ export default async function LessonReviewPage({
 
   return (
     <main className={a.container}>
-      <nav className={a.breadcrumb}><Link href="/admin/lessons/review">← Review queue</Link></nav>
+      <nav className={a.breadcrumb}><BackLink href="/admin/lessons/review">Review queue</BackLink></nav>
       <header className={a.header}>
         <div className={a.eyebrow}>Admin · Lesson proposal · {stateLabel(revision.state)}</div>
         <h1 className={a.h1}>{revision.title}</h1>

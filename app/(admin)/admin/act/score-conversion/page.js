@@ -29,6 +29,7 @@ import { sectionLabel, ACT_SECTIONS } from '@/lib/practice/act-taxonomy';
 import { ConversionEditor } from './ConversionEditor';
 import { CreateFormButton } from './CreateFormButton';
 import s from './ScoreConversion.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -106,7 +107,7 @@ export default async function AdminActScoreConversionPage({ searchParams }) {
   return (
     <main className={s.container}>
       <header className={s.header}>
-        <Link href="/admin" className={s.backLink}>← Admin</Link>
+        <BackLink href="/admin">Admin</BackLink>
         <h1 className={s.h1}>ACT score conversion</h1>
         <p className={s.sub}>
           Populate raw → scaled tables per form per section.

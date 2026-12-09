@@ -13,6 +13,7 @@
 
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { ActionLink, ArrowIcon, actionLinkClass } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
 import { TestLauncher } from '@/lib/practice/TestLauncher';
 import s from './TrainingTests.module.css';
@@ -101,12 +102,7 @@ export default async function TutorTrainingTestsPage() {
               ? ` · ${inProgress.practice_test.code}`
               : ''}
           </div>
-          <Link
-            href={`/practice/test/attempt/${inProgress.id}`}
-            className={s.resumeLink}
-          >
-            Continue →
-          </Link>
+          <ActionLink href={`/practice/test/attempt/${inProgress.id}`}>Continue</ActionLink>
         </div>
       )}
 
@@ -348,8 +344,8 @@ function HistoryTable({ attempts }) {
                 {Number.isFinite(a.composite_score) ? a.composite_score : '—'}
               </td>
               <td className={s.tdAction}>
-                <Link href={`/practice/test/attempt/${a.id}/results`} className={s.viewLink}>
-                  View report →
+                <Link href={`/practice/test/attempt/${a.id}/results`} className={actionLinkClass('outline')}>
+                  View report<ArrowIcon />
                 </Link>
               </td>
             </tr>

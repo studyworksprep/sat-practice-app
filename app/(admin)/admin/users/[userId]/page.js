@@ -22,6 +22,7 @@ import { LoginSetup } from './LoginSetup';
 import { ActAsSection } from './ActAsSection';
 import { canActAs, loadActAsHistory } from '@/lib/act-as/server';
 import a from '../../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,7 +71,7 @@ export default async function AdminUserDetailPage({ params }) {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <a href="/admin">← Admin</a>
+        <BackLink href="/admin">Admin</BackLink>
         {' · '}
         <a href="/admin/users">Users</a>
       </nav>

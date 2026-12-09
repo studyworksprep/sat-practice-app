@@ -325,11 +325,4 @@
 
 .emptyCta {
   margin-top: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-app-accent);
-  text-decoration: none;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
-.emptyCta:hover { text-decoration: underline; }

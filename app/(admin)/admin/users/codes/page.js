@@ -23,6 +23,7 @@ import { UsersNav } from '../UsersNav';
 import { createTeacherCode, revokeTeacherCode, revokeStudentInvite } from './actions';
 import a from '../../../admin.module.css';
 import f from '../../../forms.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,7 +61,7 @@ export default async function AdminUserCodesPage() {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <a href="/admin">← Admin</a>
+        <BackLink href="/admin">Admin</BackLink>
       </nav>
 
       <header className={a.header}>

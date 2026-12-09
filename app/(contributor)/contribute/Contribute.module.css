@@ -43,6 +43,9 @@
 }
 
 .muted { color: var(--fg3); font-size: 13px; }
+.helpRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: 24px; }
+.helpRow .muted { margin: 0; }
+.backLink { margin-bottom: 12px; }
 .error { color: var(--danger); font-size: 13px; margin: 8px 0 0; }
 .ok { color: var(--success); font-size: 13px; margin: 8px 0 0; }
 

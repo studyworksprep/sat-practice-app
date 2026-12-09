@@ -10,6 +10,7 @@
 
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
+import { BackLink } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
 import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
@@ -129,9 +130,7 @@ export default async function TutorTrainingAssignmentDetailPage({ params }) {
 
   return (
     <main className={s.container}>
-      <Link href="/tutor/training/assignments" className={s.breadcrumb}>
-        ← All assignments
-      </Link>
+      <BackLink href="/tutor/training/assignments">All assignments</BackLink>
 
       <header className={s.header}>
         <div className={s.eyebrow}>Train · Assignment</div>
