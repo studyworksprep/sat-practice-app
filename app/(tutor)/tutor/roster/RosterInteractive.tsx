@@ -320,6 +320,13 @@ function AssignmentsCell({ signals }: { signals: StudentSignals | null }) {
 
 // ── Row menu ──────────────────────────────────────────────────
 
+/** The fixed menu's offsets from the window edges. */
+type MenuPos = { top?: number; bottom?: number; right: number };
+
+function samePos(a: MenuPos | null, b: MenuPos): boolean {
+  return a != null && a.top === b.top && a.bottom === b.bottom && a.right === b.right;
+}
+
 function RowMenu({ student, canEdit, onEdit }: {
   student: RosterStudent;
   canEdit: boolean;
@@ -328,8 +335,13 @@ function RowMenu({ student, canEdit, onEdit }: {
   const [open, setOpen] = useState(false);
   // The table scrolls sideways (overflow: auto), which would clip an
   // absolutely positioned menu, so the menu is fixed to the viewport
-  // under its button and closes on scroll or resize.
-  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  // beside its button. It follows the button while the page or the
+  // table scrolls and closes only once the button leaves the window:
+  // closing on any scroll event dropped the menu out from under a
+  // click whenever something scrolled on its own (scroll anchoring
+  // after late content, a focus scroll), which made the roster e2e
+  // test time out.
+  const [pos, setPos] = useState<MenuPos | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -338,44 +350,58 @@ function RowMenu({ student, canEdit, onEdit }: {
   const [confirm, confirmDialog] = useConfirm();
   const name = nameOf(student);
 
+  /** Where the menu goes for the button's current position: under it,
+   *  or above it when it would run past the bottom of the window (a
+   *  row near the foot of the roster). Null once the button is gone
+   *  from the window. */
+  function placement(): MenuPos | null {
+    const b = button.current?.getBoundingClientRect();
+    if (!b || b.bottom < 0 || b.top > window.innerHeight) return null;
+    const right = Math.max(8, window.innerWidth - b.right);
+    const height = menu.current?.offsetHeight ?? 0;
+    const roomBelow = window.innerHeight - b.bottom;
+    if (height && b.bottom + 4 + height > window.innerHeight - 8 && b.top > roomBelow) {
+      return { bottom: window.innerHeight - b.top + 4, right };
+    }
+    return { top: b.bottom + 4, right };
+  }
+
+  function follow() {
+    const next = placement();
+    if (!next) { setOpen(false); return; }
+    setPos((prev) => (samePos(prev, next) ? prev : next));
+  }
+
   useEffect(() => {
     if (!open) return;
-    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
     function onDown(e: MouseEvent) {
       if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
     }
-    const close = () => setOpen(false);
     document.addEventListener('mousedown', onDown);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
+    window.addEventListener('scroll', follow, true);
+    window.addEventListener('resize', follow);
     return () => {
       document.removeEventListener('mousedown', onDown);
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', follow, true);
+      window.removeEventListener('resize', follow);
     };
+    // follow reads refs only; re-binding it each render isn't needed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // A fixed menu can't scroll with the page, so if it would run past the
-  // bottom of the window (a row near the foot of the roster), flip it
-  // above the button before it paints. Set on the element directly:
-  // React leaves the style alone while `pos` is unchanged.
+  // Once the menu has a height, flip it above the button if it would
+  // run off the bottom of the window. Measuring the DOM and setting
+  // state in a layout effect is how that happens before the paint.
   useLayoutEffect(() => {
-    if (!open) return;
-    const el = menu.current;
-    const b = button.current?.getBoundingClientRect();
-    if (!el || !b) return;
-    const m = el.getBoundingClientRect();
-    const roomBelow = window.innerHeight - b.bottom;
-    if (m.bottom > window.innerHeight - 8 && b.top > roomBelow) {
-      el.style.top = 'auto';
-      el.style.bottom = `${window.innerHeight - b.top + 4}px`;
-    }
-  }, [open, pos]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (open) follow();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   function toggle() {
     if (open) { setOpen(false); return; }
-    const r = button.current?.getBoundingClientRect();
-    if (r) setPos({ top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) });
+    setPos(placement());
     setOpen(true);
   }
 
@@ -437,7 +463,7 @@ function RowMenu({ student, canEdit, onEdit }: {
           role="menu"
           aria-label={`${name} actions`}
           className={s.menu}
-          style={pos ? { top: pos.top, right: pos.right } : undefined}
+          style={pos ?? undefined}
           onKeyDown={onKeyDown}
         >
           <Link role="menuitem" href={`/tutor/assignments/new?student=${student.id}`} className={s.menuItem}>Assign work</Link>
