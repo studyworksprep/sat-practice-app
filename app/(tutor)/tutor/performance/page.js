@@ -30,6 +30,7 @@ import { PerformanceSortToolbar } from './PerformanceSortToolbar';
 import { CohortStudentsTable } from './CohortStudentsTable';
 import { WeeklyTrendChart } from '@/lib/practice/WeeklyTrendChart';
 import { PageHeader } from '@/lib/ui/PageHeader';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import s from './Performance.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -81,7 +82,7 @@ export default async function TutorPerformancePage({ searchParams }) {
       <PageHeader
         eyebrow="Analyze · Performance"
         title="Roster performance"
-        description={`Skill-level rollup across your students, last ${data.windowDays} days of practice. Shows where the group is weakest so you can plan the next lesson or assignment.`}
+        description={`Where your roster is strongest and weakest, last ${data.windowDays} days of practice.`}
       />
 
       <div className={s.statsStrip}>
@@ -114,12 +115,13 @@ export default async function TutorPerformancePage({ searchParams }) {
             <h2 className={s.h2}>
               <IconTile icon={ProgressIcon} palette="success" size="md" />
               Cohort progress
+              <InfoTip label="cohort progress">
+                Weekly cohort accuracy (line) over the last {data.windowDays}
+                {' '}days, layered against attempt volume (bars). Empty weeks
+                are gaps: the line skips over them rather than dipping to 0%.
+              </InfoTip>
             </h2>
-            <p className={s.cardHint}>
-              Weekly cohort accuracy (gold line) over the last {data.windowDays}
-              {' '}days, layered against attempt volume (cyan bars). Empty weeks
-              are gaps — the line skips over them rather than dipping to 0%.
-            </p>
+            <p className={s.cardHint}>Weekly accuracy and practice volume.</p>
           </div>
         </div>
         {data.totalAttempts === 0 ? (
@@ -133,12 +135,14 @@ export default async function TutorPerformancePage({ searchParams }) {
 
         <div className={s.cohortDivider} />
         <div className={s.cohortTableHead}>
-          <h3 className={s.h3}>Per-student summary</h3>
-          <p className={s.cardHint}>
-            Starting / final score and impact for each student on your
-            roster, computed live from official scores and practice
-            tests. Same math the Roster's past-students view uses.
-          </p>
+          <h3 className={s.h3}>
+            Per-student summary
+            <InfoTip label="the per-student summary">
+              Starting / final score and impact for each student on your
+              roster, computed live from official scores and practice
+              tests. Same math the Roster&apos;s past-students view uses.
+            </InfoTip>
+          </h3>
         </div>
         <CohortStudentsTable students={data.students} />
       </section>
@@ -150,14 +154,18 @@ export default async function TutorPerformancePage({ searchParams }) {
             <h2 className={s.h2}>
               <IconTile icon={PerformanceIcon} palette="cyan" size="md" />
               Skill heatmap
+              <InfoTip label="the skill heatmap">
+                Every skill the roster has worked on at least 5 times in the
+                last {data.windowDays}{' '}days, grouped by domain, colored by
+                cohort accuracy. The &ldquo;N below&rdquo; pill counts students whose
+                own accuracy on the skill is under 60% (3+ attempts only).
+              </InfoTip>
             </h2>
-            <p className={s.cardHint}>
-              Every skill the roster has worked on at least 5 times in the
-              last {data.windowDays}{' '}days, grouped by domain. Each tile is
-              colored by cohort accuracy — red &lt; 60%, amber 60–80%,
-              green ≥ 80%. The "N below" pill counts students whose own
-              accuracy on the skill is under 60% (3+ attempts only).
-            </p>
+            <ul className={s.toneLegend} aria-label="Tile colors by cohort accuracy">
+              <li><span className={`${s.toneSwatch} ${s.toneBad}`} />Under 60%</li>
+              <li><span className={`${s.toneSwatch} ${s.toneOk}`} />60–80%</li>
+              <li><span className={`${s.toneSwatch} ${s.toneGood}`} />80% and up</li>
+            </ul>
           </div>
           <PerformanceSortToolbar initialSort={sort} />
         </div>

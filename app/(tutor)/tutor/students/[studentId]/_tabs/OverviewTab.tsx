@@ -3,7 +3,6 @@
 // then open work), Foundations and official tests at a glance.
 // Everything here links through to its full tab.
 
-import Link from 'next/link';
 import { formatCalendarDate } from '@/lib/formatters';
 import { SkillBreakdownCard } from '@/lib/practice/SkillBreakdownCard';
 import { FoundationsCard } from '../FoundationsCard';
@@ -12,6 +11,7 @@ import { profileHref } from '@/lib/tutor/student-page-paths';
 import { splitForReview } from '@/lib/tutor/assignment-review';
 import { AssignmentRow, CardHead } from './parts';
 import { SnapshotTiles } from './SnapshotTiles';
+import { ActionLink } from '@/lib/ui/ActionLink';
 import s from '../StudentDetail.module.css';
 
 const OPEN_WORK_LIMIT = 5;
@@ -41,7 +41,7 @@ export function OverviewTab({ d }: { d: OverviewData }) {
         <div className={s.colMain}>
           <section className={s.card}>
             <CardHead title="Skills · last 90 days">
-              <Link href={profileHref(student.id, 'stats')} className={s.cardHeaderLink}>All statistics →</Link>
+              <ActionLink href={profileHref(student.id, 'stats')}>All statistics</ActionLink>
             </CardHead>
             {!satHasData && !actHasData ? (
               <p className={s.empty}>No practice in the last 90 days.</p>
@@ -76,13 +76,13 @@ export function OverviewTab({ d }: { d: OverviewData }) {
               away at the top of the Assignments tab. */}
           <section className={s.card}>
             <CardHead title="Not yet reviewed">
-              <Link href={profileHref(student.id, 'assignments')} className={s.cardHeaderLink}>All assignments →</Link>
+              <ActionLink href={profileHref(student.id, 'assignments')}>All assignments</ActionLink>
             </CardHead>
             {toReview.length === 0 && open.length === 0 ? (
-              <p className={s.empty}>
-                Every assignment is reviewed and nothing is open.{' '}
-                <Link href={`/tutor/assignments/new?student=${student.id}`} className={s.cardHeaderLink}>Assign work →</Link>
-              </p>
+              <div className={s.emptyWithAction}>
+                <p className={s.empty}>Every assignment is reviewed and nothing is open.</p>
+                <ActionLink href={`/tutor/assignments/new?student=${student.id}`} variant="outline">Assign work</ActionLink>
+              </div>
             ) : (
               <>
                 {toReview.length > 0 && (
@@ -98,7 +98,7 @@ export function OverviewTab({ d }: { d: OverviewData }) {
                     {open.length > OPEN_WORK_LIMIT && (
                       <p className={s.cardFoot}>
                         {open.length - OPEN_WORK_LIMIT} more open.{' '}
-                        <Link href={profileHref(student.id, 'assignments')} className={s.cardHeaderLink}>See all →</Link>
+                        <ActionLink href={profileHref(student.id, 'assignments')}>See all</ActionLink>
                       </p>
                     )}
                   </div>
@@ -120,7 +120,7 @@ export function OverviewTab({ d }: { d: OverviewData }) {
 
           <section className={s.card}>
             <CardHead title="Official tests">
-              <Link href={profileHref(student.id, 'tests')} className={s.cardHeaderLink}>Tests &amp; scores →</Link>
+              <ActionLink href={profileHref(student.id, 'tests')}>Tests &amp; scores</ActionLink>
             </CardHead>
             {!nextRegistration && !latestOfficial ? (
               <p className={s.empty}>No registrations or official scores yet.</p>

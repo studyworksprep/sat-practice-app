@@ -10,6 +10,7 @@ import type { StudentAssignments } from '../_load/assignments';
 import type { PracticeSessionRow } from '../_load/tabs';
 import { profileHref } from '@/lib/tutor/student-page-paths';
 import { AssignmentRow, CardHead } from './parts';
+import { ActionLink, ArrowIcon, actionLinkClass } from '@/lib/ui/ActionLink';
 import s from '../StudentDetail.module.css';
 
 export function AssignmentsTab({ studentId: id, viewerId, work }: {
@@ -31,12 +32,13 @@ export function AssignmentsTab({ studentId: id, viewerId, work }: {
     <>
       <Link
         href={`/tutor/assignments/new?student=${id}&from_student=${id}`}
-        className={s.cardHeaderLink}
+        className={actionLinkClass()}
         title="Open the assignment form with this student's weakest recent skills already in the picker, weighted by how often they were missed"
       >
-        Assign from weaknesses →
+        Assign from weaknesses
+        <ArrowIcon />
       </Link>
-      <Link href={`/tutor/assignments/new?student=${id}`} className={s.cardHeaderLink}>+ New assignment</Link>
+      <Link href={`/tutor/assignments/new?student=${id}`} className={actionLinkClass()}>+ New assignment</Link>
     </>
   );
   if (work.assignments.length === 0) {
@@ -79,7 +81,7 @@ export function PracticeTab({ studentId: id, sessions }: { studentId: string; se
   return (
     <section className={s.card}>
       <CardHead title="Recent practice sessions">
-        <Link href={profileHref(id, 'stats')} className={s.cardHeaderLink}>All statistics →</Link>
+        <ActionLink href={profileHref(id, 'stats')}>All statistics</ActionLink>
       </CardHead>
       <p className={s.cardSub}>
         Self-guided sets and drills. Work done for an assignment shows under Assignments.

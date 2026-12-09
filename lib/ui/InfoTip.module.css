@@ -1,0 +1,90 @@
+/* InfoTip — see InfoTip.tsx. Inherits nothing from the heading it sits in. */
+
+.wrap {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--color-white);
+  color: var(--fg3);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  transition: background var(--dur-fast) var(--ease-std),
+              color var(--dur-fast) var(--ease-std),
+              border-color var(--dur-fast) var(--ease-std);
+}
+
+/* A larger invisible hit area for touch, without a larger glyph. */
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+
+.btn:hover,
+.btnOpen {
+  border-color: var(--color-app-primary);
+  background: var(--color-brand-cyan-soft);
+  color: var(--color-app-primary-ink);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--color-app-primary);
+  outline-offset: 2px;
+}
+
+.card {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -8px;
+  z-index: 60;
+  width: max-content;
+  max-width: min(300px, 80vw);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-navy-900);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-white);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity var(--dur-fast) var(--ease-std),
+              transform var(--dur-fast) var(--ease-std),
+              visibility 0s linear var(--dur-fast);
+}
+
+.alignEnd { left: auto; right: -8px; }
+
+.open {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-fast) var(--ease-std),
+              transform var(--dur-fast) var(--ease-std);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .open { transition: none; transform: none; }
+}

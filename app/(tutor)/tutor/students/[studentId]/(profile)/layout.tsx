@@ -20,10 +20,10 @@
 
 import { Suspense } from 'react';
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireRole } from '@/lib/api/auth';
 import { canActAs } from '@/lib/act-as/server';
+import { BackLink } from '@/lib/ui/ActionLink';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import sk from '@/lib/ui/PageSkeleton.module.css';
 import { STAFF_ROLES, loadStudentProfile } from '../_load/student';
@@ -39,7 +39,7 @@ export default async function StudentProfileLayout({ children, params }: LayoutP
   const { studentId } = await params;
   return (
     <main className={s.container}>
-      <Link href="/tutor/roster" className={s.breadcrumb}>← Roster</Link>
+      <BackLink href="/tutor/roster">Roster</BackLink>
       <Suspense fallback={<HeaderSkeleton />}>
         <StudentHeader studentId={studentId} />
       </Suspense>

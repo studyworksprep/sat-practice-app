@@ -12,6 +12,8 @@ import {
   type DashboardTiles,
   type StudentSignals,
 } from '@/lib/tutor/dashboard-attention';
+import { ActionLink } from '@/lib/ui/ActionLink';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import s from './Dashboard.module.css';
 
 const STUDENTS_LIMIT = 8;
@@ -58,14 +60,22 @@ export function AttentionSummaryCard({ summary }: { summary: AttentionSummary })
     <section className={s.card} aria-labelledby="attention-heading">
       <div className={s.cardHeader}>
         <div>
-          <h2 id="attention-heading" className={s.cardTitle}>Needs your attention</h2>
+          <h2 id="attention-heading" className={s.cardTitle}>
+            Needs your attention
+            {summary.students > 0 && (
+              <InfoTip label="these counts">
+                The roster lists these students first. Archive anyone you no longer
+                tutor (the roster&apos;s ⋯ menu) to take them off these counts.
+              </InfoTip>
+            )}
+          </h2>
           <p className={s.cardSub}>
             {summary.students === 0
               ? 'Everyone is on track this week.'
               : `${studentCount(summary.students)} in all. A student can count under more than one problem.`}
           </p>
         </div>
-        <Link href="/tutor/roster" className={s.reviewAction}>Roster →</Link>
+        <ActionLink href="/tutor/roster">Roster</ActionLink>
       </div>
       <ul className={s.problemList}>
         {PROBLEMS.map(({ key, label, tone }) => {
@@ -81,12 +91,6 @@ export function AttentionSummaryCard({ summary }: { summary: AttentionSummary })
           );
         })}
       </ul>
-      {summary.students > 0 && (
-        <p className={s.cardFoot}>
-          The roster lists these students first. Archive anyone you no longer
-          tutor (the roster&apos;s ⋯ menu) to take them off these counts.
-        </p>
-      )}
     </section>
   );
 }
@@ -100,7 +104,7 @@ export function StudentsPanel({ students, nowMs }: { students: StudentSignals[];
     <aside className={`${s.card} ${s.studentsPanel}`} aria-labelledby="students-heading">
       <div className={s.cardHeader}>
         <h2 id="students-heading" className={s.cardTitle}>Your students</h2>
-        <Link href="/tutor/roster" className={s.reviewAction}>Roster →</Link>
+        <ActionLink href="/tutor/roster">Roster</ActionLink>
       </div>
       <ul className={s.studentList}>
         {shown.map((st) => (

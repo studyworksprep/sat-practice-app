@@ -23,15 +23,6 @@
 
 /* ---------- Breadcrumb + header ---------- */
 
-.breadcrumb {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-app-accent);
-  text-decoration: none;
-  align-self: flex-start;
-}
-.breadcrumb:hover { text-decoration: underline; }
-
 .header { padding: var(--s2) 0; }
 
 .eyebrow {
@@ -149,7 +140,7 @@
 
 .cardHeader {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--s3);
   margin-bottom: var(--s3);
@@ -175,6 +166,13 @@
   text-decoration: none;
 }
 .cardHeaderLink:hover { text-decoration: underline; }
+
+.emptyWithAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
 
 .empty {
   color: var(--fg2);
