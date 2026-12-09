@@ -251,7 +251,7 @@ const S: Record<string, React.CSSProperties> = {
     border: '1px solid var(--border)',
     borderRadius: 'var(--radius-md)',
     padding: 14,
-    boxShadow: '0 -6px 16px rgba(0, 0, 0, 0.06)',
+    boxShadow: '0 -6px 16px color-mix(in srgb, var(--color-black) 6%, transparent)',
   },
   feedbackArea: { minHeight: 72, lineHeight: 1.5, resize: 'vertical' },
   discard: {
@@ -265,7 +265,7 @@ const S: Record<string, React.CSSProperties> = {
   },
   error: {
     padding: '10px 14px',
-    background: 'var(--color-danger-bg, #fee2e2)',
+    background: 'var(--color-danger-bg)',
     color: 'var(--color-danger)',
     border: '1px solid var(--color-danger)',
     borderRadius: 'var(--radius-md)',

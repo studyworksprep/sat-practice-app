@@ -248,5 +248,5 @@ export function TechniqueForm({
 const S: Record<string, React.CSSProperties> = {
   skillGroups: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '0.5rem 1rem', marginTop: '0.5rem' },
   skillGroup: { display: 'flex', flexDirection: 'column', gap: 2, fontSize: '0.85rem' },
-  skillGroupTitle: { fontWeight: 700, fontSize: '0.78rem', color: '#374151', margin: '4px 0 2px' },
+  skillGroupTitle: { fontWeight: 700, fontSize: '0.78rem', color: 'var(--color-gray-700)', margin: '4px 0 2px' },
 };

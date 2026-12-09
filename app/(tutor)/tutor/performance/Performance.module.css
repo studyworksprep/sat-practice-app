@@ -3,7 +3,7 @@
    stats strip, content cards. */
 
 .container {
-  max-width: 1180px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -395,19 +395,19 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--fg2);
-  background: var(--color-slate-100, #f1f5f9);
+  background: var(--color-slate-100);
   border-radius: 999px;
 }
 
-.cohortMuted { color: var(--fg3, #999); }
+.cohortMuted { color: var(--fg3); }
 
-.cohortImpactPositive { color: var(--color-success-fg, #047857); font-weight: 700; }
-.cohortImpactNegative { color: var(--color-danger-fg, #b91c1c);  font-weight: 700; }
+.cohortImpactPositive { color: var(--color-emerald-700); font-weight: 700; }
+.cohortImpactNegative { color: var(--color-red-700);  font-weight: 700; }
 
-.cohortReachHit   { color: var(--color-success-fg, #047857); font-weight: 700; }
-.cohortReachClose { color: var(--color-app-accent, #0284c7); font-weight: 700; }
-.cohortReachMid   { color: var(--color-amber-fg, #b45309);   font-weight: 700; }
-.cohortReachLow   { color: var(--color-danger-fg, #b91c1c);  font-weight: 700; }
+.cohortReachHit   { color: var(--color-emerald-700); font-weight: 700; }
+.cohortReachClose { color: var(--color-app-accent); font-weight: 700; }
+.cohortReachMid   { color: var(--color-amber-700);   font-weight: 700; }
+.cohortReachLow   { color: var(--color-red-700);  font-weight: 700; }
 
 .cohortPager {
   display: flex;
@@ -456,15 +456,15 @@
 }
 
 .deltaUp {
-  color: #0f7b3d;
-  background: #e7f4ec;
-  border-color: #bfe3cd;
+  color: var(--color-green-700);
+  background: var(--color-navy-50);
+  border-color: var(--color-emerald-200);
 }
 
 .deltaDown {
-  color: #a4262c;
-  background: #fdecea;
-  border-color: #f5c6c3;
+  color: var(--color-red-800);
+  background: var(--color-rose-50);
+  border-color: var(--color-red-200);
 }
 
 .deltaFlat {

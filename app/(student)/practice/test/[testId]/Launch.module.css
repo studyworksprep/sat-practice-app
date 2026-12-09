@@ -225,7 +225,7 @@
   justify-content: center;
   padding: 12px 24px;
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-md);
   font-family: inherit;

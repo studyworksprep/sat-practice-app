@@ -15,7 +15,7 @@
 }
 
 .navInner {
-  max-width: 1280px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: 10px 28px;
   display: flex;

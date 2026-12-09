@@ -100,12 +100,12 @@ export default async function DraftsListPage() {
 
 function StatusPill({ status }) {
   const colors = {
-    pending:  { bg: '#fef3c7', fg: '#92400e' },
-    review:   { bg: '#dbeafe', fg: '#1e40af' },
-    approved: { bg: '#dcfce7', fg: '#166534' },
-    rejected: { bg: '#fee2e2', fg: '#991b1b' },
-    promoted: { bg: '#f3f4f6', fg: '#374151' },
-  }[status] ?? { bg: '#f3f4f6', fg: '#374151' };
+    pending:  { bg: 'var(--color-amber-100)', fg: 'var(--color-amber-800)' },
+    review:   { bg: 'var(--color-blue-100)', fg: 'var(--color-blue-800)' },
+    approved: { bg: 'var(--color-green-100)', fg: 'var(--color-green-800)' },
+    rejected: { bg: 'var(--color-red-100)', fg: 'var(--color-red-800)' },
+    promoted: { bg: 'var(--color-gray-100)', fg: 'var(--color-gray-700)' },
+  }[status] ?? { bg: 'var(--color-gray-100)', fg: 'var(--color-gray-700)' };
   return (
     <span style={{
       display: 'inline-block',
@@ -123,9 +123,9 @@ function StatusPill({ status }) {
 
 const S = {
   main: { maxWidth: 1100, margin: '2rem auto', padding: '0 1.5rem', fontFamily: 'system-ui, sans-serif' },
-  backLink: { color: 'var(--color-app-primary, #102a43)', textDecoration: 'none', fontSize: '0.9rem' },
-  header: { marginBottom: '1.5rem', paddingBottom: '0.75rem', borderBottom: '1px solid #e5e7eb' },
+  backLink: { color: 'var(--color-app-primary)', textDecoration: 'none', fontSize: '0.9rem' },
+  header: { marginBottom: '1.5rem', paddingBottom: '0.75rem', borderBottom: '1px solid var(--color-gray-200)' },
   h1: { fontSize: '1.5rem', fontWeight: 700, margin: 0 },
-  sub: { color: '#6b7280', fontSize: '0.875rem', marginTop: '0.25rem' },
-  empty: { color: '#6b7280', padding: '2rem', textAlign: 'center' },
+  sub: { color: 'var(--color-gray-500)', fontSize: '0.875rem', marginTop: '0.25rem' },
+  empty: { color: 'var(--color-gray-500)', padding: '2rem', textAlign: 'center' },
 };

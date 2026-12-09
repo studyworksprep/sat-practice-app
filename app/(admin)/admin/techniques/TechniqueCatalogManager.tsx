@@ -337,7 +337,7 @@ function TechniqueTableRow({
 }
 
 const S: Record<string, React.CSSProperties> = {
-  cue: { fontSize: '0.84rem', color: '#374151', marginTop: 2 },
+  cue: { fontSize: '0.84rem', color: 'var(--color-gray-700)', marginTop: 2 },
   moveGroup: { display: 'flex', gap: 2, marginTop: 4 },
-  moveButton: { border: '1px solid #d1d5db', background: 'white', borderRadius: 4, cursor: 'pointer', fontSize: '0.7rem', lineHeight: 1, padding: '2px 5px' },
+  moveButton: { border: '1px solid var(--color-gray-300)', background: 'white', borderRadius: 4, cursor: 'pointer', fontSize: '0.7rem', lineHeight: 1, padding: '2px 5px' },
 };

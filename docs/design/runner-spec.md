@@ -1,6 +1,6 @@
 # Runner design spec — the codified Bluebook exception
 
-> **Status: Living.** Last verified against code 2026-08-03.
+> **Status: Living.** Last verified against code 2026-12-09.
 > This is the design contract for the two "runner" surfaces — the
 > practice-session runner and the practice-test runner. Design audits
 > and restyles of the runners work from this document. The runners'
@@ -89,16 +89,16 @@ Within the structures above, these are Studyworks-owned and should
 track the design system:
 
 - **Color tokens** — all chrome colors come from
-  `app/styles/next-tokens.css` (navy `--color-app-primary` accent,
-  gold highlight, semantic success/danger). No hardcoded palette
-  hexes in runner CSS beyond `#fff`-on-fill text and fallback values
-  that duplicate the token.
+  `app/styles/next-tokens.css` (deep-cyan `--color-app-primary`
+  accent since the 2026-12 brightening, gold highlight, semantic
+  success/danger). No color literals in runner CSS at all, `#fff`
+  included (`--color-white`); the hygiene check enforces it.
 - **Typography** — Inter everywhere; the brand serif (Playfair) may
   appear in small flashes (the practice runner's "06 / 24" progress
   pill, the review page's "Check your work" heading) but never in
   question content.
 - **Focus states** — `:focus-visible` rings on options, nav buttons,
-  map cells (shipped in §6.3); always brand-navy, never browser-blue.
+  map cells (shipped in §6.3); always the brand primary, never browser-blue.
 - **Micro-interactions** — hover states, the Bluebook-style
   active-press flash on Next, view transitions on question advance
   (§6.3b), skeletons.

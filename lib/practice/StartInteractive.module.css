@@ -9,7 +9,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1180px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -40,7 +40,7 @@
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 15px;
-  color: #fff;
+  color: var(--color-white);
   background: var(--color-app-accent);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-md);
@@ -86,13 +86,13 @@
 }
 
 .domainRowMath.on {
-  border-color: #93c5fd;
-  background: rgba(37, 99, 235, 0.04);
+  border-color: var(--color-blue-300);
+  background: color-mix(in srgb, var(--color-app-primary) 4%, transparent);
 }
 
 .domainRowRw.on {
-  border-color: #fdba74;
-  background: rgba(234, 88, 12, 0.04);
+  border-color: var(--color-orange-300);
+  background: color-mix(in srgb, var(--color-orange-600) 4%, transparent);
 }
 
 .domainChip {
@@ -106,8 +106,8 @@
   margin: 0;
 }
 
-.domainRowMath.on .domainChip { color: #1e40af; }
-.domainRowRw.on   .domainChip { color: #9a3412; }
+.domainRowMath.on .domainChip { color: var(--color-blue-800); }
+.domainRowRw.on   .domainChip { color: var(--color-orange-800); }
 
 .filterCount {
   font-size: 11px;
@@ -170,7 +170,7 @@
 }
 
 .chipDiffMed.on {
-  background: rgba(194, 153, 62, 0.12);
+  background: color-mix(in srgb, var(--color-amber) 12%, transparent);
   border-color: var(--color-amber);
   color: var(--color-diff-med-fg);
 }
@@ -305,7 +305,7 @@
 .domainCheckOn {
   background: var(--color-app-accent);
   border-color: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
 }
 .domainCheckPartial {
   border-color: var(--color-app-accent);
@@ -409,12 +409,12 @@
   padding: 0 16px;
   border-radius: var(--radius-md);
   background: var(--color-app-primary);
-  color: #fff;
+  color: var(--color-white);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
 }
-.resumeBtn:hover { background: var(--color-app-primary-hover); color: #fff; }
+.resumeBtn:hover { background: var(--color-app-primary-hover); color: var(--color-white); }
 
 /* ---------- Suggested for you ---------- */
 

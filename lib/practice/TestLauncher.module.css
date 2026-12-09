@@ -80,7 +80,7 @@
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 13px;
-  color: #fff;
+  color: var(--color-white);
   background: var(--color-app-accent);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-md);
@@ -91,7 +91,7 @@
 .launchBtn:hover {
   background: var(--color-app-accent-hover);
   border-color: var(--color-app-accent-hover);
-  color: #fff;
+  color: var(--color-white);
 }
 .launchBtn[aria-disabled="true"] {
   opacity: 0.55;

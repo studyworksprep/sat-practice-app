@@ -52,7 +52,7 @@
 }
 
 /* Subtotal lines: a section or a domain above its own rows. */
-.groupRow { background: var(--color-slate-50, #f8fafc); }
+.groupRow { background: var(--color-slate-50); }
 .groupLabel {
   display: block;
   font-size: 13px;
@@ -89,7 +89,7 @@
   color: var(--fg3);
 }
 
-.none { color: var(--color-slate-300, #cbd5e1); }
+.none { color: var(--color-slate-300); }
 
 .action {
   padding: 8px 10px;

@@ -309,7 +309,7 @@ export default async function AdminContentUnitsPage({
                 <tr key={c.unit.id}>
                   <Td>
                     <div style={{ fontWeight: 600 }}>{c.unit.title}</div>
-                    <div style={{ color: 'var(--fg3, #6b7280)', fontSize: '0.78rem' }}>
+                    <div style={{ color: 'var(--fg3)', fontSize: '0.78rem' }}>
                       {c.domainName} · <code>{c.unit.skill_code}</code>{' '}
                       {c.skillName !== c.unit.title ? `· ${c.skillName}` : ''}
                     </div>
@@ -372,31 +372,31 @@ const S: Record<string, React.CSSProperties> = {
     borderRadius: 999,
     fontSize: '0.65rem',
     fontWeight: 700,
-    background: '#fef3c7',
-    color: '#92400e',
+    background: 'var(--color-amber-100)',
+    color: 'var(--color-amber-800)',
   },
   okBadge: {
     padding: '2px 8px',
     borderRadius: 999,
     fontSize: '0.72rem',
     fontWeight: 600,
-    background: '#dcfce7',
-    color: '#166534',
+    background: 'var(--color-green-100)',
+    color: 'var(--color-green-800)',
   },
   draftBadge: {
     padding: '2px 8px',
     borderRadius: 999,
     fontSize: '0.72rem',
     fontWeight: 600,
-    background: '#e0e7ff',
-    color: '#3730a3',
+    background: 'var(--color-indigo-100)',
+    color: 'var(--color-indigo-800)',
   },
   noneBadge: {
     padding: '2px 8px',
     borderRadius: 999,
     fontSize: '0.72rem',
     fontWeight: 600,
-    background: '#fee2e2',
-    color: '#991b1b',
+    background: 'var(--color-red-100)',
+    color: 'var(--color-red-800)',
   },
 };

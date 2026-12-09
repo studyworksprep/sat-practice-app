@@ -205,7 +205,7 @@ function SubmissionCard({ row }: { row: QueueRow }) {
     <div
       style={{
         border: '1px solid var(--border)',
-        borderLeft: severe ? '3px solid #b26b00' : '1px solid var(--border)',
+        borderLeft: severe ? '3px solid var(--color-yellow-700)' : '1px solid var(--border)',
         borderRadius: 8,
         padding: 14,
         marginBottom: 12,
@@ -265,13 +265,13 @@ function SubmissionCard({ row }: { row: QueueRow }) {
       {flags.length > 0 && (
         <ul style={{ margin: '10px 0 0', paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
           {flags.map((f, i) => (
-            <li key={i} style={{ color: f.severe ? '#b26b00' : 'var(--fg2)' }}>{f.text}</li>
+            <li key={i} style={{ color: f.severe ? 'var(--color-yellow-700)' : 'var(--fg2)' }}>{f.text}</li>
           ))}
         </ul>
       )}
 
       {promotion && promotion.conflictsSkipped.length > 0 && (
-        <ul style={{ margin: '10px 0 0', paddingLeft: 18, fontSize: 13, color: '#b26b00' }}>
+        <ul style={{ margin: '10px 0 0', paddingLeft: 18, fontSize: 13, color: 'var(--color-yellow-700)' }}>
           {promotion.conflictsSkipped.map((c, i) => (
             <li key={i}>
               Skipped {c.section} at {c.module1Correct}+{c.module2Correct}: existing curve says{' '}

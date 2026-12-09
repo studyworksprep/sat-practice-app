@@ -5,9 +5,9 @@
    on marks only. */
 
 .card {
-  --cmp-sat: #3b5f9e;
-  --cmp-act: var(--color-gold-700, #cb6e17);
-  --cmp-neutral: var(--fg3, #6b7280);
+  --cmp-sat: var(--color-sky-700);
+  --cmp-act: var(--color-gold-700);
+  --cmp-neutral: var(--fg3);
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -46,7 +46,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 2px;
-  background: var(--color-navy-50, #f0f4f8);
+  background: var(--color-navy-50);
 }
 .scaleOpt {
   font-size: 12px;
@@ -165,7 +165,7 @@
   font-size: 13px;
   line-height: 1.5;
   color: var(--fg1);
-  background: var(--color-navy-50, #f0f4f8);
+  background: var(--color-navy-50);
   border-left: 3px solid var(--cmp-neutral);
   border-radius: 4px;
 }
@@ -231,11 +231,11 @@
 
 /* Markers carry a 2px ring in the card color so they read where they
    cross a line; hollow = practice test. */
-.mk { stroke: var(--card, #fff); stroke-width: 2; }
+.mk { stroke: var(--card); stroke-width: 2; }
 .mkSat { fill: var(--cmp-sat); }
 .mkAct { fill: var(--cmp-act); }
 .mkNeutral { fill: var(--cmp-neutral); }
-.mkHollow { fill: var(--card, #fff); stroke-width: 2; }
+.mkHollow { fill: var(--card); stroke-width: 2; }
 .mkHollow.mkSat { stroke: var(--cmp-sat); }
 .mkHollow.mkAct { stroke: var(--cmp-act); }
 .mkHollow.mkNeutral { stroke: var(--cmp-neutral); }
@@ -249,7 +249,7 @@
   fill: var(--fg1);
   font-variant-numeric: tabular-nums;
   paint-order: stroke;
-  stroke: var(--card, #fff);
+  stroke: var(--card);
   stroke-width: 3px;
 }
 .xLabel {

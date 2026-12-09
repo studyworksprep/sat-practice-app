@@ -4,7 +4,7 @@
 ============================================================= */
 
 .banner {
-  background: linear-gradient(135deg, #fff 0%, #f7f4ec 100%);
+  background: linear-gradient(135deg, var(--color-white) 0%, var(--color-paper-50) 100%);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);

@@ -65,8 +65,8 @@
 .sparkLine { fill: none; stroke: var(--color-navy-400); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .sparkDot { fill: var(--color-navy-700); stroke: var(--card, white); stroke-width: 2; }
 .sparkDotHollow { fill: var(--card, white); stroke: var(--color-navy-700); }
-.sparkDotCurrent { fill: var(--color-app-accent, #c2993e); stroke: var(--card, white); }
-.sparkDotHollow.sparkDotCurrent { fill: var(--card, white); stroke: var(--color-app-accent, #c2993e); stroke-width: 2.5; }
+.sparkDotCurrent { fill: var(--color-app-accent); stroke: var(--card, white); }
+.sparkDotHollow.sparkDotCurrent { fill: var(--card, white); stroke: var(--color-app-accent); stroke-width: 2.5; }
 .sparkHit { fill: transparent; cursor: default; }
 .sparkLabel { font-size: 11px; font-weight: 700; fill: var(--fg1); font-variant-numeric: tabular-nums; }
 

@@ -4,7 +4,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1280px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s5) var(--s7);
   display: flex;
@@ -98,7 +98,7 @@
 .dialogBackdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.5);
+  background: color-mix(in srgb, var(--color-slate-900) 50%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -226,7 +226,7 @@
 .dialogCancel:hover:not(:disabled) { background: var(--bg); }
 .dialogSubmit {
   background: var(--color-navy-900);
-  color: #fff;
+  color: var(--color-white);
   border-color: var(--color-navy-900);
 }
 .dialogSubmit:hover:not(:disabled) { background: var(--color-navy-800); }
@@ -236,7 +236,7 @@
 /* ---------- Composite hero ---------- */
 
 .compositeCard {
-  background: linear-gradient(135deg, #fff 0%, #f7f4ec 100%);
+  background: linear-gradient(135deg, var(--color-white) 0%, var(--color-paper-50) 100%);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 28px 32px;
@@ -312,8 +312,8 @@
   letter-spacing: -0.01em;
   line-height: 1.05;
 }
-.sectionTileRw   .sectionTileScaled { color: #ea580c; }
-.sectionTileMath .sectionTileScaled { color: var(--color-subject-math, #2f5fcc); }
+.sectionTileRw   .sectionTileScaled { color: var(--color-orange-600); }
+.sectionTileMath .sectionTileScaled { color: var(--color-subject-math); }
 
 .sectionTileMax {
   font-size: 14px;
@@ -421,8 +421,8 @@
   color: var(--fg1);
 }
 
-.domainCardPctRw   { font-size: 22px; font-weight: 750; letter-spacing: -0.01em; color: #ea580c; }
-.domainCardPctMath { font-size: 22px; font-weight: 750; letter-spacing: -0.01em; color: var(--color-subject-math, #2f5fcc); }
+.domainCardPctRw   { font-size: 22px; font-weight: 750; letter-spacing: -0.01em; color: var(--color-orange-600); }
+.domainCardPctMath { font-size: 22px; font-weight: 750; letter-spacing: -0.01em; color: var(--color-subject-math); }
 
 .domainRow {
   padding: var(--s3) 0;
@@ -467,8 +467,8 @@
   transition: width var(--dur-slow) var(--ease-std);
 }
 
-.barFillRw   { background: #ea580c; }
-.barFillMath { background: var(--color-subject-math, #2f5fcc); }
+.barFillRw   { background: var(--color-orange-600); }
+.barFillMath { background: var(--color-subject-math); }
 
 .skillList {
   list-style: none;
@@ -624,8 +624,8 @@
   margin-top: 2px;
 }
 
-.timingStatRw   .timingStatValue { color: #ea580c; }
-.timingStatMath .timingStatValue { color: var(--color-subject-math, #2f5fcc); }
+.timingStatRw   .timingStatValue { color: var(--color-orange-600); }
+.timingStatMath .timingStatValue { color: var(--color-subject-math); }
 
 /* Per-module wall-clock usage against allotted. */
 .moduleTimingList {
@@ -699,7 +699,7 @@
   padding: 0;
   margin: 0;
   cursor: pointer;
-  border-right: 1px solid rgba(255, 255, 255, 0.4);
+  border-right: 1px solid color-mix(in srgb, var(--color-white) 40%, transparent);
   min-width: 2px;
   transition: opacity var(--dur-fast) var(--ease-std);
   background: transparent;
@@ -720,15 +720,15 @@
    wrong, neutral slate for skipped. */
 .modTimingSegCorrect { background: var(--color-diff-easy-bd); }
 .modTimingSegWrong   { background: var(--color-diff-hard-bd); }
-.modTimingSegSkipped { background: var(--color-slate-300, #cbd5e1); }
+.modTimingSegSkipped { background: var(--color-slate-300); }
 
 .modTimingTooltip {
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
-  background: #1f2937;
-  color: #fff;
+  background: var(--color-gray-800);
+  color: var(--color-white);
   padding: 7px 11px;
   border-radius: 6px;
   font-size: 12px;
@@ -740,7 +740,7 @@
   align-items: center;
   gap: 2px;
   pointer-events: none;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-black) 28%, transparent);
   font-weight: 500;
 }
 .modTimingSeg:hover .modTimingTooltip,
@@ -748,9 +748,9 @@
 
 .modTimingTooltip strong { font-weight: 700; }
 .modTimingTooltipDim { opacity: 0.78; }
-.modTimingTooltipCorrect { color: #86efac; font-weight: 600; }
-.modTimingTooltipWrong   { color: #fca5a5; font-weight: 600; }
-.modTimingTooltipSkipped { color: #d1d5db; font-weight: 600; }
+.modTimingTooltipCorrect { color: var(--color-green-300); font-weight: 600; }
+.modTimingTooltipWrong   { color: var(--color-red-300); font-weight: 600; }
+.modTimingTooltipSkipped { color: var(--color-gray-300); font-weight: 600; }
 
 .modTimingPct {
   font-family: var(--font-mono);
@@ -761,7 +761,7 @@
   min-width: 42px;
   text-align: right;
 }
-.modTimingPctTight { color: var(--color-gold-700, #b45309); }
+.modTimingPctTight { color: var(--color-gold-700); }
 
 .modTimingLegend {
   display: flex;
@@ -1171,7 +1171,7 @@
   align-items: center;
   padding: var(--s2) var(--s4);
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-md);
   font-family: inherit;

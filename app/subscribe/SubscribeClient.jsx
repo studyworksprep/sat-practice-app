@@ -98,7 +98,7 @@ export function SubscribeClient({ canceled, signedIn, studentPrice, teacherPrice
                 <li key={f} className={s.planFeatureItem}>
                   <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
                     <path
-                      fill="#22c55e"
+                      fill="var(--color-green-500)"
                       d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.7-9.3a1 1 0 00-1.4-1.4L9 10.6 7.7 9.3a1 1 0 00-1.4 1.4l2 2a1 1 0 001.4 0l4-4z"
                     />
                   </svg>

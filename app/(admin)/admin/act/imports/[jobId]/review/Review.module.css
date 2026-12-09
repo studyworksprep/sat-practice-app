@@ -9,7 +9,7 @@
  */
 
 .container {
-  max-width: 1100px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: 32px 24px 64px;
   display: flex;
@@ -73,7 +73,7 @@
 .chip:hover { background: var(--color-slate-50); }
 .chipActive {
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border-color: var(--color-app-accent);
 }
 .chipActive:hover { background: var(--color-app-accent-hover); }
@@ -136,8 +136,8 @@
 .skippedList {
   margin: 4px 0 0;
   padding: 8px 12px;
-  background: var(--color-danger-soft, #fee2e2);
-  color: var(--color-danger-fg, #991b1b);
+  background: var(--color-red-100);
+  color: var(--color-red-800);
   border-radius: var(--radius-sm);
   list-style: none;
   font-size: 11px;
@@ -149,7 +149,7 @@
 .skippedList li + li {
   margin-top: 4px;
   padding-top: 4px;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  border-top: 1px solid color-mix(in srgb, var(--color-black) 8%, transparent);
 }
 
 .draftList {
@@ -170,8 +170,8 @@
   overflow: hidden;
 }
 .cardApproved {
-  background: var(--color-success-soft, #ecfdf5);
-  border-color: var(--color-success-border, #a7f3d0);
+  background: var(--color-emerald-50);
+  border-color: var(--color-emerald-200);
 }
 
 .cardHeader {
@@ -210,13 +210,13 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  background: var(--color-slate-100, #f1f5f9);
+  background: var(--color-slate-100);
   color: var(--fg3);
 }
-.statusToneParsing { background: var(--tile-navy-bg, #f0f4f8); color: var(--tile-navy-fg, #243b53); }
-.statusToneReady { background: #fef9c3; color: #854d0e; }
-.statusToneApproved { background: #dcfce7; color: #166534; }
-.statusToneRejected { background: #fee2e2; color: #b91c1c; }
+.statusToneParsing { background: var(--tile-navy-bg); color: var(--tile-navy-fg); }
+.statusToneReady { background: var(--color-yellow-100); color: var(--color-yellow-800); }
+.statusToneApproved { background: var(--color-green-100); color: var(--color-green-800); }
+.statusToneRejected { background: var(--color-red-100); color: var(--color-red-700); }
 
 .cardCorrect, .cardDiff {
   font-size: 12px;
@@ -226,8 +226,8 @@
 
 .cardWarnBadge {
   font-size: 11px;
-  color: #b91c1c;
-  background: #fee2e2;
+  color: var(--color-red-700);
+  background: var(--color-red-100);
   padding: 2px 6px;
   border-radius: var(--radius-sm);
 }
@@ -237,8 +237,8 @@
 .cardLinkBadge {
   font-size: 11px;
   font-weight: 600;
-  color: var(--tile-navy-fg, #243b53);
-  background: var(--tile-navy-bg, #f0f4f8);
+  color: var(--tile-navy-fg);
+  background: var(--tile-navy-bg);
   padding: 2px 8px;
   border-radius: 999px;
   text-decoration: none;
@@ -269,8 +269,8 @@
 .warningList {
   margin: 0;
   padding: 8px 12px;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--color-amber-100);
+  color: var(--color-amber-800);
   font-size: 12px;
   border-radius: var(--radius-sm);
   list-style: disc inside;
@@ -291,7 +291,7 @@
   font-size: 14px;
   line-height: 1.5;
   padding: 8px 12px;
-  background: var(--bg-subtle, #f8fafc);
+  background: var(--color-slate-50);
   border-radius: var(--radius-sm);
   word-break: break-word;
 }
@@ -312,10 +312,10 @@
   padding: 6px 10px;
   border-radius: var(--radius-sm);
   font-size: 14px;
-  background: var(--bg-subtle, #f8fafc);
+  background: var(--color-slate-50);
 }
 .optionRowCorrect {
-  background: #ecfdf5;
+  background: var(--color-emerald-50);
 }
 .optionLabel {
   font-weight: 700;
@@ -330,7 +330,7 @@
   height: auto;
 }
 .correctTick {
-  color: #166534;
+  color: var(--color-green-800);
   font-weight: 700;
 }
 
@@ -350,8 +350,8 @@
 
 .cardError {
   padding: 8px 10px;
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--color-red-100);
+  color: var(--color-red-700);
   border-radius: var(--radius-sm);
   font-size: 12px;
 }
@@ -395,8 +395,8 @@
   gap: 8px;
   font-size: 11px;
 }
-.uploadingText { color: var(--color-app-primary, #102a43); }
-.uploadErrorText { color: #b91c1c; }
+.uploadingText { color: var(--color-app-primary); }
+.uploadErrorText { color: var(--color-red-700); }
 
 .textarea, .input {
   font-family: inherit;
@@ -432,7 +432,7 @@
   font-size: 13px;
   font-weight: 600;
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-sm);
   cursor: pointer;

@@ -135,7 +135,7 @@ const S: Record<string, React.CSSProperties> = {
     padding: 10,
     borderRadius: 'var(--radius-md)',
     border: '1px solid var(--color-danger)',
-    background: 'var(--color-danger-bg, #fee2e2)',
+    background: 'var(--color-danger-bg)',
     color: 'var(--color-danger)',
     fontSize: 13,
   },

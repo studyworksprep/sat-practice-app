@@ -26,6 +26,6 @@
 }
 .banned {
   background: var(--color-diff-hard-fg);
-  color: #fff;
+  color: var(--color-white);
   border-color: var(--color-diff-hard-fg);
 }

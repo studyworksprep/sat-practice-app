@@ -41,9 +41,9 @@ export default async function NewQuestionPage() {
 
 const S = {
   main: { maxWidth: 960, margin: '2rem auto', padding: '0 1.5rem', fontFamily: 'system-ui, sans-serif' },
-  backLink: { color: 'var(--color-app-primary, #102a43)', textDecoration: 'none', fontSize: '0.9rem' },
-  header: { marginBottom: '1.5rem', paddingBottom: '0.75rem', borderBottom: '1px solid #e5e7eb' },
-  eyebrow: { fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#9ca3af' },
+  backLink: { color: 'var(--color-app-primary)', textDecoration: 'none', fontSize: '0.9rem' },
+  header: { marginBottom: '1.5rem', paddingBottom: '0.75rem', borderBottom: '1px solid var(--color-gray-200)' },
+  eyebrow: { fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-gray-400)' },
   h1: { fontSize: '1.6rem', fontWeight: 700, margin: '0.15rem 0 0.35rem' },
-  sub: { color: '#6b7280', fontSize: '0.9rem', margin: 0, maxWidth: '40rem', lineHeight: 1.5 },
+  sub: { color: 'var(--color-gray-500)', fontSize: '0.9rem', margin: 0, maxWidth: '40rem', lineHeight: 1.5 },
 };

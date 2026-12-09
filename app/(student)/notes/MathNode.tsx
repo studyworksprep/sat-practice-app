@@ -242,9 +242,9 @@ function MathFieldView({ node, updateAttributes, editor }: NodeViewProps) {
           verticalAlign: 'middle',
           minWidth: '1.5em',
           padding: '0 2px',
-          border: editable ? '1px dashed var(--border-subtle, #ccd)' : 'none',
+          border: editable ? '1px dashed var(--color-navy-200)' : 'none',
           borderRadius: '3px',
-          background: editable ? 'var(--bg-soft, #fafbff)' : 'transparent',
+          background: editable ? 'var(--color-slate-50)' : 'transparent',
         }}
       >
         {/* MathLive picks up textContent at upgrade time, which is

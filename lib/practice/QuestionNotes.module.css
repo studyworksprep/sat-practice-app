@@ -14,7 +14,7 @@
   border: none;
   cursor: pointer;
   padding: 4px;
-  color: var(--text-muted, #999);
+  color: var(--color-gray-400);
   transition: color 0.15s, background 0.15s;
   display: inline-flex;
   align-items: center;
@@ -23,11 +23,11 @@
 }
 
 .iconBtn:hover {
-  background: var(--bg-hover, rgba(0, 0, 0, 0.04));
+  background: color-mix(in srgb, var(--color-black) 4%, transparent);
 }
 
 .iconBtnHasNotes {
-  color: var(--color-gold-600, #c99a2e);
+  color: var(--color-gold-600);
 }
 
 .panel {
@@ -37,10 +37,10 @@
   z-index: 500;
   width: 380px;
   max-height: 460px;
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border, #e0d8c4);
+  background: var(--color-white);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md, 10px);
-  box-shadow: var(--shadow-md, 0 8px 32px rgba(0, 0, 0, 0.18));
+  box-shadow: var(--shadow-md, 0 8px 32px color-mix(in srgb, var(--color-black) 18%, transparent));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -51,21 +51,21 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-subtle, #f9f9f9);
+  border-bottom: 1px solid var(--border);
+  background: var(--color-gray-50);
 }
 
 .title {
   font-weight: 700;
   font-size: 14px;
-  color: var(--color-navy-700, #1f2a44);
+  color: var(--color-navy-700);
 }
 
 .closeBtn {
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
   font-size: 18px;
   line-height: 1;
   padding: 0 4px;
@@ -73,7 +73,7 @@
 }
 
 .closeBtn:hover {
-  background: var(--bg-hover, #f7f4ec);
+  background: var(--color-paper-50);
 }
 
 .list {
@@ -87,7 +87,7 @@
 }
 
 .empty {
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
   font-size: 13px;
   text-align: center;
   padding: 12px;
@@ -95,10 +95,10 @@
 }
 
 .note {
-  background: var(--bg-subtle, #f5f5f5);
+  background: var(--color-gray-100);
   border-radius: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--border, #eee);
+  border: 1px solid var(--border);
 }
 
 .noteHeader {
@@ -122,7 +122,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
 }
 
 .roleTag {
@@ -130,18 +130,18 @@
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--text-muted, #6b6452);
+  background: color-mix(in srgb, var(--color-black) 6%, transparent);
+  color: var(--color-paper-700);
 }
 
 .roleTagAdmin {
-  background: rgba(79, 124, 224, 0.12);
-  color: var(--color-app-primary, #102a43);
+  background: color-mix(in srgb, var(--color-app-primary) 12%, transparent);
+  color: var(--color-app-primary);
 }
 
 .timestamp {
   font-size: 11px;
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -151,7 +151,7 @@
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
 }
 
 .noteActions {
@@ -165,7 +165,7 @@
   border: none;
   cursor: pointer;
   font-size: 12px;
-  color: var(--color-navy-700, #1f2a44);
+  color: var(--color-navy-700);
   padding: 0;
   font-weight: 500;
 }
@@ -175,7 +175,7 @@
 }
 
 .linkDanger {
-  color: var(--color-danger, #b3261e);
+  color: var(--color-danger);
 }
 
 .linkAction:disabled {
@@ -192,8 +192,8 @@
 
 .composer {
   padding: 10px 14px;
-  border-top: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-subtle, #f9f9f9);
+  border-top: 1px solid var(--border);
+  background: var(--color-gray-50);
 }
 
 .composerFooter {
@@ -205,7 +205,7 @@
 
 .hint {
   font-size: 11px;
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
 }
 
 .input {
@@ -213,16 +213,16 @@
   font-size: 13px;
   padding: 6px 8px;
   border-radius: 6px;
-  border: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-card, #fff);
-  color: var(--text, #1a1a1a);
+  border: 1px solid var(--border);
+  background: var(--color-white);
+  color: var(--text);
   font-family: inherit;
   resize: vertical;
 }
 
 .input:focus {
   outline: none;
-  border-color: var(--color-navy-500, #627d98);
+  border-color: var(--color-navy-500);
 }
 
 .input:disabled {
@@ -242,23 +242,23 @@
 }
 
 .btnPrimary {
-  background: var(--color-navy-700, #1f2a44);
-  color: #fff;
-  border-color: var(--color-navy-700, #1f2a44);
+  background: var(--color-navy-700);
+  color: var(--color-white);
+  border-color: var(--color-navy-700);
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: var(--color-navy-800, #182238);
+  background: var(--color-navy-800);
 }
 
 .btnSecondary {
-  background: var(--bg-card, #fff);
-  color: var(--text, #1a1a1a);
-  border-color: var(--border, #e0d8c4);
+  background: var(--color-white);
+  color: var(--text);
+  border-color: var(--border);
 }
 
 .btnSecondary:hover:not(:disabled) {
-  background: var(--bg-hover, #f7f4ec);
+  background: var(--color-paper-50);
 }
 
 .btnPrimary:disabled,
@@ -270,7 +270,7 @@
 .error {
   padding: 8px 14px;
   font-size: 12px;
-  color: var(--color-danger, #b3261e);
-  background: rgba(179, 38, 30, 0.06);
-  border-top: 1px solid rgba(179, 38, 30, 0.2);
+  color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-red-700) 6%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--color-red-700) 20%, transparent);
 }

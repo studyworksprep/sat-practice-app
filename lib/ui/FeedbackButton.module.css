@@ -9,7 +9,7 @@
   background: var(--card);
   box-shadow: var(--shadow-lg);
 }
-.dialog::backdrop { background: rgb(16 42 67 / 45%); }
+.dialog::backdrop { background: color-mix(in srgb, var(--color-navy-900) 45%, transparent); }
 
 .panel {
   display: grid;

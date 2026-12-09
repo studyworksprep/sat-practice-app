@@ -6,7 +6,7 @@
   min-height: 100vh;
   background:
     radial-gradient(circle at 12% -8%, var(--color-app-highlight-soft) 0, transparent 38%),
-    radial-gradient(circle at 110% 0%, rgba(41, 182, 232, 0.10) 0, transparent 45%),
+    radial-gradient(circle at 110% 0%, color-mix(in srgb, var(--color-brand-cyan) 10%, transparent) 0, transparent 45%),
     var(--bg);
   color: var(--fg1);
   font-family: var(--font-sans);
@@ -23,7 +23,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 32px 28px;
-  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 4px 24px color-mix(in srgb, var(--color-slate-900) 6%, transparent);
 }
 
 .h1 {
@@ -57,7 +57,7 @@
   width: 100%;
   padding: 11px 16px;
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-sm);
   font-size: 14px;

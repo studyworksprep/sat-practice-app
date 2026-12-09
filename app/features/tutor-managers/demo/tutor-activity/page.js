@@ -119,8 +119,8 @@ export default function DemoTutorActivityPage() {
                 <span className="tmStudentTd" style={{ flex: 2, fontWeight: 600, fontSize: 13 }}>{t.test_name}</span>
                 <span className="tmStudentTd muted small" style={{ flex: 1 }}>{formatDate(t.finished_at)}</span>
                 <span className="tmStudentTd tmStudentTdNum" style={{ fontWeight: 700 }}>{t.composite ?? '—'}</span>
-                <span className="tmStudentTd tmStudentTdNum" style={{ color: '#6b9bd2' }}>{t.rw_scaled ?? '—'}</span>
-                <span className="tmStudentTd tmStudentTdNum" style={{ color: '#9b8ec4' }}>{t.math_scaled ?? '—'}</span>
+                <span className="tmStudentTd tmStudentTdNum" style={{ color: 'var(--color-navy-400)' }}>{t.rw_scaled ?? '—'}</span>
+                <span className="tmStudentTd tmStudentTdNum" style={{ color: 'var(--color-navy-400)' }}>{t.math_scaled ?? '—'}</span>
               </div>
             ))}
           </div>
@@ -153,7 +153,7 @@ export default function DemoTutorActivityPage() {
           <div className="filterDomainCols">
             {english.length > 0 && (
               <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#ea580c', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Reading &amp; Writing</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-orange-600)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Reading &amp; Writing</div>
                 {english.map(d => (
                   <DomainMasteryCard key={d.domain_name} domain={d} isOpen={openDomain === d.domain_name} onToggle={() => setOpenDomain(openDomain === d.domain_name ? null : d.domain_name)} />
                 ))}
@@ -161,7 +161,7 @@ export default function DemoTutorActivityPage() {
             )}
             {math.length > 0 && (
               <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-subject-math, #2f5fcc)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Math</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-subject-math)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Math</div>
                 {math.map(d => (
                   <DomainMasteryCard key={d.domain_name} domain={d} isOpen={openDomain === d.domain_name} onToggle={() => setOpenDomain(openDomain === d.domain_name ? null : d.domain_name)} />
                 ))}

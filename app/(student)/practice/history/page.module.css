@@ -4,7 +4,7 @@
 ============================================================= */
 
 .container {
-  max-width: 980px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: flex;
@@ -24,12 +24,12 @@
   padding: 0 18px;
   border-radius: var(--radius-md);
   background: var(--color-app-primary);
-  color: #fff;
+  color: var(--color-white);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
 }
-.primaryBtn:hover { background: var(--color-app-primary-hover); color: #fff; }
+.primaryBtn:hover { background: var(--color-app-primary-hover); color: var(--color-white); }
 
 /* ---------- Filters ---------- */
 

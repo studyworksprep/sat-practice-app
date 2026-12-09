@@ -33,7 +33,7 @@ export function StudyworksWordmark({ className, variant = 'full' }: WordmarkProp
         aria-label="Studyworks"
         className={className}
       >
-        <g fill="var(--color-app-primary, #102a43)">
+        <g fill="var(--color-navy-900, #102a43)">
           <g>
             <rect x="-8" y="-66" width="16" height="16" rx="2.5" />
             <rect x="-8" y="50" width="16" height="16" rx="2.5" />
@@ -64,7 +64,7 @@ export function StudyworksWordmark({ className, variant = 'full' }: WordmarkProp
       className={className}
     >
       <g transform="translate(68, 94)">
-        <g fill="var(--color-app-primary, #102a43)">
+        <g fill="var(--color-navy-900, #102a43)">
           <g>
             <rect x="-8" y="-66" width="16" height="16" rx="2.5" />
             <rect x="-8" y="50" width="16" height="16" rx="2.5" />
@@ -106,7 +106,7 @@ export function StudyworksWordmark({ className, variant = 'full' }: WordmarkProp
         fontWeight="700"
         fontSize="86"
         letterSpacing="-1.3"
-        fill="var(--color-app-primary, #102a43)"
+        fill="var(--color-navy-900, #102a43)"
       >
         Study<tspan fill="var(--color-gold-wordmark, #bf8700)">works</tspan>
       </text>

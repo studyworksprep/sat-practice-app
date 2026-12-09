@@ -4,7 +4,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1080px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: 24px 24px 64px;
   display: flex;
@@ -88,8 +88,8 @@
   margin-top: 8px;
   padding: 8px 10px;
   font-size: 12px;
-  color: var(--color-danger-fg, #b91c1c);
-  background: var(--color-danger-soft, #fee2e2);
+  color: var(--color-red-700);
+  background: var(--color-red-100);
   border-radius: var(--radius-sm);
   white-space: pre-wrap;
   word-break: break-word;
@@ -109,8 +109,8 @@
   border-radius: var(--radius-sm);
 }
 .deleteBtn:hover:not(:disabled) {
-  color: var(--color-danger-fg, #b91c1c);
-  background: var(--color-danger-soft, #fee2e2);
+  color: var(--color-red-700);
+  background: var(--color-red-100);
 }
 
 /* ---------- Upload form ---------- */
@@ -178,10 +178,10 @@
 
 .banner {
   padding: 10px 12px;
-  border: 1px solid var(--color-danger-fg, #b91c1c);
+  border: 1px solid var(--color-red-700);
   border-radius: var(--radius-md);
-  background: var(--color-danger-soft, #fee2e2);
-  color: var(--color-danger-fg, #b91c1c);
+  background: var(--color-red-100);
+  color: var(--color-red-700);
   font-size: 13px;
 }
 
@@ -242,10 +242,10 @@
   letter-spacing: 0.04em;
 }
 .statusPill_uploaded { background: var(--color-slate-100); color: var(--fg2); }
-.statusPill_parsing { background: var(--color-amber-soft, #fef3c7); color: var(--color-amber-fg, #b45309); }
+.statusPill_parsing { background: var(--color-amber-100); color: var(--color-amber-700); }
 .statusPill_ready_for_review { background: var(--color-app-accent-soft); color: var(--color-app-accent); }
-.statusPill_completed { background: var(--color-green-soft, #d1fae5); color: var(--color-green-fg, #047857); }
-.statusPill_failed { background: var(--color-danger-soft, #fee2e2); color: var(--color-danger-fg, #b91c1c); }
+.statusPill_completed { background: var(--color-emerald-100); color: var(--color-emerald-700); }
+.statusPill_failed { background: var(--color-red-100); color: var(--color-red-700); }
 
 /* Per-section dots in the listing — letter chips, one per section. */
 .dotsRow { display: inline-flex; gap: 4px; }
@@ -262,9 +262,9 @@
   background: var(--color-slate-100);
   color: var(--fg3);
 }
-.dot_running { background: var(--color-amber-soft, #fef3c7); color: var(--color-amber-fg, #b45309); }
-.dot_completed { background: var(--color-green-soft, #d1fae5); color: var(--color-green-fg, #047857); }
-.dot_failed { background: var(--color-danger-soft, #fee2e2); color: var(--color-danger-fg, #b91c1c); }
+.dot_running { background: var(--color-amber-100); color: var(--color-amber-700); }
+.dot_completed { background: var(--color-emerald-100); color: var(--color-emerald-700); }
+.dot_failed { background: var(--color-red-100); color: var(--color-red-700); }
 .dot_skipped { background: var(--color-slate-100); color: var(--fg3); opacity: 0.5; }
 
 /* ---------- Empty state ---------- */
@@ -375,12 +375,12 @@
   cursor: pointer;
   line-height: 1.4;
 }
-.fileUploadBtn:hover:not(:disabled) { background: var(--color-slate-50, #f8fafc); }
+.fileUploadBtn:hover:not(:disabled) { background: var(--color-slate-50); }
 .fileUploadBtn:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .fileUploadError {
   font-size: 11px;
-  color: var(--color-danger-fg, #b91c1c);
+  color: var(--color-red-700);
   max-width: 200px;
   word-break: break-word;
 }
@@ -426,9 +426,9 @@
   background: var(--color-slate-100);
   color: var(--fg3);
 }
-.parseStatus_running { background: var(--color-amber-soft, #fef3c7); color: var(--color-amber-fg, #b45309); }
-.parseStatus_completed { background: var(--color-green-soft, #d1fae5); color: var(--color-green-fg, #047857); }
-.parseStatus_failed { background: var(--color-danger-soft, #fee2e2); color: var(--color-danger-fg, #b91c1c); }
+.parseStatus_running { background: var(--color-amber-100); color: var(--color-amber-700); }
+.parseStatus_completed { background: var(--color-emerald-100); color: var(--color-emerald-700); }
+.parseStatus_failed { background: var(--color-red-100); color: var(--color-red-700); }
 .parseStatus_skipped { background: var(--color-slate-100); color: var(--fg3); opacity: 0.6; }
 
 .parseTileNote {
@@ -463,7 +463,7 @@
   text-transform: uppercase;
 }
 .logLevel_info { color: var(--fg2); }
-.logLevel_warn { color: var(--color-amber-fg, #b45309); }
-.logLevel_error { color: var(--color-danger-fg, #b91c1c); }
+.logLevel_warn { color: var(--color-amber-700); }
+.logLevel_error { color: var(--color-red-700); }
 
 .logMessage { color: var(--fg1); word-break: break-word; }

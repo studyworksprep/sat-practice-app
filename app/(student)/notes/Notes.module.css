@@ -15,7 +15,7 @@
 
 .notesNav {
   margin-bottom: 16px;
-  border-bottom: 1px solid var(--border, #e0d8c4);
+  border-bottom: 1px solid var(--border);
 }
 
 .notesNavList {
@@ -31,7 +31,7 @@
   padding: 8px 16px;
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-muted, #777);
+  color: var(--color-gray-500);
   text-decoration: none;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
@@ -39,12 +39,12 @@
 }
 
 .notesNavTab:hover {
-  color: var(--text, #1a1a1a);
+  color: var(--text);
 }
 
 .notesNavTabActive {
-  color: var(--color-navy-700, #1f2a44);
-  border-bottom-color: var(--color-navy-700, #1f2a44);
+  color: var(--color-navy-700);
+  border-bottom-color: var(--color-navy-700);
   font-weight: 600;
 }
 
@@ -65,8 +65,8 @@
   position: sticky;
   top: 16px;
   align-self: start;
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border, #e0d8c4);
+  background: var(--color-white);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px 8px;
   font-size: 13px;
@@ -79,7 +79,7 @@
 .facetSection + .facetSection {
   margin-top: 4px;
   padding-top: 10px;
-  border-top: 1px solid var(--border, #e0d8c4);
+  border-top: 1px solid var(--border);
 }
 
 .facetTitle {
@@ -87,7 +87,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted, #777);
+  color: var(--color-gray-500);
   padding: 0 6px 6px;
 }
 
@@ -116,7 +116,7 @@
   list-style: none;
   margin: 1px 0 4px;
   padding-left: 12px;
-  border-left: 1px solid var(--border, #e0d8c4);
+  border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -136,7 +136,7 @@
   border-radius: 5px;
   background: transparent;
   border: 1px solid transparent;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
   cursor: pointer;
   font-family: inherit;
   font-size: 13px;
@@ -144,17 +144,17 @@
 }
 
 .facetItem:hover {
-  background: var(--bg-hover, #f1eada);
+  background: var(--color-paper-150);
 }
 
 .facetItemActive {
-  background: var(--color-navy-700, #1f2a44);
-  color: #fff;
-  border-color: var(--color-navy-700, #1f2a44);
+  background: var(--color-navy-700);
+  color: var(--color-white);
+  border-color: var(--color-navy-700);
 }
 
 .facetItemActive:hover {
-  background: var(--color-navy-800, #182238);
+  background: var(--color-navy-800);
 }
 
 .facetItemLabel {
@@ -167,12 +167,12 @@
 
 .facetItemCount {
   font-size: 11px;
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
   flex-shrink: 0;
 }
 
 .facetItemActive .facetItemCount {
-  color: rgba(255, 255, 255, 0.7);
+  color: color-mix(in srgb, var(--color-white) 70%, transparent);
 }
 
 .clearFiltersBtn {
@@ -182,15 +182,15 @@
   font-size: 12px;
   border-radius: 5px;
   background: transparent;
-  border: 1px solid var(--border, #e0d8c4);
-  color: var(--text-muted, #555);
+  border: 1px solid var(--border);
+  color: var(--color-gray-600);
   cursor: pointer;
   font-family: inherit;
 }
 
 .clearFiltersBtn:hover {
-  background: var(--bg-hover, #f1eada);
-  color: var(--text, #1a1a1a);
+  background: var(--color-paper-150);
+  color: var(--text);
 }
 
 .indexMain {
@@ -214,33 +214,33 @@
 }
 
 .btnPrimary {
-  background: var(--color-navy-700, #1f2a44);
-  color: #fff;
-  border-color: var(--color-navy-700, #1f2a44);
+  background: var(--color-navy-700);
+  color: var(--color-white);
+  border-color: var(--color-navy-700);
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: var(--color-navy-800, #182238);
+  background: var(--color-navy-800);
 }
 
 .btnSecondary {
-  background: var(--bg-card, #fff);
-  color: var(--text, #1a1a1a);
-  border-color: var(--border, #e0d8c4);
+  background: var(--color-white);
+  color: var(--text);
+  border-color: var(--border);
 }
 
 .btnSecondary:hover:not(:disabled) {
-  background: var(--bg-hover, #f7f4ec);
+  background: var(--color-paper-50);
 }
 
 .btnDanger {
   background: transparent;
-  color: var(--color-danger, #b3261e);
-  border-color: rgba(179, 38, 30, 0.4);
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-red-700) 40%, transparent);
 }
 
 .btnDanger:hover:not(:disabled) {
-  background: rgba(179, 38, 30, 0.06);
+  background: color-mix(in srgb, var(--color-red-700) 6%, transparent);
 }
 
 .btnPrimary:disabled,
@@ -266,15 +266,15 @@
   font-size: 14px;
   padding: 8px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-card, #fff);
-  color: var(--text, #1a1a1a);
+  border: 1px solid var(--border);
+  background: var(--color-white);
+  color: var(--text);
   font-family: inherit;
 }
 
 .searchInput:focus {
   outline: none;
-  border-color: var(--color-navy-500, #627d98);
+  border-color: var(--color-navy-500);
 }
 
 .tagRow {
@@ -288,21 +288,21 @@
   font-size: 12px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--bg-subtle, #f5f0e3);
-  color: var(--text, #1a1a1a);
+  background: var(--color-paper-100);
+  color: var(--text);
   border: 1px solid transparent;
   cursor: pointer;
   font-family: inherit;
 }
 
 .tagChip:hover {
-  background: var(--bg-hover, #ece5d2);
+  background: var(--color-paper-200);
 }
 
 .tagChipActive {
-  background: var(--color-navy-700, #1f2a44);
-  color: #fff;
-  border-color: var(--color-navy-700, #1f2a44);
+  background: var(--color-navy-700);
+  color: var(--color-white);
+  border-color: var(--color-navy-700);
 }
 
 .notesList {
@@ -314,16 +314,16 @@
   display: block;
   padding: 14px 16px;
   border-radius: 10px;
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border, #e0d8c4);
+  background: var(--color-white);
+  border: 1px solid var(--border);
   text-decoration: none;
   color: inherit;
   transition: box-shadow 0.15s, border-color 0.15s;
 }
 
 .noteCard:hover {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-  border-color: var(--color-navy-300, #c0cdf0);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--color-black) 6%, transparent);
+  border-color: var(--color-navy-300);
 }
 
 .noteCardHeader {
@@ -337,19 +337,19 @@
 .noteCardTitle {
   font-size: 15px;
   font-weight: 600;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
   margin: 0;
 }
 
 .noteCardUntitled {
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
   font-style: italic;
   font-weight: 500;
 }
 
 .noteCardTime {
   font-size: 11px;
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -357,7 +357,7 @@
 .noteCardPreview {
   font-size: 13px;
   line-height: 1.45;
-  color: var(--text-muted, #555);
+  color: var(--color-gray-600);
   margin: 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -377,28 +377,28 @@
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--text-muted, #6b6452);
+  background: color-mix(in srgb, var(--color-black) 6%, transparent);
+  color: var(--color-paper-700);
 }
 
 .miniLink {
   font-size: 11px;
-  color: var(--color-navy-500, #627d98);
+  color: var(--color-navy-500);
 }
 
 .empty {
   padding: 40px 16px;
   text-align: center;
-  color: var(--text-muted, #888);
-  border: 1px dashed var(--border, #e0d8c4);
+  color: var(--color-navy-400);
+  border: 1px dashed var(--border);
   border-radius: 10px;
 }
 
 /* ─── Detail / editor ──────────────────────────────────────── */
 
 .editorWrap {
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border, #e0d8c4);
+  background: var(--color-white);
+  border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
   /* Flex column so the editor body can absorb the leftover
@@ -415,7 +415,7 @@
 
 .editorEmpty {
   padding: 40px;
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
   text-align: center;
 }
 
@@ -425,15 +425,15 @@
   font-weight: 700;
   padding: 14px 18px;
   border: none;
-  border-bottom: 1px solid var(--border, #e0d8c4);
+  border-bottom: 1px solid var(--border);
   background: transparent;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
   font-family: inherit;
 }
 
 .titleInput:focus {
   outline: none;
-  background: var(--bg-subtle, #fafbff);
+  background: var(--color-slate-50);
 }
 
 .taxonomyRow {
@@ -441,8 +441,8 @@
   grid-template-columns: minmax(140px, 1fr) minmax(140px, 1.2fr) minmax(140px, 1.2fr);
   gap: 8px;
   padding: 10px 18px;
-  border-bottom: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-subtle, #fafbff);
+  border-bottom: 1px solid var(--border);
+  background: var(--color-slate-50);
 }
 
 .taxonomyField {
@@ -457,27 +457,27 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--text-muted, #777);
+  color: var(--color-gray-500);
 }
 
 .taxonomyInput {
   font-size: 13px;
   padding: 5px 8px;
   border-radius: 5px;
-  border: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-card, #fff);
-  color: var(--text, #1a1a1a);
+  border: 1px solid var(--border);
+  background: var(--color-white);
+  color: var(--text);
   font-family: inherit;
   min-width: 0;
 }
 
 .taxonomyInput:focus {
   outline: none;
-  border-color: var(--color-navy-500, #627d98);
+  border-color: var(--color-navy-500);
 }
 
 .taxonomyInput:disabled {
-  background: var(--bg-subtle, #f5f0e3);
+  background: var(--color-paper-100);
   opacity: 0.7;
 }
 
@@ -486,8 +486,8 @@
   flex-wrap: wrap;
   gap: 4px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-subtle, #f9f9f9);
+  border-bottom: 1px solid var(--border);
+  background: var(--color-gray-50);
   align-items: center;
 }
 
@@ -497,27 +497,27 @@
   border-radius: 5px;
   background: transparent;
   border: 1px solid transparent;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
   cursor: pointer;
   font-family: inherit;
   min-width: 28px;
 }
 
 .toolbarBtn:hover {
-  background: var(--bg-hover, #ece5d2);
+  background: var(--color-paper-200);
 }
 
 .toolbarBtnActive {
-  background: var(--color-navy-700, #1f2a44);
-  color: #fff;
-  border-color: var(--color-navy-700, #1f2a44);
+  background: var(--color-navy-700);
+  color: var(--color-white);
+  border-color: var(--color-navy-700);
 }
 
 .toolbarSep {
   display: inline-block;
   width: 1px;
   height: 18px;
-  background: var(--border, #e0d8c4);
+  background: var(--border);
   margin: 0 4px;
 }
 
@@ -525,7 +525,7 @@
   padding: 18px;
   font-size: 15px;
   line-height: 1.55;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
   /* When the editor sits inside a fixed-height container
      (popover), the body is the flex-grow slot and scrolls
      internally so the Save row below stays visible. In an
@@ -563,16 +563,16 @@
 }
 
 .editorContent blockquote {
-  border-left: 3px solid var(--border, #e0d8c4);
+  border-left: 3px solid var(--border);
   padding-left: 12px;
-  color: var(--text-muted, #555);
+  color: var(--color-gray-600);
   margin: 0 0 0.6em;
 }
 
 .editorContent code {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.92em;
-  background: var(--bg-subtle, #f3eedd);
+  background: var(--color-orange-100);
   padding: 0 4px;
   border-radius: 3px;
 }
@@ -582,8 +582,8 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 18px;
-  border-top: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-subtle, #f9f9f9);
+  border-top: 1px solid var(--border);
+  background: var(--color-gray-50);
 }
 
 .detailHeader {
@@ -597,7 +597,7 @@
 
 .backLink {
   font-size: 13px;
-  color: var(--color-navy-500, #627d98);
+  color: var(--color-navy-500);
   text-decoration: none;
 }
 
@@ -610,7 +610,7 @@
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
 }
 
 .tagInput {
@@ -618,8 +618,8 @@
   font-size: 13px;
   padding: 6px 10px;
   border-radius: 6px;
-  border: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-card, #fff);
+  border: 1px solid var(--border);
+  background: var(--color-white);
   font-family: inherit;
   margin-top: 8px;
 }
@@ -627,9 +627,9 @@
 .errorBanner {
   padding: 10px 14px;
   margin-bottom: 12px;
-  background: rgba(179, 38, 30, 0.06);
-  border: 1px solid rgba(179, 38, 30, 0.25);
-  color: var(--color-danger, #b3261e);
+  background: color-mix(in srgb, var(--color-red-700) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-red-700) 25%, transparent);
+  color: var(--color-danger);
   border-radius: 8px;
   font-size: 13px;
 }
@@ -640,9 +640,9 @@
   display: block;
   margin: 12px 0;
   padding: 8px;
-  border: 1px solid var(--border, #e0d8c4);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--bg-card, #fff);
+  background: var(--color-white);
 }
 
 .drawingBlock[data-editable="false"] {
@@ -655,7 +655,7 @@
   align-items: center;
   max-width: 100%;
   overflow: hidden;
-  background: #fff;
+  background: var(--color-white);
   border-radius: 4px;
 }
 
@@ -667,8 +667,8 @@
 .drawingPlaceholder {
   padding: 32px 16px;
   text-align: center;
-  color: var(--text-muted, #888);
-  background: var(--bg-subtle, #fafbff);
+  color: var(--color-navy-400);
+  background: var(--color-slate-50);
   border-radius: 4px;
 }
 
@@ -689,8 +689,8 @@
   font-size: 11px;
   font-weight: 600;
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--text-muted, #6b6452);
+  background: color-mix(in srgb, var(--color-black) 6%, transparent);
+  color: var(--color-paper-700);
 }
 
 /* ─── Excalidraw modal ─────────────────────────────────────── */
@@ -699,7 +699,7 @@
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(0, 0, 0, 0.55);
+  background: color-mix(in srgb, var(--color-black) 55%, transparent);
   display: flex;
   flex-direction: column;
   padding: 24px;
@@ -710,9 +710,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: var(--bg-card, #fff);
+  background: var(--color-white);
   border-radius: 8px 8px 0 0;
-  border-bottom: 1px solid var(--border, #e0d8c4);
+  border-bottom: 1px solid var(--border);
   font-weight: 600;
 }
 
@@ -724,7 +724,7 @@
 .excalidrawModalCanvas {
   flex: 1 1 auto;
   min-height: 0;
-  background: var(--bg-card, #fff);
+  background: var(--color-white);
   border-radius: 0 0 8px 8px;
   overflow: hidden;
   /* Excalidraw is sized by its host; an explicit min-height keeps
@@ -737,9 +737,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-card, #fff);
+  background: var(--color-white);
   border-radius: 8px;
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
   font-size: 14px;
 }
 

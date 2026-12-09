@@ -471,7 +471,7 @@ const S = {
   },
   flashError: {
     padding: '10px 14px',
-    background: 'var(--color-diff-hard-bg, #fef2f2)',
+    background: 'var(--color-diff-hard-bg)',
     color: 'var(--color-diff-hard-fg)',
     border: '1px solid var(--color-diff-hard-fg)',
     borderRadius: 'var(--radius-md)',

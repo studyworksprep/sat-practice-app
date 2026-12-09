@@ -170,9 +170,9 @@
   white-space: nowrap;
 }
 
-.pillDiffEasy   { background: var(--color-diff-easy-soft, #e6f7ed); color: var(--color-diff-easy-fg); }
-.pillDiffMedium { background: var(--color-diff-med-soft,  #fff5e0); color: var(--color-diff-med-fg);  }
-.pillDiffHard   { background: var(--color-diff-hard-soft, #fde8e8); color: var(--color-diff-hard-fg); }
+.pillDiffEasy   { background: var(--color-emerald-50); color: var(--color-diff-easy-fg); }
+.pillDiffMedium { background: var(--color-orange-50); color: var(--color-diff-med-fg);  }
+.pillDiffHard   { background: var(--color-rose-100); color: var(--color-diff-hard-fg); }
 
 /* ----- Tag chips + +Tag picker -----
    Chips render above the search input so they read as currently-
@@ -255,7 +255,7 @@
   background: var(--card);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md, 0 8px 24px rgba(0, 0, 0, 0.12));
+  box-shadow: var(--shadow-md, 0 8px 24px color-mix(in srgb, var(--color-black) 12%, transparent));
 }
 
 .tagPickerInput {

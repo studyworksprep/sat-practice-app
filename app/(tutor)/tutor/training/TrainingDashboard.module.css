@@ -7,7 +7,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1180px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -35,13 +35,13 @@
 
 .btnPrimary {
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border-color: var(--color-app-accent);
 }
 .btnPrimary:hover {
   background: var(--color-app-accent-hover);
   border-color: var(--color-app-accent-hover);
-  color: #fff;
+  color: var(--color-white);
 }
 
 .btnSecondary {
@@ -265,9 +265,9 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
-.typeBadge_assignment { background: var(--tile-violet-bg, #ede9fe); color: var(--tile-violet-fg, #5e3fbf); }
-.typeBadge_test       { background: #fff7ed; color: #c2410c; }
-.typeBadge_session    { background: #ecfdf5; color: #047857; }
+.typeBadge_assignment { background: var(--tile-violet-bg); color: var(--tile-violet-fg); }
+.typeBadge_test       { background: var(--color-orange-50); color: var(--color-orange-700); }
+.typeBadge_session    { background: var(--color-emerald-50); color: var(--color-emerald-700); }
 
 .finishedMain {
   flex: 1;

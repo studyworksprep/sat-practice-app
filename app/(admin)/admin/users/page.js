@@ -243,7 +243,7 @@ export default async function AdminUsersPage({ searchParams }) {
               })}
               {rows.length === 0 && (
                 <tr>
-                  <Td colSpan={7} style={{ padding: '1.5rem', textAlign: 'center', color: '#9ca3af', fontStyle: 'italic' }}>
+                  <Td colSpan={7} style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--color-gray-400)', fontStyle: 'italic' }}>
                     No users match those filters.
                   </Td>
                 </tr>

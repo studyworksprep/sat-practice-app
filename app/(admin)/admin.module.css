@@ -6,7 +6,7 @@
    stay per-page since each surface has unique structure. */
 
 .container {
-  max-width: 1280px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: flex;

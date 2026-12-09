@@ -148,7 +148,7 @@ export async function QuestionReviewPage({ questionId, chrome }) {
       <nav style={{ marginBottom: '1rem' }}>
         <Link
           href={chrome.backHref}
-          style={{ color: 'var(--color-app-primary, #102a43)', textDecoration: 'none', fontSize: '0.9rem' }}
+          style={{ color: 'var(--color-app-primary)', textDecoration: 'none', fontSize: '0.9rem' }}
         >
           ← {chrome.backLabel}
         </Link>
@@ -282,8 +282,8 @@ function NavBtn({ href, label, title }) {
     borderRadius: 6,
     fontSize: '0.8rem',
     fontWeight: 500,
-    border: '1px solid var(--border, #e0d8c4)',
-    background: 'var(--bg-card, #fff)',
+    border: '1px solid var(--border)',
+    background: 'var(--color-white)',
     textDecoration: 'none',
   };
   if (!href) {
@@ -291,7 +291,7 @@ function NavBtn({ href, label, title }) {
       <span
         style={{
           ...baseStyle,
-          color: 'var(--text-muted, #999)',
+          color: 'var(--color-gray-400)',
           opacity: 0.5,
           cursor: 'not-allowed',
         }}
@@ -302,7 +302,7 @@ function NavBtn({ href, label, title }) {
     );
   }
   return (
-    <Link href={href} style={{ ...baseStyle, color: 'var(--text, #1a1a1a)' }} title={title}>
+    <Link href={href} style={{ ...baseStyle, color: 'var(--text)' }} title={title}>
       {label}
     </Link>
   );
@@ -310,9 +310,9 @@ function NavBtn({ href, label, title }) {
 
 function Pill({ tone, children }) {
   const colors = {
-    danger: { bg: '#fee2e2', fg: '#991b1b' },
-    warn:   { bg: '#fef3c7', fg: '#92400e' },
-  }[tone] ?? { bg: '#f3f4f6', fg: '#374151' };
+    danger: { bg: 'var(--color-red-100)', fg: 'var(--color-red-800)' },
+    warn:   { bg: 'var(--color-amber-100)', fg: 'var(--color-amber-800)' },
+  }[tone] ?? { bg: 'var(--color-gray-100)', fg: 'var(--color-gray-700)' };
   return (
     <span style={{
       display: 'inline-block',
@@ -337,10 +337,10 @@ const S = {
     gap: '1rem',
     marginBottom: '1.5rem',
     paddingBottom: '0.75rem',
-    borderBottom: '1px solid #e5e7eb',
+    borderBottom: '1px solid var(--color-gray-200)',
   },
   h1: { fontSize: '1.5rem', fontWeight: 700, margin: 0 },
-  sub: { color: '#6b7280', fontSize: '0.875rem', marginTop: '0.25rem' },
+  sub: { color: 'var(--color-gray-500)', fontSize: '0.875rem', marginTop: '0.25rem' },
   article: { display: 'flex', flexDirection: 'column', gap: '1.5rem' },
   generateBtn: {
     display: 'inline-block',
@@ -348,8 +348,8 @@ const S = {
     borderRadius: 6,
     fontSize: '0.8rem',
     fontWeight: 600,
-    background: '#7c3aed',
-    color: '#fff',
+    background: 'var(--color-violet-600)',
+    color: 'var(--color-white)',
     textDecoration: 'none',
   },
 };

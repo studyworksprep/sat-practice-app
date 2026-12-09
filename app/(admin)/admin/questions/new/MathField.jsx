@@ -56,7 +56,7 @@ export function MathField({ value, onChange, onEnter }) {
   }, [ready, onChange, onEnter]);
 
   if (!ready) {
-    return <span style={{ fontSize: '0.85rem', color: '#6b7280' }}>Loading math editor…</span>;
+    return <span style={{ fontSize: '0.85rem', color: 'var(--color-gray-500)' }}>Loading math editor…</span>;
   }
 
   return (
@@ -65,7 +65,7 @@ export function MathField({ value, onChange, onEnter }) {
       style={{
         fontSize: '1.15rem',
         padding: '0.35rem 0.6rem',
-        border: '1px solid #9ca3af',
+        border: '1px solid var(--color-gray-400)',
         borderRadius: 6,
         minWidth: '20rem',
         display: 'block',

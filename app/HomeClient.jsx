@@ -607,7 +607,7 @@ function Wordmark({ className }) {
       className={className}
     >
       <g transform="translate(68, 94)">
-        <g fill="#102a43">
+        <g fill="var(--color-navy-900)">
           <g>
             <rect x="-8" y="-66" width="16" height="16" rx="2.5" />
             <rect x="-8" y="50" width="16" height="16" rx="2.5" />
@@ -622,10 +622,10 @@ function Wordmark({ className }) {
           </g>
           <circle r="50" />
         </g>
-        <circle r="16" fill="#ffffff" />
+        <circle r="16" fill="var(--color-white)" />
       </g>
       <g transform="translate(124, 36) rotate(22)">
-        <g fill="#bf8700">
+        <g fill="var(--color-gold-wordmark)">
           <g>
             <rect x="-5" y="-38" width="10" height="10" rx="1.8" />
             <rect x="-5" y="28" width="10" height="10" rx="1.8" />
@@ -640,7 +640,7 @@ function Wordmark({ className }) {
           </g>
           <circle r="28" />
         </g>
-        <circle r="9" fill="#ffffff" />
+        <circle r="9" fill="var(--color-white)" />
       </g>
       <text
         x="170"
@@ -649,9 +649,9 @@ function Wordmark({ className }) {
         fontWeight="700"
         fontSize="86"
         letterSpacing="-1.3"
-        fill="#102a43"
+        fill="var(--color-navy-900)"
       >
-        Study<tspan fill="#bf8700">works</tspan>
+        Study<tspan fill="var(--color-gold-wordmark)">works</tspan>
       </text>
     </svg>
   );

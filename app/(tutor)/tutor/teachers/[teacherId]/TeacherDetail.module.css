@@ -3,7 +3,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1180px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -130,8 +130,8 @@
 }
 
 .assignTrainingBtn:hover {
-  background: var(--color-gold-100, #fef3c7);
-  border-color: var(--color-gold-300, #fcd34d);
+  background: var(--color-gold-100);
+  border-color: var(--color-gold-300);
 }
 
 .h2 {
@@ -334,7 +334,7 @@
 }
 .trainingRow:hover .reportPill {
   background: var(--tile-success-fg);
-  color: var(--bg-white, #fff);
+  color: var(--bg-white);
   border-color: var(--tile-success-fg);
 }
 

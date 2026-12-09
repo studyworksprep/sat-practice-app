@@ -29,7 +29,7 @@ function renderKatex(latex, displayMode) {
     return katex.renderToString(latex && latex.trim() ? latex : '\\square', {
       displayMode,
       throwOnError: false,
-      errorColor: '#b91c1c',
+      errorColor: 'var(--color-red-700)',
     });
   } catch {
     return null;

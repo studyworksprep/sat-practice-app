@@ -37,17 +37,17 @@ export default function DemoTeamRosterPage() {
           </thead>
           <tbody>
             {DEMO_TUTORS.map(t => (
-              <tr key={t.id} style={{ borderTop: '1px solid var(--border, #eee)' }}>
+              <tr key={t.id} style={{ borderTop: '1px solid var(--border)' }}>
                 <td style={{ padding: '8px 10px' }}>
                   <div style={{ fontWeight: 600, fontSize: 13 }}>{t.first_name} {t.last_name}</div>
                   <div style={{ fontSize: 11, color: 'var(--muted)' }}>{t.email}</div>
                 </td>
                 <td style={{ textAlign: 'center', fontSize: 14, fontWeight: 700, padding: '8px 6px' }}>{t.student_count}</td>
                 <td style={{ textAlign: 'center', fontSize: 13, padding: '8px 6px' }}>{t.activeStudents7d}</td>
-                <td style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, padding: '8px 6px', color: t.engagementRate >= 70 ? 'var(--success)' : t.engagementRate >= 40 ? '#eab308' : 'var(--danger)' }}>
+                <td style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, padding: '8px 6px', color: t.engagementRate >= 70 ? 'var(--success)' : t.engagementRate >= 40 ? 'var(--color-yellow-500)' : 'var(--danger)' }}>
                   {t.engagementRate != null ? `${t.engagementRate}%` : '—'}
                 </td>
-                <td style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, padding: '8px 6px', color: t.avgStudentAccuracy >= 70 ? 'var(--success)' : t.avgStudentAccuracy >= 50 ? '#eab308' : 'var(--danger)' }}>
+                <td style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, padding: '8px 6px', color: t.avgStudentAccuracy >= 70 ? 'var(--success)' : t.avgStudentAccuracy >= 50 ? 'var(--color-yellow-500)' : 'var(--danger)' }}>
                   {t.avgStudentAccuracy != null ? `${t.avgStudentAccuracy}%` : '—'}
                 </td>
                 <td style={{ textAlign: 'center', fontSize: 13, padding: '8px 6px' }}>{t.avgQuestionsPerWeek}</td>
@@ -58,7 +58,7 @@ export default function DemoTeamRosterPage() {
                   {t.studentsTested}/{t.student_count}
                 </td>
                 <td style={{ textAlign: 'center', fontSize: 13, padding: '8px 6px' }}>{t.assignmentsCreated}</td>
-                <td style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, padding: '8px 6px', color: t.assignmentCompletionRate >= 70 ? 'var(--success)' : t.assignmentCompletionRate >= 40 ? '#eab308' : 'var(--danger)' }}>
+                <td style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, padding: '8px 6px', color: t.assignmentCompletionRate >= 70 ? 'var(--success)' : t.assignmentCompletionRate >= 40 ? 'var(--color-yellow-500)' : 'var(--danger)' }}>
                   {t.assignmentCompletionRate != null ? `${t.assignmentCompletionRate}%` : '—'}
                 </td>
               </tr>

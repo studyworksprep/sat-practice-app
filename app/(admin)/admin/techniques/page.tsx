@@ -181,7 +181,7 @@ export default async function AdminTechniquesPage({
                     <Td>{(row.tagged_by && taggerNames.get(row.tagged_by)) || '—'}</Td>
                     {/* ISO slice, not toLocaleString: locale output can
                         differ between the SSR pass and hydration. */}
-                    <Td style={{ color: 'var(--fg3, #6b7280)' }}>{row.tagged_at.slice(0, 16).replace('T', ' ')}</Td>
+                    <Td style={{ color: 'var(--fg3)' }}>{row.tagged_at.slice(0, 16).replace('T', ' ')}</Td>
                   </tr>
                 );
               })}

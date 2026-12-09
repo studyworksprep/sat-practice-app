@@ -84,7 +84,7 @@
   background: var(--bg-white);
   border: 1px solid var(--border-strong);
   border-radius: 50%;
-  box-shadow: 0 1px 4px rgb(16 42 67 / 0.14);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--color-navy-900) 14%, transparent);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-std),
               color var(--dur-fast) var(--ease-std),
@@ -168,8 +168,8 @@
 }
 
 .linkActive {
-  color: var(--color-navy-900);
-  background: var(--color-app-highlight-soft);
+  color: var(--color-app-primary-ink);
+  background: var(--color-brand-cyan-soft);
   opacity: 1;
   font-weight: 600;
 }
@@ -377,7 +377,7 @@
     position: fixed;
     inset: 0;
     z-index: 38;
-    background: rgb(16 42 67 / 0.4);
+    background: color-mix(in srgb, var(--color-navy-900) 40%, transparent);
   }
 
   .sidebar {

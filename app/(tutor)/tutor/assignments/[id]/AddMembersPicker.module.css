@@ -25,8 +25,8 @@
 }
 
 .openBtn:hover:not(:disabled) {
-  background: var(--color-gold-100, #fef3c7);
-  border-color: var(--color-gold-300, #fcd34d);
+  background: var(--color-gold-100);
+  border-color: var(--color-gold-300);
 }
 
 .openBtn:disabled {
@@ -92,7 +92,7 @@
 .search:focus {
   outline: none;
   border-color: var(--color-navy-700, var(--fg2));
-  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.06);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gray-900) 6%, transparent);
 }
 
 /* ---------- List ---------- */
@@ -129,7 +129,7 @@
 .row:hover { background: var(--color-slate-50); }
 .rowPicked {
   background: var(--color-app-highlight-soft);
-  border-color: var(--color-gold-300, #fcd34d);
+  border-color: var(--color-gold-300);
 }
 
 .checkbox {
@@ -223,7 +223,7 @@
   font-size: 13px;
   font-weight: 600;
   color: white;
-  background: var(--color-navy-900, #102a43);
+  background: var(--color-navy-900);
   border: none;
   border-radius: 6px;
   padding: 8px 16px;
@@ -231,7 +231,7 @@
   min-width: 100px;
 }
 
-.addBtn:hover:not(:disabled) { background: var(--color-navy-800, #243b53); }
+.addBtn:hover:not(:disabled) { background: var(--color-navy-800); }
 
 .addBtn:disabled {
   opacity: 0.45;

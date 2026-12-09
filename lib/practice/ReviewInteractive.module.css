@@ -568,7 +568,7 @@
   align-items: center;
   padding: var(--s2) var(--s4);
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-md);
   font-family: inherit;
@@ -682,7 +682,7 @@
   border: none;
   padding: 0;
   cursor: pointer;
-  color: rgba(255, 255, 255, 0.95);
+  color: color-mix(in srgb, var(--color-white) 95%, transparent);
   font-size: 10px;
   font-weight: 700;
   transition: transform var(--dur-fast) var(--ease-std),
@@ -784,7 +784,7 @@
   justify-content: center;
   gap: 2px;
   background: var(--color-navy-900);
-  color: #fff;
+  color: var(--color-white);
   border-radius: 6px;
   font-size: 12px;
   line-height: 1.35;

@@ -11,7 +11,7 @@
   padding: 2px 10px;
   border-radius: 999px;
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -44,10 +44,10 @@
   background: var(--bg-white);
 }
 .phaseNow { outline: 2px solid var(--color-app-accent); outline-offset: 1px; }
-.phase_coverage { border-top: 4px solid var(--color-cyan-500, #0e7490); }
-.phase_focus { border-top: 4px solid var(--color-gold-500, #b45309); }
-.phase_targets { border-top: 4px solid var(--color-gold-500, #b45309); }
-.phase_rehearsal { border-top: 4px solid var(--color-diff-easy-fg, #067647); }
+.phase_coverage { border-top: 4px solid var(--color-sky-700); }
+.phase_focus { border-top: 4px solid var(--color-gold-500); }
+.phase_targets { border-top: 4px solid var(--color-gold-500); }
+.phase_rehearsal { border-top: 4px solid var(--color-diff-easy-fg); }
 .phaseLabel {
   display: flex;
   flex-direction: column;
@@ -96,7 +96,7 @@
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
 }
 .weekMeta { color: var(--fg3); font-size: 0.82rem; }
 
@@ -125,18 +125,18 @@
   letter-spacing: 0.04em;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--color-navy-50, #f0f4f8);
+  background: var(--color-navy-50);
   color: var(--fg2);
   white-space: nowrap;
   margin-top: 2px;
 }
-.type_lesson { background: #e0f2fe; color: #0c4a6e; }
-.type_drill, .type_practice_set { background: #fef3c7; color: #78350f; }
-.type_full_test { background: #dcfce7; color: #14532d; }
-.type_review { background: #ede9fe; color: #4c1d95; }
+.type_lesson { background: var(--color-sky-100); color: var(--color-sky-900); }
+.type_drill, .type_practice_set { background: var(--color-amber-100); color: var(--color-amber-900); }
+.type_full_test { background: var(--color-green-100); color: var(--color-green-900); }
+.type_review { background: var(--color-violet-100); color: var(--color-violet-900); }
 /* Tutor-assigned work: the violet the dashboard's Tasks box and the
    finished-list badge use, so one color means "from your tutor". */
-.type_assigned { background: var(--tile-violet-bg, #ede9fe); color: var(--tile-violet-fg, #5e3fbf); }
+.type_assigned { background: var(--tile-violet-bg); color: var(--tile-violet-fg); }
 .taskBody { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .taskTitle { font-weight: 600; font-size: 0.9rem; color: var(--fg1); }
 .taskWhy { font-size: 0.8rem; color: var(--fg2); line-height: 1.4; }
@@ -154,7 +154,7 @@
   cursor: pointer;
   text-decoration: none;
 }
-.startBtn:hover { background: var(--color-app-accent); color: #fff; }
+.startBtn:hover { background: var(--color-app-accent); color: var(--color-white); }
 
 @media (max-width: 560px) {
   .task { grid-template-columns: auto 1fr; }
@@ -180,7 +180,7 @@
   gap: clamp(4px, 1vw, 10px);
   align-items: stretch;
   padding: 3px 2px 0;
-  border-bottom: 1px solid var(--border-strong, #b9c3cf);
+  border-bottom: 1px solid var(--border-strong);
 }
 .phaseTabs button {
   appearance: none;
@@ -191,9 +191,9 @@
   gap: 3px;
   padding: .6rem clamp(.35rem, 1.5vw, 1rem);
   margin-bottom: -1px;
-  border: 1px solid var(--border-strong, #b9c3cf);
+  border: 1px solid var(--border-strong);
   border-radius: 8px 8px 0 0;
-  background: var(--color-navy-50, #eff3f8);
+  background: var(--color-navy-50);
   color: var(--fg2);
   font: inherit;
   font-size: .95rem;

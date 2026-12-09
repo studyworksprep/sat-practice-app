@@ -62,7 +62,7 @@
   padding: 6px 10px;
   border-radius: var(--radius-md);
 }
-.abandonBtn:hover:not(:disabled) { color: var(--color-diff-hard-fg, #b91c1c); }
+.abandonBtn:hover:not(:disabled) { color: var(--color-diff-hard-fg); }
 .abandonBtn:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .srOnly {

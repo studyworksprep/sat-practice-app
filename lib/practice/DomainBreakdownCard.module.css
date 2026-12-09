@@ -29,8 +29,8 @@
   font-weight: 750;
   letter-spacing: -0.01em;
 }
-.titlePctRw   { color: #ea580c; }
-.titlePctMath { color: var(--color-subject-math, #2f5fcc); }
+.titlePctRw   { color: var(--color-orange-600); }
+.titlePctMath { color: var(--color-subject-math); }
 
 .domain {
   padding: var(--s3) 0;
@@ -81,8 +81,8 @@
   border-radius: var(--radius-pill);
   transition: width var(--dur-slow) var(--ease-std);
 }
-.barFillRw   { background: #ea580c; }
-.barFillMath { background: var(--color-subject-math, #2f5fcc); }
+.barFillRw   { background: var(--color-orange-600); }
+.barFillMath { background: var(--color-subject-math); }
 
 .skillList {
   list-style: none;

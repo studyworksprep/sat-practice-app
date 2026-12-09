@@ -329,7 +329,7 @@ const S = {
   issueErr: { color: 'var(--color-danger)', fontSize: 12 },
   issueWarn: { color: 'var(--color-diff-med-fg)', fontSize: 12 },
   error: {
-    background: 'var(--color-danger-bg, #fee2e2)',
+    background: 'var(--color-danger-bg)',
     color: 'var(--color-danger)',
     padding: 8,
     borderRadius: 6,

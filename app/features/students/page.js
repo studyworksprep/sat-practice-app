@@ -239,7 +239,7 @@ const slides = [
         ]}
         note={{
           title: 'Working with a Studyworks Prep tutor?',
-          text: <>Students enrolled with <a href="https://www.studyworksprep.com" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: '#166534' }}>Studyworks Prep</a> get full platform access at no additional cost.</>,
+          text: <>Students enrolled with <a href="https://www.studyworksprep.com" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: 'var(--color-green-800)' }}>Studyworks Prep</a> get full platform access at no additional cost.</>,
         }}
       />
     ),

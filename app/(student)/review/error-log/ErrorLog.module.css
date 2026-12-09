@@ -5,7 +5,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1080px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: flex;
@@ -510,7 +510,7 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border, #e0d8c4);
+  border: 1px solid var(--border);
   background: var(--bg-subtle, var(--color-slate-50));
   font-size: 12px;
   font-weight: 700;
