@@ -15,8 +15,8 @@ import { actTestAssignmentTitle, defaultActFormName } from '@/lib/practice/act-f
 export const dynamic = 'force-dynamic';
 
 const sections = {
-  active: { label: 'Active', prefix: '', description: 'Work still awaiting review with one or more students.' },
-  reviewed: { label: 'Reviewed', prefix: 'r', description: 'Marked reviewed for every assigned student. Students can still find the work on their Assignments page.' },
+  active: { label: 'Active', prefix: '', description: 'Work still awaiting review with one or more students, plus reviewed work a student never finished. Archive that to take it off their dashboard.' },
+  reviewed: { label: 'Reviewed', prefix: 'r', description: 'Finished and marked reviewed for every assigned student. Students can still find the work on their Assignments page.' },
   archived: { label: 'Archived', prefix: 'a', description: 'Hidden from student assignment lists. Restore an assignment to show it again.' },
 };
 
@@ -260,6 +260,11 @@ function AssignmentRow({ row, archived }) {
         )}
       </div>
       {subtitle && <div className={s.assignSub}>{subtitle}</div>}
+      {row.reviewedUnfinished && !archived && (
+        <div className={s.reviewedUnfinished}>
+          Reviewed but unfinished. Still open for the student until you archive it.
+        </div>
+      )}
       {progressText && (
         <div className={s.assignFooter}>
           <span className={s.completionText}>{progressText}</span>
