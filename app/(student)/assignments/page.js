@@ -2,6 +2,9 @@
 //
 // Two sections (pending up top, completed below) with a stats strip
 // above both — completion rate + overall accuracy + week's activity.
+// Only the most recent completed assignments get full tiles; the rest
+// fold into a collapsed, month-grouped list so a long history doesn't
+// bury the page.
 //
 // For completed questions-type assignments, the tile carries an
 // accuracy breakdown by difficulty (Easy / Medium / Hard) computed
@@ -27,6 +30,10 @@ import { actTestAssignmentTitle, defaultActFormName } from '@/lib/practice/act-f
 
 export const dynamic = 'force-dynamic';
 
+// Completed assignments shown as full tiles; older ones fold into
+// the compact "earlier" list.
+const RECENT_COMPLETED = 3;
+
 export default async function StudentAssignmentsPage() {
   const { user, profile, supabase } = await requireUser();
 
@@ -43,7 +50,7 @@ export default async function StudentAssignmentsPage() {
       <PageHeader
         eyebrow="Practice"
         title="Your assignments"
-        description="Everything your tutor has assigned you. Pending work at the top, finished work below with a quick look at how you did."
+        description="Everything your tutor has assigned you. Pending work at the top, your latest finished work below, and older work tucked away at the bottom."
       />
 
       <StatsStrip stats={stats} />
@@ -84,13 +91,18 @@ export default async function StudentAssignmentsPage() {
             body="Finish one above and it'll show up here with your stats."
           />
         ) : (
-          <ul className={s.completedGrid}>
-            {completed.map((row) => (
-              <li key={row.id}>
-                <CompletedCard row={row} />
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className={s.completedGrid}>
+              {completed.slice(0, RECENT_COMPLETED).map((row) => (
+                <li key={row.id}>
+                  <CompletedCard row={row} />
+                </li>
+              ))}
+            </ul>
+            {completed.length > RECENT_COMPLETED && (
+              <EarlierCompleted rows={completed.slice(RECENT_COMPLETED)} />
+            )}
+          </>
         )}
       </section>
     </main>
@@ -233,10 +245,7 @@ function CompletedCard({ row }) {
   const finishedLabel = row.student_completed_at
     ? formatDate(row.student_completed_at)
     : null;
-  const lessonReport = row.assignment_type === 'lesson' && row.lesson_id ? `/learn/${row.lesson_id}/report` : null;
-  const href = row.reportSessionId
-    ? `/practice/review/${row.reportSessionId}`
-    : lessonReport ?? `/assignments/${row.id}`;
+  const { href, isReport } = completedLink(row);
 
   return (
     <Link href={href} className={s.completedCard}>
@@ -264,10 +273,94 @@ function CompletedCard({ row }) {
         <div className={s.completedNote}>Lesson completed</div>
       )}
       <div className={s.completedFooter}>
-        {row.reportSessionId || lessonReport ? 'View report →' : 'View assignment →'}
+        {isReport ? 'View report →' : 'View assignment →'}
       </div>
     </Link>
   );
+}
+
+// ──────────────────────────────────────────────────────────────
+// Earlier completed — collapsed by default, grouped by the month
+// the student finished, one compact line per assignment. Native
+// <details> so it stays a server component.
+// ──────────────────────────────────────────────────────────────
+
+function EarlierCompleted({ rows }) {
+  const groups = [];
+  for (const row of rows) {
+    const label = row.student_completed_at ? monthLabel(row.student_completed_at) : 'Earlier';
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.rows.push(row);
+    else groups.push({ label, rows: [row] });
+  }
+  return (
+    <details className={s.earlier}>
+      <summary className={s.earlierSummary}>
+        Show {rows.length} earlier completed assignment{rows.length === 1 ? '' : 's'}
+      </summary>
+      <div className={s.earlierBody}>
+        {groups.map((g) => (
+          <div key={g.label} className={s.monthGroup}>
+            <h3 className={s.monthLabel}>{g.label}</h3>
+            <ul className={s.compactList}>
+              {g.rows.map((row) => (
+                <li key={row.id}>
+                  <CompactCompletedRow row={row} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function CompactCompletedRow({ row }) {
+  const { href } = completedLink(row);
+  const pct = overallAccuracy(row);
+  return (
+    <Link href={href} className={s.compactRow}>
+      <AssignmentTypeBadge type={row.assignment_type} variant="compact" />
+      <span className={s.compactTitle}>{displayTitle(row)}</span>
+      {pct != null && (
+        <span className={`${s.compactPct} ${pctTextClass(pct, s)}`}>{pct}%</span>
+      )}
+      {row.student_completed_at && (
+        <span className={s.compactDate}>{formatDate(row.student_completed_at)}</span>
+      )}
+    </Link>
+  );
+}
+
+function completedLink(row) {
+  const lessonReport = row.assignment_type === 'lesson' && row.lesson_id ? `/learn/${row.lesson_id}/report` : null;
+  if (row.reportSessionId) return { href: `/practice/review/${row.reportSessionId}`, isReport: true };
+  if (lessonReport) return { href: lessonReport, isReport: true };
+  return { href: `/assignments/${row.id}`, isReport: false };
+}
+
+function overallAccuracy(row) {
+  if (!isQuestionLikeRow(row) || !row.difficultyAccuracy) return null;
+  let correct = 0;
+  let total = 0;
+  for (const b of Object.values(row.difficultyAccuracy)) {
+    correct += b.correct;
+    total += b.total;
+  }
+  return total > 0 ? Math.round((correct / total) * 100) : null;
+}
+
+function pctTextClass(pct, styles) {
+  if (pct >= 80) return styles.pctGood;
+  if (pct >= 50) return styles.pctOk;
+  return styles.pctBad;
+}
+
+function monthLabel(iso) {
+  // Same clock as the per-row dates, so a row never sits under a
+  // month its own date contradicts.
+  return formatDate(iso, { month: 'long', year: 'numeric', day: undefined });
 }
 
 const DIFF_LABELS = { 1: 'Easy', 2: 'Medium', 3: 'Hard' };
