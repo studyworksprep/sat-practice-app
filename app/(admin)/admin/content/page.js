@@ -11,7 +11,6 @@
 // part of the questions_v2 carve-out.
 
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
 import { requireUser } from '@/lib/api/auth';
 import { formatDate } from '@/lib/formatters';
 import { Table, Th, Td } from '@/lib/ui/Table';
@@ -20,6 +19,7 @@ import { TestThresholdsSection } from './TestThresholdsSection';
 import { LearnabilitySection } from './LearnabilitySection';
 import { RoleTag } from '@/lib/ui/RoleTag';
 import a from '../../admin.module.css';
+import { ActionLink, BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,7 +54,7 @@ export default async function AdminContentPage({ searchParams }) {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <Link href="/admin">← Admin</Link>
+        <BackLink href="/admin">Admin</BackLink>
       </nav>
 
       <header className={a.header}>
@@ -65,19 +65,19 @@ export default async function AdminContentPage({ searchParams }) {
           learnability ratings — the content-operations surface.
         </p>
         <p className={a.sub}>
-          <Link href="/admin/content/drafts" className={a.link}>→ Content drafts</Link>
+          <ActionLink href="/admin/content/drafts">Content drafts</ActionLink>
           {' '}— staged fixes for questions_v2 rows, side-by-side review + promote.
         </p>
         <p className={a.sub}>
-          <Link href="/admin/curriculum" className={a.link}>→ Curriculum</Link>
+          <ActionLink href="/admin/curriculum">Curriculum</ActionLink>
           {' '}— each unit&apos;s syllabus: lessons in teaching order with their practice sets.
         </p>
         <p className={a.sub}>
-          <Link href="/admin/content/units" className={a.link}>→ Curriculum units</Link>
+          <ActionLink href="/admin/content/units">Curriculum units</ActionLink>
           {' '}— lesson coverage plus planning settings: unit order, time, and mastery bar.
         </p>
         <p className={a.sub}>
-          <Link href="/admin/techniques" className={a.link}>→ Techniques</Link>
+          <ActionLink href="/admin/techniques">Techniques</ActionLink>
           {' '}— how questions are solved: when to use each technique, its process, and the skills it applies to.
         </p>
       </header>

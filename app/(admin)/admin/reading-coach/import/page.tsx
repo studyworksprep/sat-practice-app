@@ -4,11 +4,11 @@
 // validator live as the admin pastes. Submission goes to the
 // colocated Server Action, which re-validates and writes the draft.
 
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { ImportClient } from './ImportClient';
 import a from '../../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +24,7 @@ export default async function AdminReadingCoachImportPage() {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <Link href="/admin/reading-coach">← Reading Coach</Link>
+        <BackLink href="/admin/reading-coach">Reading Coach</BackLink>
       </nav>
 
       <header className={a.header}>

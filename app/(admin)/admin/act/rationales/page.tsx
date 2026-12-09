@@ -21,6 +21,7 @@ import { ACT_SECTIONS, sectionLabel } from '@/lib/practice/act-taxonomy';
 import { RationaleControls } from './RationaleControls';
 import { DraftCard, type DraftView } from './DraftCard';
 import s from '../questions/ActQuestions.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 // Generation runs inside the page's Server Actions; the SAT
@@ -147,7 +148,7 @@ export default async function AdminActRationalesPage({
   return (
     <main className={s.container}>
       <header className={s.header}>
-        <Link href="/admin" className={s.backLink}>← Admin</Link>
+        <BackLink href="/admin">Admin</BackLink>
         <div className={s.titleRow}>
           <h1 className={s.h1}>ACT rationales</h1>
           <div className={s.actions}>

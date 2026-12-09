@@ -102,14 +102,6 @@
   font-size: 13px;
 }
 
-.resumeLink {
-  color: var(--color-app-accent);
-  font-weight: 700;
-  text-decoration: none;
-  font-size: 13px;
-  white-space: nowrap;
-}
-.resumeLink:hover { text-decoration: underline; }
 
 /* ---------- Launcher card (top-of-page) ---------- */
 
@@ -250,15 +242,6 @@
   margin-top: 2px;
 }
 
-.viewLink {
-  color: var(--color-app-accent);
-  font-weight: 700;
-  text-decoration: none;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.viewLink:hover { text-decoration: underline; }
 
 /* ---------- Empty state ---------- */
 

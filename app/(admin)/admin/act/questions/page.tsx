@@ -25,6 +25,7 @@ import { ACT_SECTIONS, sectionLabel } from '@/lib/practice/act-taxonomy';
 import { DifficultyControls } from './DifficultyControls';
 import s from './ActQuestions.module.css';
 import { listActQuestionForms } from '@/lib/act-import/list-question-forms';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 // The difficulty backfill runs inside this page's Server Action; the
@@ -139,7 +140,7 @@ export default async function AdminActQuestionsPage({
   return (
     <main className={s.container}>
       <header className={s.header}>
-        <Link href="/admin" className={s.backLink}>← Admin</Link>
+        <BackLink href="/admin">Admin</BackLink>
         <div className={s.titleRow}>
           <h1 className={s.h1}>ACT questions</h1>
           <div className={s.actions}>

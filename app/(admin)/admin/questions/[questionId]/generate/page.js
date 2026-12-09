@@ -3,7 +3,6 @@
 // Claude and loads the result into the authoring editor for review /
 // edit before saving as an unpublished source='generated' row.
 
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { Card } from '@/lib/ui/Card';
@@ -12,6 +11,7 @@ import { inferLayoutMode } from '@/lib/ui/question-layout';
 import { renderRow } from '@/lib/content/render-math.mjs';
 import { extractMcqCorrectId, formatSprCorrect } from '@/lib/practice/correct-answer';
 import { GenerateAlternate } from './GenerateAlternate';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,7 +38,7 @@ export default async function GenerateQuestionPage({ params }) {
   return (
     <main style={S.main}>
       <nav style={{ marginBottom: '1rem' }}>
-        <Link href={`/admin/questions/${q.id}`} style={S.backLink}>← Back to question</Link>
+        <BackLink href={`/admin/questions/${q.id}`}>Question</BackLink>
       </nav>
 
       <header style={S.header}>

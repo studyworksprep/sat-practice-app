@@ -15,7 +15,8 @@ import { Toggle } from '@/lib/ui/Toggle';
 import { ManagePortalButton } from './billing/ManagePortalButton';
 import { useConfirm } from '@/lib/ui/ConfirmDialog';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { ActionLink } from '@/lib/ui/ActionLink';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import s from './Account.module.css';
 
 function formatDate(iso) {
@@ -252,16 +253,18 @@ function PracticeExperienceSection({
           label={DETOUR_COPY.label}
         />
         <div className={s.toggleText}>
-          <span className={s.toggleLabel}>{DETOUR_COPY.label}</span>
+          <span className={s.toggleLabel}>
+            {DETOUR_COPY.label}
+            {!detours.isExplicit && detours.hasAssignedTutor && (
+              <InfoTip label="this default">
+                Off by default while you have a teacher, so their practice sets
+                run the way they built them. Turn it on any time.
+              </InfoTip>
+            )}
+          </span>
           <span className={s.help}>
             {enabled ? DETOUR_COPY.student.on : DETOUR_COPY.student.off}
           </span>
-          {!detours.isExplicit && detours.hasAssignedTutor && (
-            <span className={s.help}>
-              Off by default while you have a teacher, so their practice sets
-              run the way they built them. Turn it on any time.
-            </span>
-          )}
         </div>
       </div>
 
@@ -523,10 +526,10 @@ function TestDateSummary({ isoDate }) {
       <span className={s.staticValue}>
         {day ? formatDate(`${day}T12:00:00`) : 'Not set'}
       </span>
-      <span className={s.help}>
-        <Link className={s.inlineLink} href="/performance?test=sat&tab=tests">
-          Manage test dates &amp; scores →
-        </Link>
+      <span>
+        <ActionLink href="/performance?test=sat&tab=tests" variant="outline">
+          Manage test dates &amp; scores
+        </ActionLink>
       </span>
     </div>
   );

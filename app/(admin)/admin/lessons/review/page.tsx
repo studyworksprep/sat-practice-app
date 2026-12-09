@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { CSSProperties, ReactNode } from 'react';
 import { requireUser } from '@/lib/api/auth';
 import { Table, Th, Td } from '@/lib/ui/Table';
 import a from '@/app/(admin)/admin.module.css';
+import { ActionLink, BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,7 +60,7 @@ export default async function LessonReviewQueuePage({
 
   return (
     <main className={a.container}>
-      <nav className={a.breadcrumb}><Link href="/admin/lessons">← Lessons</Link></nav>
+      <nav className={a.breadcrumb}><BackLink href="/admin/lessons">Lessons</BackLink></nav>
       <header className={a.header}>
         <div className={a.eyebrow}>Admin · Lesson review</div>
         <h1 className={a.h1}>Tutor submissions</h1>
@@ -78,7 +78,7 @@ export default async function LessonReviewQueuePage({
               <Td>{personName(row.owner)}</Td>
               <Td>{row.base?.title ?? 'New lesson'}</Td>
               <Td>{formatDate(row.submitted_at)}</Td>
-              <Td><Link className={a.link} href={`/admin/lessons/review/${row.id}`}>Review →</Link></Td>
+              <Td><ActionLink href={`/admin/lessons/review/${row.id}`} variant="outline">Review</ActionLink></Td>
             </tr>)}</tbody>
           </Table>
         )}
@@ -91,7 +91,7 @@ export default async function LessonReviewQueuePage({
             <tbody>{recentRows.map((row) => <tr key={row.id}>
               <Td>{row.title}</Td><Td>{personName(row.owner)}</Td><Td>{stateLabel(row.state)}</Td>
               <Td>{formatDate(row.reviewed_at)}</Td>
-              <Td><Link className={a.link} href={`/admin/lessons/review/${row.id}`}>View →</Link></Td>
+              <Td><ActionLink href={`/admin/lessons/review/${row.id}`} variant="outline">View</ActionLink></Td>
             </tr>)}</tbody>
           </Table>
         )}

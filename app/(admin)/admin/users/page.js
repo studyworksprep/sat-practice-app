@@ -20,6 +20,7 @@ import { InviteStudentForm } from './InviteStudentForm';
 import { UsersFilter } from './UsersFilter';
 import { UsersNav } from './UsersNav';
 import a from '../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -145,7 +146,7 @@ export default async function AdminUsersPage({ searchParams }) {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <a href="/admin">← Admin</a>
+        <BackLink href="/admin">Admin</BackLink>
       </nav>
 
       <header className={a.header}>

@@ -2,11 +2,11 @@
 // the admin role (belt-and-suspenders with the (admin) layout + the
 // questions_v2 RLS policy) and renders the client authoring form.
 
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { QuestionAuthor } from './QuestionAuthor';
 import { listQuestionSources } from './actions';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,7 @@ export default async function NewQuestionPage() {
   return (
     <main style={S.main}>
       <nav style={{ marginBottom: '1rem' }}>
-        <Link href="/admin/questions" style={S.backLink}>← Question bank</Link>
+        <BackLink href="/admin/questions">Question bank</BackLink>
       </nav>
 
       <header style={S.header}>

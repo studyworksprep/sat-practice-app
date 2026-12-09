@@ -17,6 +17,7 @@ import {
   type AttemptOption,
   type CampaignOption,
 } from './NewSubmissionWizard';
+import { BackLink } from '@/lib/ui/ActionLink';
 import s from '../Contribute.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -117,9 +118,7 @@ export default async function NewSubmissionPage() {
 
   return (
     <main className={s.container}>
-      <nav className={s.eyebrow} style={{ marginBottom: 12 }}>
-        <a href="/contribute">← Contributions</a>
-      </nav>
+      <BackLink href="/contribute" className={s.backLink}>Contributions</BackLink>
 
       <header className={s.header}>
         <h1 className={s.h1}>New submission</h1>

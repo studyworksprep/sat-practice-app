@@ -5,12 +5,13 @@
 // reviewers see their own contributions here and everyone else's in the
 // admin queue, which is the separation the review gate depends on.
 
-import Link from 'next/link';
 import { requireUserPage } from '@/lib/api/auth';
 import { redirect } from 'next/navigation';
 import { Button } from '@/lib/ui/Button';
 import { formatDate } from '@/lib/formatters';
 import { tallyRecord, acceptanceRate, AUTO_VERIFY_MIN_PROMOTED } from '@/lib/bluebook/contributor-trust';
+import { ActionLink } from '@/lib/ui/ActionLink';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import s from './Contribute.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -91,10 +92,13 @@ export default async function ContributePage() {
         <div className={s.eyebrow}>Contribute</div>
         <h1 className={s.h1}>Bluebook contributions</h1>
         <p className={s.sub}>
-          Official Bluebook results are what let Studyworks turn a raw score into an
-          accurate scaled score. Every report you send makes the estimate better for
-          everyone. Never include a student&rsquo;s name — use a label like
-          &ldquo;Student A&rdquo; if you need to tell your own submissions apart.
+          Every official Bluebook report you send makes our scaled-score estimates more
+          accurate. Never include a student&rsquo;s name; use a label like &ldquo;Student A&rdquo;.
+          <InfoTip label="why contributions matter">
+            Official Bluebook results are what let Studyworks turn a raw score into an accurate
+            scaled score, so every report makes the estimate better for everyone. A label like
+            &ldquo;Student A&rdquo; lets you tell your own submissions apart.
+          </InfoTip>
         </p>
       </header>
 
@@ -186,11 +190,16 @@ export default async function ContributePage() {
         })
       )}
 
-      <p className={s.muted} style={{ marginTop: 24 }}>
-        Not sure what to send, or got a report that won&rsquo;t parse?{' '}
-        <Link href="/help">Get in touch</Link>{' '}— a file we can&rsquo;t read usually means
-        College Board changed the report format, which is worth knowing about.
-      </p>
+      <div className={s.helpRow}>
+        <p className={s.muted}>
+          Not sure what to send, or got a report that won&rsquo;t parse?
+          <InfoTip label="reports that won't parse">
+            A file we can&rsquo;t read usually means College Board changed the report format,
+            which is worth knowing about.
+          </InfoTip>
+        </p>
+        <ActionLink href="/help" variant="outline">Get in touch</ActionLink>
+      </div>
     </main>
   );
 }

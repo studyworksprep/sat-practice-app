@@ -13,6 +13,7 @@ import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { BluebookBatchInteractive } from './BluebookBatchInteractive';
 import a from '../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,7 +64,7 @@ export default async function AdminBluebookBatchPage() {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <a href="/admin">← Admin</a>
+        <BackLink href="/admin">Admin</BackLink>
       </nav>
 
       <header className={a.header}>

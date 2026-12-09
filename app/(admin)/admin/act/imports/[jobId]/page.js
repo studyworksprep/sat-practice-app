@@ -41,6 +41,7 @@ const SLOT_ACCEPT = {
   scale:        'application/pdf,.pdf',
 };
 import s from '../Imports.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 const SECTION_ACTIONS = {
   english: parseEnglish,
@@ -127,9 +128,7 @@ export default async function ImportJobStatusPage({ params }) {
   return (
     <main className={s.container}>
       <header className={s.header}>
-        <Link href="/admin/act/imports" className={s.backLink}>
-          ← All imports
-        </Link>
+        <BackLink href="/admin/act/imports">All imports</BackLink>
         <div className={s.titleRow}>
           <div>
             <h1 className={s.h1}>{nameOf(job.source_test)}</h1>

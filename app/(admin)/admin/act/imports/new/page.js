@@ -15,12 +15,12 @@
 // redirects to the status page where per-section parsers are
 // triggered (PR 10b).
 
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireRole } from '@/lib/api/auth';
 import { createImportJob } from '../actions';
 import { UploadForm } from './UploadForm';
 import s from '../Imports.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,9 +45,7 @@ export default async function NewImportPage() {
   return (
     <main className={s.container}>
       <header className={s.header}>
-        <Link href="/admin/act/imports" className={s.backLink}>
-          ← All imports
-        </Link>
+        <BackLink href="/admin/act/imports">All imports</BackLink>
         <h1 className={s.h1}>New ACT test import</h1>
         <p className={s.sub}>
           Upload the source files for one ACT form. After this

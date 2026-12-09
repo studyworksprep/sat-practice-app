@@ -12,7 +12,7 @@
 // duplicate page is lower than the cost of a premature abstraction.
 
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
+import { ActionLink } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
 import {
   submitPracticeSession,
@@ -131,9 +131,7 @@ export default async function TutorTrainingHistoryPage() {
         <div className={s.card}>
           <p className={s.empty}>
             No training sessions yet.{' '}
-            <Link href={URL_PREFIX} className={s.link}>
-              Start your first session →
-            </Link>
+            <ActionLink href={URL_PREFIX} variant="outline">Start your first session</ActionLink>
           </p>
         </div>
       ) : (
@@ -153,12 +151,7 @@ export default async function TutorTrainingHistoryPage() {
                 {r.completed ? (
                   <>
                     <AccuracyBadge pct={r.accuracyPct} />
-                    <Link
-                      href={`${URL_PREFIX}/review/${r.id}`}
-                      className={s.reviewBtn}
-                    >
-                      Review →
-                    </Link>
+                    <ActionLink href={`${URL_PREFIX}/review/${r.id}`} variant="outline">Review</ActionLink>
                   </>
                 ) : (
                   <>
@@ -178,9 +171,7 @@ export default async function TutorTrainingHistoryPage() {
       )}
 
       <div className={s.footer}>
-        <Link href={URL_PREFIX} className={s.footerLinkPrimary}>
-          Start a new session →
-        </Link>
+        <ActionLink href={URL_PREFIX}>Start a new session</ActionLink>
       </div>
     </main>
   );

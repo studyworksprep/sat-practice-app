@@ -18,6 +18,7 @@ import { buildSkillBrief, buildTechniqueBrief } from '@/lib/admin/lessonBriefPre
 import { loadAllTechniques } from '@/lib/practice/load-question-techniques';
 import { GenerateClient } from './GenerateClient';
 import a from '../../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +58,7 @@ export default async function AdminLessonsGeneratePage({ searchParams }: Generat
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <a href="/admin/lessons">← Lessons</a>
+        <BackLink href="/admin/lessons">Lessons</BackLink>
       </nav>
 
       <header className={a.header}>

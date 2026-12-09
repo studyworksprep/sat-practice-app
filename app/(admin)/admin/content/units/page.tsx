@@ -31,6 +31,7 @@ import {
   type CurriculumUnitSettingsRow,
 } from './CurriculumUnitSettingsTable';
 import a from '../../../admin.module.css';
+import { ActionLink, BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -248,7 +249,7 @@ export default async function AdminContentUnitsPage({
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <a href="/admin/content">← Question content</a>
+        <BackLink href="/admin/content">Question content</BackLink>
       </nav>
 
       <header className={a.header}>
@@ -263,9 +264,9 @@ export default async function AdminContentUnitsPage({
           <strong>{withPublished} of {totalUnits}</strong> units have a published
           lesson{withDraft > 0 ? <> ({withDraft} more in draft)</> : null} ·{' '}
           {totalQuestions.toLocaleString()} published questions in the bank ·{' '}
-          <Link href="/admin/curriculum" className={a.link}>→ Curriculum (syllabi)</Link> ·{' '}
-          <Link href="/admin/lessons" className={a.link}>→ Lessons</Link> ·{' '}
-          <Link href="/admin/techniques" className={a.link}>→ Techniques</Link>
+          <ActionLink href="/admin/curriculum">Curriculum (syllabi)</ActionLink>{' '}
+          <ActionLink href="/admin/lessons">Lessons</ActionLink>{' '}
+          <ActionLink href="/admin/techniques">Techniques</ActionLink>
         </p>
       </header>
 

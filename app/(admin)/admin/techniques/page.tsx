@@ -21,6 +21,7 @@ import { Table, Th, Td } from '@/lib/ui/Table';
 import type { TechniqueSection } from '@/lib/admin/techniques';
 import { TechniqueCatalogManager, type SectionGroup, type TechniqueRow } from './TechniqueCatalogManager';
 import a from '../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -126,7 +127,7 @@ export default async function AdminTechniquesPage({
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <Link href="/admin/curriculum">&larr; Curriculum</Link>
+        <BackLink href="/admin/curriculum">Curriculum</BackLink>
       </nav>
 
       <header className={a.header}>

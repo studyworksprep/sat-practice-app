@@ -28,6 +28,7 @@ import {
 import { OptionsEditor } from './OptionsEditor';
 import { FieldWithUpload } from './FieldWithUpload';
 import { saveDraft, promoteDraft, rejectDraft } from './actions';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,7 +84,7 @@ export default async function DraftEditorPage({ params }) {
   return (
     <main style={S.main}>
       <nav style={{ marginBottom: '1rem' }}>
-        <Link href="/admin/content/drafts" style={S.backLink}>← Drafts</Link>
+        <BackLink href="/admin/content/drafts">Drafts</BackLink>
       </nav>
 
       <header style={S.header}>

@@ -27,6 +27,7 @@ import { intersectTaggedQuestionIds, normalizeTagIds } from '@/lib/practice/tag-
 import { formatDate } from '@/lib/formatters';
 import { Table, Th, Td } from '@/lib/ui/Table';
 import a from '../../admin.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -138,7 +139,7 @@ export default async function AdminQuestionsPage({ searchParams }) {
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <Link href="/admin">← Admin</Link>
+        <BackLink href="/admin">Admin</BackLink>
       </nav>
 
       <header className={a.header}>

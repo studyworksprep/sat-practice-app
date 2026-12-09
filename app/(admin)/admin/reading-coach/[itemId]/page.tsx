@@ -17,6 +17,7 @@ import type {
 import { ItemActions } from './ItemActions';
 import a from '../../../admin.module.css';
 import f from '../../../forms.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,7 +56,7 @@ export default async function AdminReadingCoachItemPage({
   return (
     <main className={a.container}>
       <nav className={a.breadcrumb}>
-        <Link href="/admin/reading-coach">← Reading Coach</Link>
+        <BackLink href="/admin/reading-coach">Reading Coach</BackLink>
       </nav>
 
       <header className={a.header}>

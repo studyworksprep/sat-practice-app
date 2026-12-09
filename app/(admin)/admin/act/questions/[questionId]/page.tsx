@@ -3,7 +3,6 @@
 // retired rows) and hands them to the client editor, which owns the
 // preview / edit toggle and calls the Server Actions in ../actions.
 
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireRole } from '@/lib/api/auth';
 import { loadActFormNamer } from '@/lib/practice/act-form-names';
@@ -12,6 +11,7 @@ import { sectionLabel } from '@/lib/practice/act-taxonomy';
 import { ActQuestionEditor } from './ActQuestionEditor';
 import type { ActQuestionRow, ActOptionRow } from './ActQuestionEditor';
 import s from '../ActQuestions.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,7 +68,7 @@ export default async function AdminActQuestionPage({
   return (
     <main className={s.container}>
       <header className={s.header}>
-        <Link href="/admin/act/questions" className={s.backLink}>← ACT questions</Link>
+        <BackLink href="/admin/act/questions">ACT questions</BackLink>
         <div className={s.titleRow}>
           <h1 className={s.h1}>{heading}</h1>
           <div className={s.actions}>

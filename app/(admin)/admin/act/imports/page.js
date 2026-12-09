@@ -15,6 +15,7 @@ import { formatDate } from '@/lib/formatters';
 import { DeleteJobButton } from './DeleteJobButton';
 import { deleteImportJob } from './actions';
 import s from './Imports.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,7 +47,7 @@ export default async function ImportsListingPage() {
   return (
     <main className={s.container}>
       <header className={s.header}>
-        <Link href="/admin" className={s.backLink}>← Admin</Link>
+        <BackLink href="/admin">Admin</BackLink>
         <div className={s.titleRow}>
           <h1 className={s.h1}>ACT test imports</h1>
           <Link href="/admin/act/imports/new" className={s.btnPrimary}>
