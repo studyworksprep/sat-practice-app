@@ -227,7 +227,9 @@ questions enter the spaced-repetition queue like SAT ones.
 **Per-skill difficulty breakdown (`get_student_skill_breakdown`,
 2026-12-06).** The Performance page (`/performance`, and the tutor's
 `/tutor/students/[id]/stats`) reads one student's SAT answers grouped
-by domain, skill, difficulty and source (practice test or not), with an
+by domain, skill, difficulty and source (practice test or not: `source = 'practice_test'`
+or `context_type = 'test'`, so the test student simulator's `test_sim`
+answers count as tests — migration `20261209150000`), with an
 optional `p_range_start` — null means all time, the page's default
 (migration `20261206170000`). It counts every attempt row, like the
 stat tiles above, over published, unbroken, undeleted `questions_v2`
