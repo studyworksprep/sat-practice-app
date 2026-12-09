@@ -7,6 +7,7 @@
 
 import { useActionState, useState } from 'react';
 import { Button } from '@/lib/ui/Button';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import { formatDate } from '@/lib/formatters';
 import {
   inviteStudentToRoster,
@@ -70,12 +71,14 @@ export function InviteStudents({
       {open && (
         <div id="invite-body" className={s.body}>
           <p className={s.note}>
-            We’ll email the student a one-time code. When they sign up with it, or enter it
-            under Account if they already have an account, they join your roster and you can
-            assign work and follow their progress. Invited students subscribe to Studyworks
-            themselves, starting with a 7-day free trial.
-            {isStudyworksTutor &&
-              ' Students sponsored by Studyworks Prep are added by a Studyworks admin.'}
+            We’ll email them a code. They join your roster when they use it.
+            <InfoTip label="invitations">
+              When they sign up with the code, or enter it under Account if they already have an
+              account, they join your roster and you can assign work and follow their progress.
+              Invited students subscribe to Studyworks themselves, starting with a 7-day free trial.
+              {isStudyworksTutor &&
+                ' Students sponsored by Studyworks Prep are added by a Studyworks admin.'}
+            </InfoTip>
           </p>
 
           <form action={formAction} className={s.form}>

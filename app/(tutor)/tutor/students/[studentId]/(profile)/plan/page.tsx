@@ -25,6 +25,7 @@ import { GeneratePlanForm, ActivatePlanButton } from './StudyPlanInteractive';
 import { PlanSchedule } from './PlanSchedule';
 import type { UnitOption } from './PlanEditor';
 import styles from './StudyPlan.module.css';
+import { InfoTip } from '@/lib/ui/InfoTip';
 
 import { storedSectionFocus } from '@/lib/plan/section-focus';
 import { requireStudentPage } from '../../_load/student';
@@ -90,11 +91,14 @@ export default async function StudentPlanPage({ params }: PageProps) {
   return (
     <div className={styles.embedded}>
       <section className={styles.card}>
-        <h2 className={styles.cardTitle}>{active || draft ? 'Build or regenerate a draft' : 'Create a plan'}</h2>
-        <p className={styles.cardSub}>
-          SAT study plan. Start with a suggested schedule or build from scratch. Add, move, and remove
-          units or individual tasks, then activate the draft when it is ready. Regeneration keeps your edits.
-        </p>
+        <div className={styles.cardTitleRow}>
+          <h2 className={styles.cardTitle}>{active || draft ? 'Build or regenerate a draft' : 'Create a plan'}</h2>
+          <InfoTip label="building a plan">
+            Start with a suggested schedule or build from scratch. Add, move, and remove units or
+            individual tasks, then activate the draft when it is ready.
+          </InfoTip>
+        </div>
+        <p className={styles.cardSub}>SAT study plan. Regeneration keeps your edits.</p>
         <GeneratePlanForm
           profileTarget={student.targetScore}
           studentId={studentId}

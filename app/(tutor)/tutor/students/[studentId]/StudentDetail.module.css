@@ -1237,6 +1237,7 @@
 
 /* ---------- Card bits used by the tabs ---------- */
 
+.cardTitleRow { display: flex; align-items: center; min-width: 0; }
 .cardTitle { margin: 0; font-family: var(--font-serif); font-size: 19px; font-weight: 700; color: var(--color-navy-900); }
 .cardSub { margin: 0 0 var(--s3); font-size: 13px; color: var(--fg3); }
 .cardFoot { margin: var(--s3) 0 0; font-size: 12px; color: var(--fg3); }

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { BackLink } from '@/lib/ui/ActionLink';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import type { Json } from '@/lib/types';
@@ -50,7 +50,7 @@ export default async function TutorLessonPreviewPage({
 
   return (
     <main className={a.container}>
-      <nav className={a.breadcrumb}><Link href="/tutor/lessons">← Lesson library</Link></nav>
+      <BackLink href="/tutor/lessons">Lesson library</BackLink>
       <header className={a.header}>
         <div className={a.eyebrow}>Tutor preview · Published lesson</div>
         <h1 className={a.h1}>{lesson.title}</h1>

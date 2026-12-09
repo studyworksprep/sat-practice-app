@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ActionLink, BackLink } from '@/lib/ui/ActionLink';
 import { notFound, redirect } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { isOutsideTeacher, requireUser } from '@/lib/api/auth';
@@ -104,10 +105,10 @@ export default async function TutorLessonDraftPage({
   const editable = EDITABLE.has(revision.state);
   return (
     <main className={a.container}>
-      <nav className={a.breadcrumb} style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <Link href="/tutor/lessons">← Lesson library</Link>
+      <nav style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <BackLink href="/tutor/lessons">Lesson library</BackLink>
         {revision.base_lesson_id && (
-          <Link href={`/tutor/lessons/${revision.base_lesson_id}/preview`}>Preview published source ↗</Link>
+          <ActionLink href={`/tutor/lessons/${revision.base_lesson_id}/preview`}>Preview published source</ActionLink>
         )}
       </nav>
 

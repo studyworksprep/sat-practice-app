@@ -11,6 +11,8 @@
   margin-bottom: var(--s4);
   box-shadow: var(--shadow-sm);
 }
+.cardTitleRow { display: flex; align-items: center; margin: 0 0 var(--s3); }
+.cardTitleRow .cardTitle { margin: 0; }
 .cardTitle {
   font-size: 1.05rem;
   font-weight: 600;

@@ -174,7 +174,7 @@ test.describe('onboarding intake', () => {
     await page.getByRole('button', { name: 'Start my plan' }).click();
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
     await expect(page.getByRole('heading', { name: 'Your tasks' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Full plan →' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Full plan' })).toBeVisible();
 
     // The plan hub is reachable and shows where the student is.
     await page.goto('/plan');

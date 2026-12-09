@@ -67,24 +67,23 @@
   text-align: left;
   text-transform: none;
   white-space: normal;
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(-2px);
-  transition: opacity var(--dur-fast) var(--ease-std),
-              transform var(--dur-fast) var(--ease-std),
-              visibility 0s linear var(--dur-fast);
+  /* display:none, not visibility:hidden, while closed: a hidden card
+     still counts toward page overflow and widened phones sideways. */
+  display: none;
 }
 
 .alignEnd { left: auto; right: -8px; }
 
 .open {
-  visibility: visible;
-  opacity: 1;
-  transform: none;
-  transition: opacity var(--dur-fast) var(--ease-std),
-              transform var(--dur-fast) var(--ease-std);
+  display: block;
+  animation: infoTipIn var(--dur-fast) var(--ease-std);
+}
+
+@keyframes infoTipIn {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card, .open { transition: none; transform: none; }
+  .open { animation: none; }
 }

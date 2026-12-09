@@ -11,6 +11,7 @@
 
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { ActionLink } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
 import { fetchAll } from '@/lib/supabase/fetchAll';
 import { buildWeakQueue } from '@/lib/practice/weak-queue';
@@ -306,7 +307,7 @@ export default async function TutorTrainingDashboardPage() {
       <PageHeader
         eyebrow="Train"
         title="Your training"
-        description="Your own SAT practice and review — kept separate from the rosters you teach. Drill weak spots, take a full-length test, or work through what your manager assigned."
+        description="Your own SAT practice and review, kept separate from the rosters you teach."
       />
 
       {fullProfile?.sat_test_date && (
@@ -330,9 +331,7 @@ export default async function TutorTrainingDashboardPage() {
                 : 'Work assigned to you, soonest first.'}
             </div>
           </div>
-          <Link href="/tutor/training/assignments" className={s.cardHeaderLink}>
-            View all →
-          </Link>
+          <ActionLink href="/tutor/training/assignments">View all</ActionLink>
         </div>
         {pendingAssignments.length > 0 && (
           <ul className={s.assignmentList}>
@@ -455,12 +454,10 @@ export default async function TutorTrainingDashboardPage() {
           </div>
         </div>
         {recentlyFinished.length === 0 ? (
-          <p className={s.empty}>
-            Nothing here yet.{' '}
-            <Link href="/tutor/training/practice" className={s.inlineLink}>
-              Start a practice session →
-            </Link>
-          </p>
+          <div className={s.emptyWithAction}>
+            <p className={s.empty}>Nothing here yet.</p>
+            <ActionLink href="/tutor/training/practice" variant="outline">Start a practice session</ActionLink>
+          </div>
         ) : (
           <ul className={s.finishedList}>
             {recentlyFinished.map((row) => (

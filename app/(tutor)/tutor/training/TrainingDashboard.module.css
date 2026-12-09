@@ -187,15 +187,6 @@
   margin-bottom: var(--s3);
 }
 
-.cardHeaderLink {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-app-accent);
-  text-decoration: none;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.cardHeaderLink:hover { text-decoration: underline; }
 
 .sectionLabel {
   font-size: 11px;
@@ -218,12 +209,12 @@
   margin: 0;
 }
 
-.inlineLink {
-  color: var(--color-app-accent);
-  font-weight: 600;
-  text-decoration: none;
+.emptyWithAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
 }
-.inlineLink:hover { text-decoration: underline; }
 
 /* ---------- Recently finished list ---------- */
 

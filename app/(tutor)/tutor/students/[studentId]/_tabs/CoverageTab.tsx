@@ -70,11 +70,10 @@ export function CoverageTab({ d }: { d: CoverageData }) {
 
       {showSat && (
         <section className={s.card}>
-          <CardHead title="Coverage & trend" />
-          <p className={s.cardSub}>
-            One row per SAT curriculum unit: different questions tried so far (practice tests aside),
-            mastery now, and how mastery moved over the last four weeks.
-          </p>
+          <CardHead
+            title="Coverage & trend"
+            tip="One row per SAT curriculum unit: different questions tried so far (practice tests aside), mastery now, and how mastery moved over the last four weeks."
+          />
           <div className={s.tableWrap}>
             <table className={s.table}>
               <thead>
