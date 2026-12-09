@@ -11,6 +11,7 @@ import {
   openSession,
   parseActAsCookie,
 } from '@/lib/act-as/core';
+import { createTimeoutFetch } from './timeout-fetch';
 
 // Server-side Supabase client for use inside route handlers, Server
 // Components, and Server Actions. Async because Next.js 15+ made
@@ -28,6 +29,12 @@ import {
 // deprecated and will be removed in the next major version.
 
 export type TypedSupabaseClient = SupabaseClient<Database>;
+
+// Every request these clients make has a time limit and reads get one
+// retry (lib/supabase/timeout-fetch.ts). Without it a stalled
+// connection held the page until Vercel's 300s function limit.
+const serverFetch = createTimeoutFetch({ label: 'server' });
+const serviceFetch = createTimeoutFetch({ label: 'service' });
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
@@ -60,6 +67,7 @@ export async function createClient(): Promise<TypedSupabaseClient> {
     requiredEnv('NEXT_PUBLIC_SUPABASE_URL'),
     requiredEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
     {
+      global: { fetch: serverFetch },
       cookies: {
         getAll() {
           if (!actAsJar) return cookieStore.getAll();
@@ -94,5 +102,6 @@ export function createServiceClient(): TypedSupabaseClient {
   return createJsClient<Database>(
     requiredEnv('NEXT_PUBLIC_SUPABASE_URL'),
     requiredEnv('SUPABASE_SERVICE_ROLE_KEY'),
+    { global: { fetch: serviceFetch } },
   );
 }

@@ -9,6 +9,54 @@ import {
   isActAsBlockedPath,
 } from './lib/act-as/core';
 import { resolveActAsOverlay } from './lib/act-as/overlay';
+import { PROXY_TIMEOUT_MS, createTimeoutFetch } from './lib/supabase/timeout-fetch';
+
+// Every Supabase call in the proxy has a short time limit, and reads
+// get one retry (lib/supabase/timeout-fetch.ts). The proxy runs before
+// every page, so a stalled connection here used to hold the request
+// until Vercel's 300s function limit.
+const proxyFetch = createTimeoutFetch({ label: 'proxy', timeoutMs: PROXY_TIMEOUT_MS });
+
+// When Supabase can't be reached, say so and ask for a retry. Carrying
+// on would be worse: a failed sign-in check looks like a signed-out
+// visitor, and a failed profile read looks like a practice-only user,
+// so the request would be sent to /login, /practice/start or
+// /subscribe for no reason.
+function serviceUnavailable(request) {
+  const headers = { 'retry-after': '5', 'cache-control': 'no-store' };
+  const isPageLoad =
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    !request.nextUrl.pathname.startsWith('/api/');
+  if (isPageLoad) {
+    return new NextResponse(
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Studyworks is busy</title></head>' +
+        '<body style="font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5">' +
+        '<h1 style="font-size:1.25rem">We couldn\u2019t load this page</h1>' +
+        '<p>Studyworks is having trouble reaching its database. Please try again in a few seconds.</p>' +
+        '<p><a href="">Try again</a></p></body></html>',
+      { status: 503, headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } },
+    );
+  }
+  return new NextResponse(
+    JSON.stringify({ error: 'Studyworks is having trouble reaching its database. Please try again.' }),
+    { status: 503, headers: { ...headers, 'content-type': 'application/json' } },
+  );
+}
+
+// auth-js reports a network failure or timeout (and a 502/503/504 from
+// the auth server) as AuthRetryableFetchError. Any other auth error —
+// an expired or revoked session — really does mean signed out.
+function isAuthUnavailable(error) {
+  return error?.name === 'AuthRetryableFetchError';
+}
+
+// postgrest-js returns status 0 when the request never got an answer
+// (network failure, timeout) and 5xx when the database or gateway
+// failed. A 4xx (say, two matching rows for maybeSingle) is a real
+// answer and keeps its existing handling.
+function isDbUnavailable({ error, status }) {
+  return Boolean(error) && (status === 0 || status >= 500);
+}
 
 // entitlements_gate (§1.5 switchover): when 'on', the subscription gate
 // below resolves access through the has_plan() SQL resolver instead of
@@ -175,6 +223,7 @@ export async function proxy(request) {
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
+      global: { fetch: proxyFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -195,7 +244,10 @@ export async function proxy(request) {
   );
 
   // Refresh session if expired — important for Server Components
-  const { data: { user: sessionUser } } = await supabase.auth.getUser();
+  const { data: { user: sessionUser }, error: sessionError } = await supabase.auth.getUser();
+  if (!sessionUser && isAuthUnavailable(sessionError)) {
+    return withAuthCookies(serviceUnavailable(request));
+  }
 
   // Who the rest of this request runs as. Normally the browser's own
   // session; during "Sign in as" (lib/act-as/core.ts) the person a
@@ -335,11 +387,14 @@ export async function proxy(request) {
     const justCheckedOut = request.nextUrl.searchParams.get('checkout') === 'success';
 
     if (needsRoleCheck || needsSubCheck) {
-      const { data: profile } = await db
+      const profileResult = await db
         .from('profiles')
         .select('role, subscription_exempt')
         .eq('id', user.id)
         .maybeSingle();
+      // A failed read is not "no profile": don't route on it.
+      if (isDbUnavailable(profileResult)) return withAuthCookies(serviceUnavailable(request));
+      const profile = profileResult.data;
       const role = profile?.role || 'practice';
 
       if (needsRoleCheck && role === 'practice') {
@@ -375,13 +430,15 @@ export async function proxy(request) {
         }
 
         if (denied === null && !['admin', 'manager'].includes(role) && !profile?.subscription_exempt) {
-          const { data: sub } = await db
+          const subResult = await db
             .from('subscriptions')
             .select('status')
             .eq('user_id', user.id)
             .in('status', ['active', 'trialing'])
             .maybeSingle();
-          denied = !sub;
+          // A failed read is not "no subscription": don't send them to /subscribe.
+          if (isDbUnavailable(subResult)) return withAuthCookies(serviceUnavailable(request));
+          denied = !subResult.data;
         }
 
         if (denied) {
