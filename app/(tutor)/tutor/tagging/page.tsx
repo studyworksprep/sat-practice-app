@@ -12,6 +12,7 @@ import { loadTechniqueCatalog } from '@/lib/practice/load-question-techniques';
 import { Table, Th, Td } from '@/lib/ui/Table';
 import { Button } from '@/lib/ui/Button';
 import { PageHeader } from '@/lib/ui/PageHeader';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import s from './Tagging.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -112,9 +113,12 @@ export default async function TaggingIndexPage() {
         title="Tag questions by technique"
         description={
           <>
-            Pick a unit and, question by question, tick the technique(s) you would use to solve it. The
-            practice set after a lesson draws the questions tagged with that lesson&rsquo;s techniques first.
-            A technique that applies to a whole skill is set on the technique itself and needs no tagging here.
+            Pick a unit and tick the technique(s) you would use on each question.
+            <InfoTip label="technique tagging">
+              The practice set after a lesson draws the questions tagged with that lesson&rsquo;s
+              techniques first. A technique that applies to a whole skill is set on the technique itself
+              and needs no tagging here.
+            </InfoTip>
           </>
         }
       />

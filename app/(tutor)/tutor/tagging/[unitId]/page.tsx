@@ -12,6 +12,8 @@
 // first question is fetched by the island through ./actions.
 
 import Link from 'next/link';
+import { BackLink } from '@/lib/ui/ActionLink';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { fetchAll } from '@/lib/supabase/fetchAll';
@@ -79,11 +81,11 @@ export default async function TaggingUnitPage({ params }: { params: Promise<{ un
   return (
     <main className={s.container}>
       <nav className={s.breadcrumb}>
-        <Link href="/tutor/tagging">&larr; All units</Link>
+        <BackLink href="/tutor/tagging">All units</BackLink>
         {profile.role === 'admin' && (
           <>
             {' · '}
-            <Link href={`/admin/curriculum/${unit.id}`}>Edit this unit&rsquo;s syllabus</Link>
+            <Link href={`/admin/curriculum/${unit.id}`} className={s.crumbLink}>Edit this unit&rsquo;s syllabus</Link>
           </>
         )}
       </nav>
@@ -95,9 +97,11 @@ export default async function TaggingUnitPage({ params }: { params: Promise<{ un
           </div>
           <h1 className={s.h1}>{unit.title}</h1>
           <p className={s.sub}>
-            For each question, tick the technique(s) you would actually use to solve it. Tagged questions
-            come first in the practice set after a lesson that teaches that technique.{' '}
             {tagged} of {questions.length} tagged so far.
+            <InfoTip label="technique tagging">
+              For each question, tick the technique(s) you would actually use to solve it. Tagged
+              questions come first in the practice set after a lesson that teaches that technique.
+            </InfoTip>
           </p>
         </div>
       </header>

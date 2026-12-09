@@ -44,6 +44,7 @@ import {
 } from './SatSkillPicker';
 import { TemplateShelf, type TemplateDeleteAction, type TemplateOption } from './TemplateShelf';
 import { StudentPicker, type PersonOption } from './StudentPicker';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import styles from './NewAssignmentInteractive.module.css';
 
 type PracticeTestOption = { id: string; label: string };
@@ -767,7 +768,13 @@ export function NewAssignmentInteractive({
                 </label>
               )}
               <fieldset className={styles.actSectionList}>
-                <legend className={styles.fieldLabel}>Sections</legend>
+                <legend className={styles.fieldLabel}>
+                  Sections
+                  <InfoTip label="test sections">
+                    The assignment is complete once every selected section is finished. Students
+                    choose standard or extended time when they start.
+                  </InfoTip>
+                </legend>
                 {ACT_SECTIONS.map((section) => {
                   const available = availableActSections.includes(section);
                   return (
@@ -787,10 +794,6 @@ export function NewAssignmentInteractive({
                   );
                 })}
               </fieldset>
-              <p className={styles.sectionHint}>
-                The assignment is complete once every selected section is finished. Students choose
-                standard or extended time when they start.
-              </p>
             </>
           )}
 

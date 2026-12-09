@@ -76,7 +76,7 @@ export default async function TutorLessonsPage({
         title="Lesson library"
         description={
           canDraft
-            ? 'Preview the published student experience, propose improvements without touching the live lesson, or draft something new for admin review.'
+            ? 'Preview lessons, propose improvements, or draft new ones for admin review.'
             : 'Preview the lessons your students see, then assign them from Assignments.'
         }
         actions={

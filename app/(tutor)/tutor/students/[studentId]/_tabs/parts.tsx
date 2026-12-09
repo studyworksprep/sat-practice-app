@@ -6,6 +6,7 @@ import type { SubjectCode } from '@/lib/types';
 import type { StudentAssignment } from '../_load/assignments';
 import { ReviewedCheckbox } from '@/lib/tutor/ReviewedCheckbox';
 import { reviewStateOf } from '@/lib/tutor/assignment-review-state';
+import { InfoTip } from '@/lib/ui/InfoTip';
 import s from '../StudentDetail.module.css';
 
 // Readable names for assignments_v2.assignment_type (the pill is
@@ -115,10 +116,22 @@ export function ScorePill({ label, value, subject }: { label: string; value: num
   );
 }
 
-export function CardHead({ title, children }: { title: string; children?: React.ReactNode }) {
+export function CardHead({
+  title,
+  tip,
+  children,
+}: {
+  title: string;
+  /** Optional "how to read this card" text, shown behind a ? icon. */
+  tip?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
     <div className={s.cardHeader}>
-      <h2 className={s.cardTitle}>{title}</h2>
+      <h2 className={s.cardTitle}>
+        {title}
+        {tip && <InfoTip label={title}>{tip}</InfoTip>}
+      </h2>
       {children && <div className={s.snapshotHeadActions}>{children}</div>}
     </div>
   );

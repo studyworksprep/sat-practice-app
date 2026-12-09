@@ -6,9 +6,9 @@
 ============================================================= */
 
 .container { max-width: var(--page-max-wide); margin: 0 auto; padding: 28px 24px 56px; display: flex; flex-direction: column; gap: 18px; color: var(--fg1); }
-.breadcrumb { font-size: 13px; }
-.breadcrumb a { color: var(--fg3); text-decoration: none; }
-.breadcrumb a:hover { text-decoration: underline; }
+.breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--fg3); }
+.crumbLink { color: var(--fg3); text-decoration: none; }
+.crumbLink:hover { text-decoration: underline; }
 .header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
 .eyebrow { color: var(--color-gold-700); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .h1 { margin: 4px 0 8px; font: 700 30px/1.12 var(--font-serif); color: var(--color-navy-900); }
