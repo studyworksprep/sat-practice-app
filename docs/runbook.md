@@ -8,6 +8,7 @@
 > Assignment loading and test switcher verified against code: 2026-11-02.
 > Tutor dashboard activity instructions verified: 2026-11-01.
 > Sign in as section verified against code and studyworks-dev: 2026-12-07.
+> Supabase request time limits section verified against code: 2026-12-09.
 
 Short operational playbook. Expand as new scenarios come up.
 
@@ -31,6 +32,33 @@ Question-set size is not an answer count. Completed tests show stored total or
 composite scores when available and individual section scores, including partial
 tests. Activity-source errors show an unavailable message while retaining search;
 they must not be rendered as an empty feed. No new RPC or migration is required.
+
+## Supabase request time limits
+
+Every server-side Supabase client (`createClient` and
+`createServiceClient` in `lib/supabase/server.ts`, the proxy's session
+client, and the sign-in-as client) sends its requests through
+`lib/supabase/timeout-fetch.ts`. Before it, nothing capped the HTTP
+request itself, so a stalled connection held a page until Vercel's
+300-second function limit (seen 2026-12-07 on /dashboard, /learn,
+/tutor/roster and others, with no matching errors in Supabase).
+
+- **Time limit per attempt:** 10s by default (the database's own
+  statement timeout is 8s for `authenticated`), 5s in the proxy and
+  sign-in-as client, 60s for storage. A query that passes its own
+  `.abortSignal(...)` sets its own limit instead.
+- **Retries:** GET and HEAD only, once, after 250ms, on a timeout, a
+  network error or a 502/503/504. Writes, `rpc()` calls and auth token
+  refreshes are never retried. postgrest-js still does its own read
+  retries on network errors and 503/520; the wrapper leaves those to it.
+- **When the proxy can't reach Supabase** (sign-in check, profile or
+  subscription read), it answers 503 with `Retry-After: 5` (a short
+  "try again" page, or JSON under `/api/`) instead of treating the user
+  as signed out, practice-only or unsubscribed.
+- **Tracing an incident:** search the Vercel logs for
+  `"event":"supabase_fetch"`. Each line carries `label` (which client),
+  `method`, `path`, `attempt`, `outcome` (`retry` / `gave_up`), `reason`
+  (`timeout` / `network`) or `status`, and `ms`.
 
 ## Investigating slow student and tutor pages
 

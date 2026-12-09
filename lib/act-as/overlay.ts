@@ -9,6 +9,11 @@
 import { createServerClient } from '@supabase/ssr';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { SessionCookieJar, openSession, parseActAsCookie, sealSession } from './core.ts';
+import { PROXY_TIMEOUT_MS, createTimeoutFetch } from '../supabase/timeout-fetch.ts';
+
+// The jar client runs inside the proxy, before every page: same short
+// limit as the proxy's own client.
+const jarFetch = createTimeoutFetch({ label: 'act-as', timeoutMs: PROXY_TIMEOUT_MS });
 
 // Refresh the target's access token while it still has this long to
 // live, so the token the app receives never needs refreshing inside
@@ -58,6 +63,7 @@ export function createJarClient(jar: SessionCookieJar): SupabaseClient {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) throw new Error('Supabase URL and anon key are required');
   return createServerClient(url, anonKey, {
+    global: { fetch: jarFetch },
     cookies: {
       getAll: () => jar.getAll(),
       setAll: (updates) => jar.apply(updates),
