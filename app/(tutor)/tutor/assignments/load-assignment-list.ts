@@ -45,6 +45,7 @@ export async function loadAssignmentList(supabase: TypedSupabaseClient, teacherI
       studentCount: students.length,
       completedCount: students.filter((student) => student.completed_at).length,
       reviewedCount: students.filter((student) => student.reviewed_at).length,
+      reviewedUnfinished: students.some((student) => student.reviewed_at && !student.completed_at),
       overdue: isLateAssignment({ ...row, assignment_students_v2: students }, nowMs),
       single: students.length === 1 ? {
         studentId: students[0].student_id,
@@ -57,7 +58,11 @@ export async function loadAssignmentList(supabase: TypedSupabaseClient, teacherI
   const sections: Record<typeof section, AssignmentSummary[]> = { active: [], reviewed: [], archived: [] };
   for (const row of summaries) {
     if (row.archived_at) sections.archived.push(row);
-    else if (row.studentCount > 0 && row.reviewedCount === row.studentCount) sections.reviewed.push(row);
+    // Reviewed only once every student finished and was reviewed. Work a
+    // student never finished stays Active (flagged) even when reviewed:
+    // it is still open on their dashboard until the tutor archives it.
+    else if (row.studentCount > 0 && row.reviewedCount === row.studentCount
+      && !row.reviewedUnfinished) sections.reviewed.push(row);
     else sections.active.push(row);
   }
   const view = paginate(filterAndSort(sections[section], { q, sort }), page);

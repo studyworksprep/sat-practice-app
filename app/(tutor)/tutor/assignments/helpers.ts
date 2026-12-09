@@ -8,6 +8,8 @@ export type AssignmentSummary = Pick<Tables<'assignments_v2'>,
   studentCount: number;
   completedCount: number;
   reviewedCount: number;
+  /** Some student's copy is marked reviewed but was never finished. */
+  reviewedUnfinished: boolean;
   overdue: boolean;
   single: { studentId: string; studentName: string; completedAt: string | null } | null;
 };
