@@ -185,8 +185,16 @@ test.describe('tutor invitations', () => {
 
     await page.goto('/tutor/roster');
     await expect(rosterRow(page)).toBeVisible();
-    await rosterRow(page).getByRole('button', { name: 'More actions for Stu Six' }).click();
-    await page.getByRole('menuitem', { name: 'Remove from roster' }).click();
+    // Open the row's ⋯ menu and pick Remove. A single click on a menu
+    // item that has closed waits out the whole test timeout, so reopen
+    // the menu if it isn't showing (a click that landed before the row
+    // hydrated, say) and give each click a short timeout.
+    const menuButton = rosterRow(page).getByRole('button', { name: 'More actions for Stu Six' });
+    const menu = page.getByRole('menu', { name: 'Stu Six actions' });
+    await expect(async () => {
+      if (!(await menu.isVisible())) await menuButton.click({ timeout: 5_000 });
+      await menu.getByRole('menuitem', { name: 'Remove from roster' }).click({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Remove student' }).click();
     await expect(rosterRow(page)).toHaveCount(0);
   });
