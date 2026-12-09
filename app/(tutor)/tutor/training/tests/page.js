@@ -294,7 +294,7 @@ function TrendChart({ attempts }) {
           const label = a.practice_test?.code ?? '—';
           return (
             <g key={a.id}>
-              <rect x={barX} y={y} width={barW} height={Math.max(h, 2)} fill="var(--color-app-accent, #0a66c2)" opacity="0.85" rx="3" />
+              <rect x={barX} y={y} width={barW} height={Math.max(h, 2)} fill="var(--color-app-accent)" opacity="0.85" rx="3" />
               <text x={cx} y={y - 6} textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">
                 {a.composite_score}
               </text>

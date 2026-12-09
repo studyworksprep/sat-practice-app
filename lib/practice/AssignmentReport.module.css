@@ -490,7 +490,7 @@
 }
 .revealBtn:hover {
   background: var(--color-app-accent);
-  color: var(--bg-white, #fff);
+  color: var(--bg-white);
   border-color: var(--color-app-accent);
 }
 

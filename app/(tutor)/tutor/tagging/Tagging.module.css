@@ -5,7 +5,7 @@
    right. Collapses to one column under 960px.
 ============================================================= */
 
-.container { max-width: 1280px; margin: 0 auto; padding: 28px 24px 56px; display: flex; flex-direction: column; gap: 18px; color: var(--fg1); }
+.container { max-width: var(--page-max-wide); margin: 0 auto; padding: 28px 24px 56px; display: flex; flex-direction: column; gap: 18px; color: var(--fg1); }
 .breadcrumb { font-size: 13px; }
 .breadcrumb a { color: var(--fg3); text-decoration: none; }
 .breadcrumb a:hover { text-decoration: underline; }
@@ -28,7 +28,7 @@
 .progressText { font-size: 13px; margin-bottom: 4px; }
 .bar { height: 6px; border-radius: 999px; background: var(--color-slate-100); overflow: hidden; }
 .fill { height: 100%; background: var(--color-app-accent); transition: width .2s ease; }
-.done { display: inline-flex; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--color-success-bg, #dcfce7); color: var(--color-diff-easy-fg, #166534); }
+.done { display: inline-flex; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--color-success-bg); color: var(--color-diff-easy-fg); }
 
 /* ── Screen ── */
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
@@ -45,7 +45,7 @@
 .techniqueList { display: flex; flex-direction: column; gap: 6px; }
 .techniqueRow { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border: 1px solid var(--border); border-radius: var(--radius-md); background: white; cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%; }
 .techniqueRow:hover { border-color: var(--color-app-accent); }
-.techniqueRow[data-checked="true"] { border-color: var(--color-app-accent); background: var(--color-app-accent-bg, #eef2ff); }
+.techniqueRow[data-checked="true"] { border-color: var(--color-app-accent); background: var(--color-app-accent-bg); }
 .techniqueRow:disabled { cursor: default; opacity: .7; }
 .key { flex: 0 0 auto; min-width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--border); font: 600 11px/18px ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; color: var(--fg3); background: var(--color-slate-100); }
 .techniqueBody { min-width: 0; }
@@ -58,8 +58,8 @@
 
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .notice { margin: 0; font-size: 12px; }
-.ok { color: var(--color-diff-easy-fg, #166534); }
-.err { color: var(--color-diff-hard-fg, #991b1b); }
+.ok { color: var(--color-diff-easy-fg); }
+.err { color: var(--color-diff-hard-fg); }
 .shortcuts { margin: 0; font-size: 11px; color: var(--fg3); line-height: 1.5; }
 .shortcuts kbd { padding: 0 4px; border: 1px solid var(--border); border-radius: 3px; background: var(--color-slate-100); font: 600 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
 

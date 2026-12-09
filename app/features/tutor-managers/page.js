@@ -215,11 +215,11 @@ const slides = [
         ]}
         note={{
           title: 'Running a larger organization?',
-          text: <>Tutoring firms with 30+ tutors, school districts, and partners of <a href="https://www.studyworksprep.com" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: '#0f766e' }}>Studyworks Prep</a> get custom pricing and onboarding. Reach out to set up an org account.</>,
-          bg: 'rgba(13,148,136,0.06)',
-          border: 'rgba(13,148,136,0.25)',
-          titleColor: '#0f766e',
-          textColor: '#0f766e',
+          text: <>Tutoring firms with 30+ tutors, school districts, and partners of <a href="https://www.studyworksprep.com" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: 'var(--color-teal-700)' }}>Studyworks Prep</a> get custom pricing and onboarding. Reach out to set up an org account.</>,
+          bg: 'color-mix(in srgb, var(--color-teal-600) 6%, transparent)',
+          border: 'color-mix(in srgb, var(--color-teal-600) 25%, transparent)',
+          titleColor: 'var(--color-teal-700)',
+          textColor: 'var(--color-teal-700)',
         }}
       />
     ),

@@ -428,15 +428,15 @@ const S = {
     fontWeight: 600,
     padding: '2px 8px',
     borderRadius: 999,
-    background: 'var(--color-green-50, #ecfdf5)',
-    color: 'var(--color-green-700, #047857)',
+    background: 'var(--color-green-50)',
+    color: 'var(--color-green-700)',
   },
   pillMuted: {
     fontSize: 11,
     fontWeight: 600,
     padding: '2px 8px',
     borderRadius: 999,
-    background: 'var(--color-slate-100, #f1f5f9)',
+    background: 'var(--color-slate-100)',
     color: 'var(--fg3)',
   },
   select: {

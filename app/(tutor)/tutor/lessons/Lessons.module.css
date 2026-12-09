@@ -1,4 +1,4 @@
-.container { max-width: 1180px; margin: 0 auto; padding: 32px 24px 56px; display: flex; flex-direction: column; gap: 22px; color: var(--fg1); }
+.container { max-width: var(--page-max-wide); margin: 0 auto; padding: 32px 24px 56px; display: flex; flex-direction: column; gap: 22px; color: var(--fg1); }
 .newForm { display: flex; gap: 8px; align-items: center; }
 .newForm input { min-width: 230px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-md); font: inherit; }
 .section { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); padding: 20px; box-shadow: var(--shadow-sm); }
@@ -12,7 +12,7 @@
 .cardMeta { color: var(--fg3); font-size: 12px; }
 .reviewNote { color: var(--color-diff-med-fg); font-size: 12px; }
 .stateBadge, .kindBadge { display: inline-flex; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--color-slate-100); white-space: nowrap; }
-.state_submitted { background: var(--color-app-accent-bg, #eef2ff); color: var(--color-app-accent); }
+.state_submitted { background: var(--color-app-accent-bg); color: var(--color-app-accent); }
 .state_changes_requested { background: var(--color-diff-med-bg); color: var(--color-diff-med-fg); }
 .state_approved { background: var(--color-success-bg); color: var(--color-diff-easy-fg); }
 .state_rejected { background: var(--color-diff-hard-bg); color: var(--color-diff-hard-fg); }

@@ -3,7 +3,7 @@
    ACT admin pages read as one family. */
 
 .container {
-  max-width: 1120px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: 24px 24px 64px;
   display: flex;
@@ -144,7 +144,7 @@
   white-space: nowrap;
 }
 .pillDanger { background: var(--color-danger-bg); color: var(--color-diff-hard-fg); }
-.pillWarn { background: var(--color-warning-bg, #fef3c7); color: var(--color-warning-fg, #92400e); }
+.pillWarn { background: var(--color-amber-100); color: var(--color-amber-800); }
 .pillOk { background: var(--color-success-bg); color: var(--color-diff-easy-fg); }
 .pillMuted { background: transparent; border: 1px solid var(--border); }
 
@@ -211,7 +211,7 @@
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--color-slate-50, #f8fafc);
+  background: var(--color-slate-50);
   font-size: 14px;
 }
 .optionsPreview { display: flex; flex-direction: column; gap: 6px; }
@@ -275,15 +275,15 @@
 .error {
   padding: 8px 10px;
   font-size: 13px;
-  color: var(--color-danger-fg, #b91c1c);
-  background: var(--color-danger-bg, #fee2e2);
+  color: var(--color-red-700);
+  background: var(--color-danger-bg);
   border-radius: var(--radius-sm);
 }
 .notice {
   padding: 8px 10px;
   font-size: 13px;
   color: var(--fg2);
-  background: var(--color-slate-50, #f8fafc);
+  background: var(--color-slate-50);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }

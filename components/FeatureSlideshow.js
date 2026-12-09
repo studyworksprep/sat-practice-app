@@ -21,8 +21,8 @@ const FG1 = 'var(--fg1)';
 const FG2 = 'var(--fg2)';
 const FG3 = 'var(--fg3)';
 const BORDER = 'var(--border)';
-const BG_TINT = 'var(--bg-tint, #f4f6fa)';
-const BG_PAPER = 'var(--bg-white, #ffffff)';
+const BG_TINT = 'var(--bg-tint)';
+const BG_PAPER = 'var(--bg-white)';
 
 const FONT_SERIF = 'var(--font-serif)';
 const FONT_SANS = 'var(--font-sans)';
@@ -31,16 +31,16 @@ const arrowBtnStyle = (enabled) => ({
   position: 'absolute', top: '50%', transform: 'translateY(-50%)', zIndex: 20,
   width: 52, height: 76, borderRadius: 12,
   border: `1px solid ${BORDER}`,
-  background: enabled ? '#ffffff' : 'rgba(255,255,255,0.5)',
+  background: enabled ? 'var(--color-white)' : 'color-mix(in srgb, var(--color-white) 50%, transparent)',
   boxShadow: enabled ? 'var(--shadow-md)' : 'none',
   cursor: enabled ? 'pointer' : 'default',
   display: 'flex', alignItems: 'center', justifyContent: 'center',
-  color: enabled ? NAVY : 'rgba(17,24,39,0.18)',
+  color: enabled ? NAVY : 'color-mix(in srgb, var(--color-gray-900) 18%, transparent)',
   transition: 'all var(--dur-fast) var(--ease-std)',
 });
 
 export const panelStyle = {
-  background: '#ffffff',
+  background: 'var(--color-white)',
   border: `1px solid ${BORDER}`,
   borderRadius: 16,
   padding: '32px 36px',
@@ -62,7 +62,7 @@ const ctaButtonStyle = (variant = 'primary') => {
       fontWeight: 700,
       letterSpacing: '0.01em',
       background: NAVY,
-      color: '#ffffff',
+      color: 'var(--color-white)',
       border: `1px solid ${NAVY}`,
       borderRadius: 8,
       textDecoration: 'none',
@@ -101,7 +101,7 @@ function Wordmark({ height = 28 }) {
       aria-label="Studyworks"
     >
       <g transform="translate(68, 94)">
-        <g fill="#102a43">
+        <g fill="var(--color-navy-900)">
           <g>
             <rect x="-8" y="-66" width="16" height="16" rx="2.5" />
             <rect x="-8" y="50" width="16" height="16" rx="2.5" />
@@ -116,10 +116,10 @@ function Wordmark({ height = 28 }) {
           </g>
           <circle r="50" />
         </g>
-        <circle r="16" fill="#ffffff" />
+        <circle r="16" fill="var(--color-white)" />
       </g>
       <g transform="translate(124, 36) rotate(22)">
-        <g fill="#bf8700">
+        <g fill="var(--color-gold-wordmark)">
           <g>
             <rect x="-5" y="-38" width="10" height="10" rx="1.8" />
             <rect x="-5" y="28" width="10" height="10" rx="1.8" />
@@ -134,7 +134,7 @@ function Wordmark({ height = 28 }) {
           </g>
           <circle r="28" />
         </g>
-        <circle r="9" fill="#ffffff" />
+        <circle r="9" fill="var(--color-white)" />
       </g>
       <text
         x="170"
@@ -143,9 +143,9 @@ function Wordmark({ height = 28 }) {
         fontWeight="700"
         fontSize="86"
         letterSpacing="-1.3"
-        fill="#102a43"
+        fill="var(--color-navy-900)"
       >
-        Study<tspan fill="#bf8700">works</tspan>
+        Study<tspan fill="var(--color-gold-wordmark)">works</tspan>
       </text>
     </svg>
   );
@@ -209,7 +209,7 @@ export default function FeatureSlideshow({ slides }) {
         color: FG1,
         background: `
           radial-gradient(circle at 10% -8%, var(--color-app-highlight-soft) 0, transparent 38%),
-          radial-gradient(circle at 110% 0%, rgba(41, 182, 232, 0.10) 0, transparent 45%),
+          radial-gradient(circle at 110% 0%, color-mix(in srgb, var(--color-brand-cyan) 10%, transparent) 0, transparent 45%),
           var(--bg)`,
       }}
     >
@@ -221,7 +221,7 @@ export default function FeatureSlideshow({ slides }) {
           alignItems: 'center',
           padding: '14px 28px',
           borderBottom: `1px solid ${BORDER}`,
-          background: 'rgba(255,255,255,0.92)',
+          background: 'color-mix(in srgb, var(--color-white) 92%, transparent)',
           position: 'relative',
           zIndex: 20,
           backdropFilter: 'blur(10px)',
@@ -303,7 +303,7 @@ export default function FeatureSlideshow({ slides }) {
           alignItems: 'center',
           gap: 6,
           padding: '14px 20px',
-          background: 'rgba(255,255,255,0.92)',
+          background: 'color-mix(in srgb, var(--color-white) 92%, transparent)',
           borderTop: `1px solid ${BORDER}`,
           position: 'relative',
           zIndex: 20,
@@ -479,7 +479,7 @@ export function SlideScreenshot({ src, alt, title, description }) {
               overflow: 'hidden',
               border: `1px solid ${BORDER}`,
               boxShadow: 'var(--shadow-md)',
-              background: 'linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%)',
+              background: 'linear-gradient(180deg, var(--color-slate-50) 0%, var(--color-navy-50) 100%)',
               padding: 2,
               height: SCREENSHOT_FRAME_HEIGHT,
               display: 'flex',
@@ -608,7 +608,7 @@ export function SlideTieredPricing({
                     left: '50%',
                     transform: 'translateX(-50%)',
                     background: NAVY,
-                    color: '#ffffff',
+                    color: 'var(--color-white)',
                     fontSize: 10,
                     fontWeight: 700,
                     textTransform: 'uppercase',
@@ -792,7 +792,7 @@ function PricingNote({ note }) {
         marginTop: 20,
         padding: '14px 22px',
         background: note.bg || 'var(--color-app-highlight-soft)',
-        border: `1px solid ${note.border || 'rgba(240, 180, 41, 0.35)'}`,
+        border: `1px solid ${note.border || 'color-mix(in srgb, var(--color-gold-500) 35%, transparent)'}`,
         borderRadius: 12,
         maxWidth: 460,
         margin: '20px auto 0',

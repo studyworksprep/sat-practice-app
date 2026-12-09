@@ -6,7 +6,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1180px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -99,8 +99,8 @@
 .table td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .table tbody tr:hover { background: var(--color-slate-50); }
 .table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-.rowFlagged { background: color-mix(in srgb, var(--color-gold-500, #d4a72c) 9%, var(--card)); }
-.table tbody tr.rowFlagged:hover { background: color-mix(in srgb, var(--color-gold-500, #d4a72c) 14%, var(--card)); }
+.rowFlagged { background: color-mix(in srgb, var(--color-gold-500) 9%, var(--card)); }
+.table tbody tr.rowFlagged:hover { background: color-mix(in srgb, var(--color-gold-500) 14%, var(--card)); }
 
 .teacherLink { font-weight: 700; color: var(--fg1); text-decoration: none; }
 .teacherLink:hover { text-decoration: underline; }
@@ -116,7 +116,7 @@
   color: var(--color-diff-med-fg);
 }
 .muted { color: var(--fg3); }
-.good { color: var(--color-success-fg, #047857); font-weight: 600; }
+.good { color: var(--color-emerald-700); font-weight: 600; }
 .warn { color: var(--color-diff-med-fg); font-weight: 600; }
 .alert { color: var(--color-diff-hard-fg); font-weight: 600; }
 .tableFoot { margin: 0; padding: 12px 20px 16px; font-size: 13px; color: var(--fg3); }
@@ -142,13 +142,13 @@
   min-height: 40px;
   padding: 0 14px;
   border-radius: var(--radius-md);
-  background: var(--color-navy-900);
-  color: #fff;
+  background: var(--color-app-primary);
+  color: var(--color-white);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
 }
-.checkBtn:hover { background: var(--color-app-primary-hover, #243b53); color: #fff; }
+.checkBtn:hover { background: var(--color-app-primary-hover); color: var(--color-white); }
 
 /* ---------- Empty team ---------- */
 

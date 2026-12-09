@@ -52,7 +52,7 @@
   left: -30%;
   width: 30%;
   height: 100%;
-  background: var(--color-app-accent, #102a43);
+  background: var(--color-app-accent);
   border-radius: 2px;
   opacity: 0;
   transition: opacity var(--dur-fast, 120ms) var(--ease-std, ease);
@@ -256,15 +256,15 @@
   transition: all var(--dur-fast) var(--ease-std);
 }
 .markBtn:hover:not(:disabled) {
-  background: rgba(194, 153, 62, 0.08);
+  background: color-mix(in srgb, var(--color-amber) 8%, transparent);
   border-color: var(--color-amber);
-  color: #854d0e;
+  color: var(--color-yellow-800);
 }
 .markBtn svg { color: var(--color-amber); }
 .markBtnActive {
-  background: rgba(194, 153, 62, 0.14);
+  background: color-mix(in srgb, var(--color-amber) 14%, transparent);
   border-color: var(--color-amber);
-  color: #854d0e;
+  color: var(--color-yellow-800);
 }
 .markBtnActive svg { color: var(--color-amber); }
 .markBtn:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -288,8 +288,8 @@
 }
 .hintItem {
   padding: 10px 12px;
-  background: var(--color-gold-50, #fffbeb);
-  border: 1px solid var(--color-gold-200, #fde68a);
+  background: var(--color-gold-50);
+  border: 1px solid var(--color-gold-200);
   border-radius: var(--radius-md);
   font-size: 14px;
   line-height: 1.5;
@@ -301,7 +301,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-gold-700, #a16207);
+  color: var(--color-gold-700);
 }
 
 /* §3.2 dynamic detour — the "step back?" offer after repeated
@@ -310,14 +310,14 @@
 .detourPanel {
   padding: 12px 14px;
   margin-bottom: 10px;
-  background: var(--color-violet-50, #f5f3ff);
-  border: 1px solid var(--color-violet-200, #ddd6fe);
+  background: var(--color-violet-50);
+  border: 1px solid var(--color-violet-200);
   border-radius: var(--radius-md);
 }
 .detourTitle {
   font-size: 13px;
   font-weight: 700;
-  color: var(--color-violet-700, #6d28d9);
+  color: var(--color-violet-700);
   margin-bottom: 4px;
 }
 .detourBody {
@@ -480,9 +480,9 @@
   .mapTrigger:hover, .moreBtn:hover, .moreBtn[aria-expanded="true"] { background: var(--color-slate-100); }
   .mapTrigger .progressPillCurrent { font-size: 18px; }
   .mapTrigger .progressPillDivider { font-size: 11px; }
-  .markBtnActive { background: #fff4d3; border-color: #e8c46f; }
-  .markBtn svg { color: #966816; }
-  .calculatorBtn:global(.sw-tool-btn-active) { border-color: #b7c8d5; background: #e8f0f5; }
+  .markBtnActive { background: var(--color-amber-100); border-color: var(--color-orange-300); }
+  .markBtn svg { color: var(--color-yellow-700); }
+  .calculatorBtn:global(.sw-tool-btn-active) { border-color: var(--color-navy-200); background: var(--color-sky-100); }
   .calculatorBtn :global(.sw-tool-btn-label) { font: inherit; }
   .toolsWrap { display: block; }
   .toolsMenu { display: none; }
@@ -504,7 +504,7 @@
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--card, white);
-    box-shadow: 0 10px 30px rgb(16 42 67 / 16%);
+    box-shadow: 0 10px 30px color-mix(in srgb, var(--color-navy-900) 16%, transparent);
   }
   .toolsMenu :global(.sw-tool-btn), .inlineTool > div > button:first-child, .exitSlot .saveExitBtn {
     box-sizing: border-box;

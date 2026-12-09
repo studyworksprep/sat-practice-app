@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// CI hygiene gate — two one-way ratchets. Run: node scripts/check-code-hygiene.mjs
+// CI hygiene gate — three checks. Run: node scripts/check-code-hygiene.mjs
 //
 // 1. TypeScript ratchet. The TS policy says new files are .ts/.tsx and
 //    existing .js/.jsx files convert opportunistically. This check makes
@@ -13,6 +13,13 @@
 //    of describing machinery that no longer exists, which misleads both
 //    humans and coding agents. Terms tied to retired patterns are
 //    forbidden outside the allowlisted historical documents.
+//
+// 3. Color-literal check. Every color lives in app/styles/next-tokens.css
+//    so the palette (and, later, user themes) changes in one place.
+//    Component CSS and inline styles reference var(--…) tokens; a hex or
+//    rgb() literal anywhere else fails the build, except in the few
+//    surfaces that cannot read CSS variables (emails, the OG image, the
+//    logo mark, standalone error HTML, drawing-library configs).
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -149,6 +156,66 @@ if (hits.length > 0) {
   for (const h of hits) console.error(`    ${h}`);
 } else {
   console.log('✓ Retired-terms check: clean.');
+}
+
+// ── 3. Color-literal check ──────────────────────────────────────────
+// Surfaces that render outside the app's stylesheet, or hand colors to a
+// library that cannot resolve CSS variables. Everything else uses tokens.
+const COLOR_ALLOWLIST = [
+  'app/styles/next-tokens.css', // the palette itself
+  'lib/email/', // email clients do not support CSS variables
+  'app/opengraph-image.tsx', // rendered to PNG by Satori, no stylesheet
+  'lib/ui/StudyworksWordmark.tsx', // logo: brand colors are fixed (var() fallbacks)
+  'app/global-error.js', // replaces the root layout, so no stylesheet loads
+  'app/auth/demo/', // standalone HTML response
+  'app/(student)/notes/ExcalidrawNode.tsx', // Excalidraw appState wants a literal
+  'lib/practice/PresenterMode.tsx', // Excalidraw stroke color
+];
+
+const COLOR_RE = /(^|[\s(,:])(#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])|rgba?\(\s*\d)/;
+
+function cssColorHits(text) {
+  // Comments, url() payloads and var() fallbacks are not rendered colors.
+  const stripped = text
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/url\([^)]*\)/g, 'url()')
+    .replace(/var\((--[\w-]+)\s*,[^()]*(\([^()]*\))?[^()]*\)/g, 'var($1)');
+  return stripped.split('\n').flatMap((line, i) => (COLOR_RE.test(line) ? [i + 1] : []));
+}
+
+function jsColorHits(text) {
+  const out = [];
+  text.split('\n').forEach((line, i) => {
+    if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
+    for (const m of line.matchAll(/(['"`])([^'"`\n]*?)\1/g)) {
+      const body = m[2].replace(/var\((--[\w-]+)\s*,[^()]*\)/g, 'var($1)');
+      if (COLOR_RE.test(body)) { out.push(i + 1); break; }
+    }
+  });
+  return out;
+}
+
+const colorHits = [];
+for (const file of [...codeFiles, ...walk(join(ROOT, 'components'))]) {
+  const rel = relative(ROOT, file).replaceAll('\\', '/');
+  if (COLOR_ALLOWLIST.some((p) => rel.startsWith(p))) continue;
+  if (/\.test\.(ts|mjs|js)$/.test(rel) || rel === 'lib/types/database.ts') continue;
+  let lines;
+  if (rel.endsWith('.css')) lines = cssColorHits(readFileSync(file, 'utf8'));
+  else if (/\.(js|jsx|ts|tsx)$/.test(rel)) lines = jsColorHits(readFileSync(file, 'utf8'));
+  else continue;
+  for (const l of lines) colorHits.push(`${rel}:${l}`);
+}
+
+if (colorHits.length > 0) {
+  failed = true;
+  console.error(
+    `✗ Color literals outside app/styles/next-tokens.css (use a var(--color-…)\n` +
+    `  token; add a new token to next-tokens.css if none fits):`,
+  );
+  for (const h of colorHits) console.error(`    ${h}`);
+} else {
+  console.log('✓ Color-literal check: clean.');
 }
 
 process.exit(failed ? 1 : 0);

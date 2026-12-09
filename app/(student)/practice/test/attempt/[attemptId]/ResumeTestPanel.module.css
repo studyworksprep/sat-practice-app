@@ -93,7 +93,7 @@
 
 .btnPrimary {
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border-color: var(--color-app-accent);
 }
 .btnPrimary:hover:not(:disabled) {

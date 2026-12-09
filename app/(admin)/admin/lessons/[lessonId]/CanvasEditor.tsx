@@ -461,7 +461,7 @@ const S: Record<string, React.CSSProperties> = {
   },
 
   dirty: pill('var(--color-diff-med-bg)', 'var(--color-diff-med-fg)', 'var(--color-diff-med-bd)'),
-  err: pill('var(--color-danger-bg, #fee2e2)', 'var(--color-danger)', 'var(--color-danger)'),
+  err: pill('var(--color-danger-bg)', 'var(--color-danger)', 'var(--color-danger)'),
   warn: pill('var(--color-diff-med-bg)', 'var(--color-diff-med-fg)', 'var(--color-diff-med-bd)'),
 };
 

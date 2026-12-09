@@ -30,13 +30,13 @@
 
 .resumeBtn {
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
 }
 .resumeBtn:hover {
   background: var(--color-app-accent-hover);
   border-color: var(--color-app-accent-hover);
-  color: #fff;
+  color: var(--color-white);
 }
 
 .lifecycleSubmit {

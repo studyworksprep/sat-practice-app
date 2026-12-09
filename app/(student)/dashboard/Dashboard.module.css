@@ -10,7 +10,7 @@
 ============================================================= */
 
 .main {
-  max-width: 1180px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -120,9 +120,9 @@
 
 .errorNote {
   margin: 0;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background: var(--color-red-50);
+  border: 1px solid var(--color-red-200);
+  color: var(--color-red-800);
   border-radius: var(--radius-md, 10px);
   padding: 10px 14px;
   font-size: 13px;
@@ -131,9 +131,9 @@
 /* Plan-updated note (§2.5 auto re-pace) */
 .repaceNote {
   margin: 0;
-  background: #eef2ff;
-  border: 1px solid #c7d2fe;
-  color: #3730a3;
+  background: var(--color-indigo-50);
+  border: 1px solid var(--color-indigo-200);
+  color: var(--color-indigo-800);
   border-radius: var(--radius-md, 10px);
   padding: 10px 14px;
   font-size: 13px;
@@ -164,8 +164,8 @@
    plan hub's "Assigned" tag already use, so one color means "from your
    tutor" everywhere. */
 .taskRowAssigned {
-  background: color-mix(in srgb, var(--tile-violet-bg, #ede9fe) 45%, var(--bg-white));
-  border-left: 4px solid var(--tile-violet-fg, #5e3fbf);
+  background: color-mix(in srgb, var(--tile-violet-bg) 45%, var(--bg-white));
+  border-left: 4px solid var(--tile-violet-fg);
 }
 
 .taskBody {
@@ -243,8 +243,8 @@
   font: inherit;
   font-size: 13px;
   font-weight: 700;
-  color: #fff;
-  background: var(--color-navy-900);
+  color: var(--color-white);
+  background: var(--color-app-primary);
   border: none;
   border-radius: var(--radius-sm);
   padding: 8px 22px;
@@ -253,7 +253,7 @@
   transition: background var(--dur-fast) var(--ease-std);
 }
 
-.startBtn:hover { background: var(--color-navy-700); color: #fff; }
+.startBtn:hover { background: var(--color-navy-700); color: var(--color-white); }
 
 .doneBtn {
   font: inherit;
@@ -495,13 +495,13 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
-.typeBadge_assignment { background: var(--tile-violet-bg, #ede9fe); color: var(--tile-violet-fg, #5e3fbf); }
-.typeBadge_test       { background: #fff7ed; color: #c2410c; }
-.typeBadge_session    { background: #ecfdf5; color: #047857; }
+.typeBadge_assignment { background: var(--tile-violet-bg); color: var(--tile-violet-fg); }
+.typeBadge_test       { background: var(--color-orange-50); color: var(--color-orange-700); }
+.typeBadge_session    { background: var(--color-emerald-50); color: var(--color-emerald-700); }
 /* ACT work. Cyan matches the ACT launcher's IconTile palette and reads
    as distinct from the SAT badges. */
 .typeBadge_act_session,
-.typeBadge_act_test { background: #ecfeff; color: #0e7490; }
+.typeBadge_act_test { background: var(--color-teal-50); color: var(--color-sky-700); }
 
 .finishedMain {
   flex: 1;
@@ -572,7 +572,7 @@
   padding: 28px;
   border-radius: var(--radius-xl);
   background: var(--color-app-primary);
-  color: #fff;
+  color: var(--color-white);
 }
 
 .nextUpMain {
@@ -590,7 +590,7 @@
   font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--color-navy-100);
+  color: var(--color-white);
 }
 
 /* An assignment finished in the last day. */
@@ -599,16 +599,16 @@
   max-width: 540px;
   font-size: 14px;
   line-height: 1.5;
-  color: #fff;
+  color: var(--color-white);
 }
 
 .nextUpKudosLink {
-  color: #fff;
+  color: var(--color-white);
   font-weight: 600;
   text-underline-offset: 3px;
 }
 
-.nextUpKudosLink:hover { color: var(--color-gold-300); }
+.nextUpKudosLink:hover { color: var(--color-white); }
 
 .nextUpEyebrow {
   margin: 0;
@@ -616,7 +616,7 @@
   font-weight: var(--eyebrow-weight);
   letter-spacing: var(--eyebrow-tracking);
   text-transform: uppercase;
-  color: var(--color-gold-300);
+  color: var(--color-white);
 }
 
 .nextUpTitle {
@@ -633,14 +633,14 @@
   max-width: 540px;
   font-size: 15px;
   line-height: 1.55;
-  color: var(--color-navy-100);
+  color: var(--color-white);
 }
 
 .nextUpMeta {
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
-  color: var(--color-navy-200);
+  color: var(--color-white);
 }
 
 /* The tutor's own words on the assignment, set apart as a quotation. */
@@ -651,7 +651,7 @@
   border-left: 3px solid var(--color-gold-500);
   font-size: 15px;
   line-height: 1.5;
-  color: #fff;
+  color: var(--color-white);
   overflow-wrap: anywhere;
 }
 
@@ -659,8 +659,8 @@
   margin-left: 8px;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  background: rgb(255 255 255 / 0.14);
-  color: var(--color-gold-300);
+  background: color-mix(in srgb, var(--color-white) 14%, transparent);
+  color: var(--color-white);
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
@@ -676,7 +676,7 @@
 .nextUpError {
   margin: 8px 0 0;
   font-size: 13px;
-  color: #fecaca;
+  color: var(--color-red-200);
 }
 
 .nextUpActions button:disabled,
@@ -708,16 +708,16 @@
 .nextUpPrimary:hover { background: var(--color-gold-400); color: var(--color-navy-900); }
 
 .nextUpGhost {
-  border: 1px solid rgb(255 255 255 / 0.3);
+  border: 1px solid color-mix(in srgb, var(--color-white) 30%, transparent);
   background: transparent;
-  color: #fff;
+  color: var(--color-white);
   font-weight: 600;
 }
-.nextUpGhost:hover { background: rgb(255 255 255 / 0.08); color: #fff; }
+.nextUpGhost:hover { background: color-mix(in srgb, var(--color-white) 8%, transparent); color: var(--color-white); }
 
 .nextUpPrimary:focus-visible,
 .nextUpGhost:focus-visible {
-  outline: 2px solid var(--color-gold-300);
+  outline: 2px solid var(--color-white);
   outline-offset: 2px;
 }
 
@@ -730,7 +730,7 @@
   gap: var(--s4);
   padding: 18px;
   border-radius: var(--radius-lg);
-  background: rgb(255 255 255 / 0.07);
+  background: color-mix(in srgb, var(--color-white) 7%, transparent);
 }
 
 .weekBlock {
@@ -746,7 +746,7 @@
   gap: var(--s2);
 }
 
-.weekMeta { font-size: 13px; color: var(--color-navy-200); }
+.weekMeta { font-size: 13px; color: var(--color-white); }
 
 .weekCount {
   font-size: 30px;
@@ -757,7 +757,7 @@
 .weekCountOf {
   font-size: 16px;
   font-weight: 500;
-  color: var(--color-navy-200);
+  color: var(--color-white);
 }
 
 .planLink { color: white; font-size: 13px; text-underline-offset: 3px; }

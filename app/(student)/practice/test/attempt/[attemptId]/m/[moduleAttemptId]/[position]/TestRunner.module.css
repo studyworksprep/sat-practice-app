@@ -201,7 +201,7 @@
   width: 32px;
   height: 32px;
   background: var(--color-navy-900);
-  color: #fff;
+  color: var(--color-white);
   font-weight: 700;
   font-size: 14px;
   border-radius: var(--radius-sm);
@@ -248,7 +248,7 @@
   padding: var(--s3) var(--s5);
   background: var(--card);
   border-top: 1px solid var(--border);
-  box-shadow: 0 -2px 8px rgba(16, 42, 67, 0.04);
+  box-shadow: 0 -2px 8px color-mix(in srgb, var(--color-navy-900) 4%, transparent);
   z-index: 20;
 }
 
@@ -271,7 +271,7 @@
   font-family: inherit;
   font-weight: 700;
   font-size: 13px;
-  color: #fff;
+  color: var(--color-white);
   cursor: pointer;
   font-variant-numeric: tabular-nums;
   transition: all var(--dur-fast) var(--ease-std);
@@ -316,7 +316,7 @@
 
 .navBtnPrimary {
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
 }
 .navBtnPrimary:hover:not(:disabled) {
@@ -518,7 +518,7 @@
 
 .navBubbleAnswered {
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
 }
 
@@ -589,7 +589,7 @@
 
 .reviewPageBtn:hover {
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
 }
 
 /* ── Mobile breakpoints (§6.3) ─────────────────────────────────

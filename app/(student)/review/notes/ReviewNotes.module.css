@@ -3,7 +3,7 @@
 ============================================================= */
 
 .page {
-  max-width: 1160px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: 24px 20px 64px;
 }
@@ -16,7 +16,7 @@
   display: inline-block;
   margin-bottom: 8px;
   font-size: 13px;
-  color: var(--color-app-accent, #102a43);
+  color: var(--color-app-accent);
   text-decoration: none;
 }
 .backLink:hover { text-decoration: underline; }
@@ -25,12 +25,12 @@
   font-size: 26px;
   font-weight: 700;
   margin: 0 0 4px;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
 }
 
 .pageSubtitle {
   font-size: 13px;
-  color: var(--text-muted, #777);
+  color: var(--color-gray-500);
   margin: 0;
   max-width: 640px;
 }
@@ -52,8 +52,8 @@
   position: sticky;
   top: 16px;
   align-self: start;
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border, #e0d8c4);
+  background: var(--color-white);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px 8px;
   font-size: 13px;
@@ -64,7 +64,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted, #777);
+  color: var(--color-gray-500);
   padding: 0 6px 6px;
 }
 
@@ -80,7 +80,7 @@
 .facetTreeChildren {
   margin: 1px 0 4px;
   padding-left: 12px;
-  border-left: 1px solid var(--border, #e0d8c4);
+  border-left: 1px solid var(--border);
 }
 
 .facetTreeChildren .facetTreeChildren {
@@ -97,7 +97,7 @@
   border-radius: 5px;
   background: transparent;
   border: 1px solid transparent;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
   cursor: pointer;
   font-family: inherit;
   font-size: 13px;
@@ -105,15 +105,15 @@
 }
 
 .facetItem:hover {
-  background: var(--bg-hover, #f1eada);
+  background: var(--color-paper-150);
 }
 
 .facetItemActive {
-  background: var(--color-navy-700, #1f2a44);
-  color: #fff;
-  border-color: var(--color-navy-700, #1f2a44);
+  background: var(--color-navy-700);
+  color: var(--color-white);
+  border-color: var(--color-navy-700);
 }
-.facetItemActive:hover { background: var(--color-navy-800, #182238); }
+.facetItemActive:hover { background: var(--color-app-primary-hover); }
 
 .facetItemLabel {
   flex: 1 1 auto;
@@ -125,10 +125,10 @@
 
 .facetItemCount {
   font-size: 11px;
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
   flex-shrink: 0;
 }
-.facetItemActive .facetItemCount { color: rgba(255, 255, 255, 0.7); }
+.facetItemActive .facetItemCount { color: color-mix(in srgb, var(--color-white) 70%, transparent); }
 
 .clearFiltersBtn {
   margin: 8px 4px 0;
@@ -137,14 +137,14 @@
   font-size: 12px;
   border-radius: 5px;
   background: transparent;
-  border: 1px solid var(--border, #e0d8c4);
-  color: var(--text-muted, #555);
+  border: 1px solid var(--border);
+  color: var(--color-gray-600);
   cursor: pointer;
   font-family: inherit;
 }
 .clearFiltersBtn:hover {
-  background: var(--bg-hover, #f1eada);
-  color: var(--text, #1a1a1a);
+  background: var(--color-paper-150);
+  color: var(--text);
 }
 
 /* ─── Main column ─── */
@@ -162,14 +162,14 @@
   font-size: 14px;
   padding: 8px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-card, #fff);
-  color: var(--text, #1a1a1a);
+  border: 1px solid var(--border);
+  background: var(--color-white);
+  color: var(--text);
   font-family: inherit;
 }
 .searchInput:focus {
   outline: none;
-  border-color: var(--color-app-accent, #102a43);
+  border-color: var(--color-app-accent);
 }
 
 .tagRow {
@@ -183,24 +183,24 @@
   font-size: 12px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--bg-subtle, #f5f0e3);
-  color: var(--text, #1a1a1a);
+  background: var(--color-paper-100);
+  color: var(--text);
   border: 1px solid transparent;
   cursor: pointer;
   font-family: inherit;
 }
-.tagChip:hover { background: var(--bg-hover, #ece5d2); }
+.tagChip:hover { background: var(--color-paper-200); }
 .tagChipActive {
-  background: var(--color-navy-700, #1f2a44);
-  color: #fff;
-  border-color: var(--color-navy-700, #1f2a44);
+  background: var(--color-navy-700);
+  color: var(--color-white);
+  border-color: var(--color-navy-700);
 }
 
 .empty {
   padding: 60px 16px;
   text-align: center;
-  color: var(--text-muted, #888);
-  border: 1px dashed var(--border, #e0d8c4);
+  color: var(--color-navy-400);
+  border: 1px dashed var(--border);
   border-radius: 10px;
 }
 
@@ -212,8 +212,8 @@
 }
 
 .note {
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border, #e0d8c4);
+  background: var(--color-white);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 20px 24px;
 }
@@ -230,18 +230,18 @@
   font-size: 20px;
   font-weight: 700;
   margin: 0;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
 }
 
 .noteTitleUntitled {
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
   font-style: italic;
   font-weight: 500;
 }
 
 .noteTime {
   font-size: 12px;
-  color: var(--text-muted, #888);
+  color: var(--color-navy-400);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -258,13 +258,13 @@
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 4px;
-  background: var(--bg-subtle, #f5f0e3);
-  color: var(--text-muted, #555);
+  background: var(--color-paper-100);
+  color: var(--color-gray-600);
 }
 
 .metaLink {
   font-size: 11px;
-  color: var(--color-app-accent, #102a43);
+  color: var(--color-app-accent);
   text-decoration: none;
   margin-left: auto;
 }
@@ -273,7 +273,7 @@
 .noteBody {
   font-size: 15px;
   line-height: 1.6;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
 }
 
 .noteBody p { margin: 0 0 0.8em; }
@@ -290,20 +290,20 @@
   padding: 0;
 }
 .noteBody blockquote {
-  border-left: 3px solid var(--border, #e0d8c4);
+  border-left: 3px solid var(--border);
   padding-left: 12px;
-  color: var(--text-muted, #555);
+  color: var(--color-gray-600);
   margin: 0 0 0.8em;
 }
 .noteBody code {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.92em;
-  background: var(--bg-subtle, #f3eedd);
+  background: var(--color-orange-100);
   padding: 0 4px;
   border-radius: 3px;
 }
 .noteBody pre {
-  background: var(--bg-subtle, #f3eedd);
+  background: var(--color-orange-100);
   padding: 10px 12px;
   border-radius: 6px;
   overflow-x: auto;
@@ -314,9 +314,9 @@
   justify-content: center;
   margin: 14px 0;
   padding: 8px;
-  border: 1px solid var(--border, #e0d8c4);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-white);
 }
 .noteBody :global(.note-drawing) svg {
   max-width: 100%;
@@ -329,7 +329,7 @@
   flex-wrap: wrap;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--border, #e0d8c4);
+  border-top: 1px solid var(--border);
 }
 
 .miniTag {
@@ -337,6 +337,6 @@
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--text-muted, #6b6452);
+  background: color-mix(in srgb, var(--color-black) 6%, transparent);
+  color: var(--color-paper-700);
 }

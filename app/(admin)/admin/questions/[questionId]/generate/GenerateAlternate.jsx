@@ -108,11 +108,11 @@ function buildInitial(data) {
 }
 
 const S = {
-  intro: { border: '1px solid #e5e7eb', borderRadius: 10, padding: '1.25rem', background: '#fff' },
-  lead: { margin: '0 0 1rem', color: '#374151', fontSize: '0.95rem', lineHeight: 1.55 },
-  genBtn: { padding: '0.6rem 1.2rem', background: '#7c3aed', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer' },
-  regenBtn: { padding: '0.4rem 0.85rem', background: '#fff', color: '#6d28d9', border: '1px solid #ddd6fe', borderRadius: 6, fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' },
-  readyBar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', padding: '0.6rem 0.85rem', marginBottom: '1rem', background: '#f5f3ff', border: '1px solid #ddd6fe', borderRadius: 8, color: '#5b21b6', fontSize: '0.9rem' },
-  notes: { padding: '0.6rem 0.85rem', marginBottom: '1rem', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, color: '#92400e', fontSize: '0.85rem', lineHeight: 1.5 },
-  error: { padding: '0.6rem 0.85rem', marginBottom: '1rem', background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', borderRadius: 8, fontSize: '0.9rem' },
+  intro: { border: '1px solid var(--color-gray-200)', borderRadius: 10, padding: '1.25rem', background: 'var(--color-white)' },
+  lead: { margin: '0 0 1rem', color: 'var(--color-gray-700)', fontSize: '0.95rem', lineHeight: 1.55 },
+  genBtn: { padding: '0.6rem 1.2rem', background: 'var(--color-violet-600)', color: 'var(--color-white)', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer' },
+  regenBtn: { padding: '0.4rem 0.85rem', background: 'var(--color-white)', color: 'var(--color-violet-700)', border: '1px solid var(--color-violet-200)', borderRadius: 6, fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' },
+  readyBar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', padding: '0.6rem 0.85rem', marginBottom: '1rem', background: 'var(--color-violet-50)', border: '1px solid var(--color-violet-200)', borderRadius: 8, color: 'var(--color-violet-800)', fontSize: '0.9rem' },
+  notes: { padding: '0.6rem 0.85rem', marginBottom: '1rem', background: 'var(--color-amber-50)', border: '1px solid var(--color-amber-200)', borderRadius: 8, color: 'var(--color-amber-800)', fontSize: '0.85rem', lineHeight: 1.5 },
+  error: { padding: '0.6rem 0.85rem', marginBottom: '1rem', background: 'var(--color-red-50)', border: '1px solid var(--color-red-200)', color: 'var(--color-red-800)', borderRadius: 8, fontSize: '0.9rem' },
 };

@@ -204,7 +204,7 @@ export default async function AdminCurriculumPage() {
                 </Td>
                 <Td style={{ verticalAlign: 'top' }}>
                   {fnd.outline.length === 0 ? (
-                    <span style={{ color: 'var(--fg3, #6b7280)' }}>Nothing yet</span>
+                    <span style={{ color: 'var(--fg3)' }}>Nothing yet</span>
                   ) : (
                     <ol style={S.outline}>
                       {fnd.outline.map((line, i) => (
@@ -257,16 +257,16 @@ export default async function AdminCurriculumPage() {
             <tbody>
               {section.units.map((u) => (
                 <tr key={u.id}>
-                  <Td style={{ color: 'var(--fg3, #6b7280)', verticalAlign: 'top' }}>{u.sequence}</Td>
+                  <Td style={{ color: 'var(--fg3)', verticalAlign: 'top' }}>{u.sequence}</Td>
                   <Td style={{ verticalAlign: 'top' }}>
                     <Link href={`/admin/curriculum/${u.id}`} style={{ fontWeight: 600, color: 'inherit', textDecoration: 'none' }}>
                       {u.title}
                     </Link>
-                    <div style={{ color: 'var(--fg3, #6b7280)', fontSize: '0.78rem' }}>{u.domainName}</div>
+                    <div style={{ color: 'var(--fg3)', fontSize: '0.78rem' }}>{u.domainName}</div>
                   </Td>
                   <Td style={{ verticalAlign: 'top' }}>
                     {u.outline.length === 0 ? (
-                      <span style={{ color: 'var(--fg3, #6b7280)' }}>Nothing yet</span>
+                      <span style={{ color: 'var(--fg3)' }}>Nothing yet</span>
                     ) : (
                       <ol style={S.outline}>
                         {u.outline.map((line, i) => (
@@ -296,11 +296,11 @@ export default async function AdminCurriculumPage() {
 }
 
 const S: Record<string, React.CSSProperties> = {
-  help: { padding: '0.75rem 1rem', border: '1px solid #e5e7eb', borderRadius: 8, background: '#f9fafb' },
+  help: { padding: '0.75rem 1rem', border: '1px solid var(--color-gray-200)', borderRadius: 8, background: 'var(--color-gray-50)' },
   helpSummary: { cursor: 'pointer', fontWeight: 600 },
   helpList: { margin: '0.5rem 0 0', paddingLeft: '1.25rem', lineHeight: 1.6, fontSize: '0.9rem', maxWidth: '70ch' },
   outline: { margin: 0, paddingLeft: '1.2rem', lineHeight: 1.5 },
-  ready: { padding: '2px 8px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, background: '#dcfce7', color: '#166534' },
-  default: { padding: '2px 8px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, background: '#f3f4f6', color: '#374151' },
-  attention: { padding: '2px 8px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, background: '#fef3c7', color: '#92400e' },
+  ready: { padding: '2px 8px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, background: 'var(--color-green-100)', color: 'var(--color-green-800)' },
+  default: { padding: '2px 8px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, background: 'var(--color-gray-100)', color: 'var(--color-gray-700)' },
+  attention: { padding: '2px 8px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, background: 'var(--color-amber-100)', color: 'var(--color-amber-800)' },
 };

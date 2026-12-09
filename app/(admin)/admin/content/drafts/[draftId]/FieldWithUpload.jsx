@@ -109,15 +109,15 @@ function extensionFor(file) {
 }
 
 const S = {
-  wrap: { display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem', fontWeight: 600, color: '#374151' },
+  wrap: { display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-gray-700)' },
   header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' },
   uploadInline: { display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', fontWeight: 400 },
   fileInput: { fontSize: '0.75rem' },
-  uploading: { color: 'var(--color-app-primary, #102a43)' },
-  error: { color: '#991b1b' },
+  uploading: { color: 'var(--color-app-primary)' },
+  error: { color: 'var(--color-red-800)' },
   textarea: {
     padding: '0.5rem 0.75rem',
-    border: '1px solid #d1d5db', borderRadius: 6,
+    border: '1px solid var(--color-gray-300)', borderRadius: 6,
     fontSize: '0.95rem', lineHeight: 1.4, resize: 'vertical', fontWeight: 400,
   },
 };

@@ -4,7 +4,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1200px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s4) var(--s6);
   display: flex;
@@ -86,7 +86,7 @@
   cursor: pointer;
 }
 .segmented button + button { border-left: 1px solid var(--border-strong); }
-.segmented button[aria-pressed="true"] { background: var(--color-navy-900); color: #fff; }
+.segmented button[aria-pressed="true"] { background: var(--color-app-primary); color: var(--color-white); }
 
 .sortLabel {
   display: inline-flex;
@@ -146,7 +146,7 @@
 .tdStatus { width: 88px; }
 .tdAction { width: 120px; text-align: right; white-space: nowrap; }
 
-.muted { color: var(--fg3, #999); }
+.muted { color: var(--fg3); }
 .warn { color: var(--color-diff-med-fg); font-weight: 600; }
 .alert { color: var(--color-diff-hard-fg); font-weight: 600; }
 .subline { margin-top: 2px; font-size: 12px; color: var(--fg3); white-space: nowrap; }
@@ -161,21 +161,21 @@
   letter-spacing: 0.04em;
   padding: 2px var(--s2, 8px);
   border-radius: var(--radius-pill, 999px);
-  background: var(--color-slate-100, #f1f5f9);
-  color: var(--fg2, #555);
+  background: var(--color-slate-100);
+  color: var(--fg2);
   text-decoration: none;
   white-space: nowrap;
 }
-.plan_on_track { background: #ecfdf5; color: #047857; }
-.plan_behind { background: #fef3f2; color: #b42318; }
-.plan_ahead { background: var(--tile-violet-bg, #ede9fe); color: var(--tile-violet-fg, #5e3fbf); }
-.plan_not_started { background: var(--color-slate-100, #f1f5f9); color: var(--fg3, #999); }
-.planDraft { background: #fffbeb; color: #b45309; margin-left: 4px; }
+.plan_on_track { background: var(--color-emerald-50); color: var(--color-emerald-700); }
+.plan_behind { background: var(--color-red-50); color: var(--color-red-700); }
+.plan_ahead { background: var(--tile-violet-bg); color: var(--tile-violet-fg); }
+.plan_not_started { background: var(--color-slate-100); color: var(--fg3); }
+.planDraft { background: var(--color-amber-50); color: var(--color-amber-700); margin-left: 4px; }
 
 /* ── Foundations covered chip (foundations doc §3.2) ── */
-.foundations_done { background: #ecfdf5; color: #047857; }
-.foundations_partial { background: #fffbeb; color: #b45309; }
-.foundations_none { background: var(--color-slate-100, #f1f5f9); color: var(--fg3, #999); }
+.foundations_done { background: var(--color-emerald-50); color: var(--color-emerald-700); }
+.foundations_partial { background: var(--color-amber-50); color: var(--color-amber-700); }
+.foundations_none { background: var(--color-slate-100); color: var(--fg3); }
 
 .nameLink {
   color: var(--color-app-accent);
@@ -195,8 +195,8 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.accessWarn { background: #fef2f2; color: #b91c1c; }
-.accessInfo { background: var(--color-slate-100, #f1f5f9); color: var(--fg2, #475569); }
+.accessWarn { background: var(--color-red-50); color: var(--color-red-700); }
+.accessInfo { background: var(--color-slate-100); color: var(--fg2); }
 
 /* ---------- Row ⋯ menu ---------- */
 
@@ -223,7 +223,7 @@
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md, 0 8px 24px rgba(15, 23, 42, 0.14));
+  box-shadow: var(--shadow-md, 0 8px 24px color-mix(in srgb, var(--color-slate-900) 14%, transparent));
   display: grid;
   text-align: left;
 }
@@ -260,7 +260,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
+  background: color-mix(in srgb, var(--color-slate-900) 55%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -355,8 +355,8 @@
 .error {
   margin: 0;
   padding: 8px 12px;
-  background: var(--color-red-50, #fef2f2);
-  color: var(--color-red-700, #b91c1c);
+  background: var(--color-red-50);
+  color: var(--color-red-700);
   border-radius: var(--radius-md);
   font-size: 12px;
 }
@@ -372,7 +372,7 @@
 
 .btnPrimary {
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-md);
   font-family: inherit;
@@ -409,24 +409,24 @@
   padding: 4px 10px;
   cursor: pointer;
 }
-.restoreBtn:hover:not(:disabled) { background: var(--color-app-accent); color: #fff; }
+.restoreBtn:hover:not(:disabled) { background: var(--color-app-accent); color: var(--color-white); }
 .restoreBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ---------- Archived-row tone modifiers ---------- */
 
 .impactPositive {
-  color: var(--color-success-fg, #047857);
+  color: var(--color-emerald-700);
   font-weight: 700;
 }
 .impactNegative {
-  color: var(--color-danger-fg, #b91c1c);
+  color: var(--color-red-700);
   font-weight: 700;
 }
 
-.reachHit   { color: var(--color-success-fg, #047857); font-weight: 700; }
-.reachClose { color: var(--color-app-accent, #0284c7); font-weight: 700; }
-.reachMid   { color: var(--color-amber-fg, #b45309);   font-weight: 700; }
-.reachLow   { color: var(--color-danger-fg, #b91c1c);  font-weight: 700; }
+.reachHit   { color: var(--color-emerald-700); font-weight: 700; }
+.reachClose { color: var(--color-app-accent); font-weight: 700; }
+.reachMid   { color: var(--color-amber-700);   font-weight: 700; }
+.reachLow   { color: var(--color-red-700);  font-weight: 700; }
 
 /* ── Mobile breakpoint (§6.3) ──────────────────────────────────
    .tableWrap already scrolls horizontally; on phones, tighten

@@ -21,9 +21,9 @@
   border-color: var(--color-diff-med-bd);
 }
 .trial {
-  background: var(--color-info-bg, #e0f2fe);
-  color: var(--color-info-fg, #0369a1);
-  border-color: var(--color-info, #7dd3fc);
+  background: var(--color-sky-100);
+  color: var(--color-sky-700);
+  border-color: var(--color-sky-300);
 }
 .active {
   background: var(--color-success-bg);
@@ -31,18 +31,18 @@
   border-color: var(--color-success);
 }
 .warn {
-  background: var(--color-warning-bg, #fef3c7);
-  color: var(--color-warning-fg, #92400e);
-  border-color: var(--color-warning, #fbbf24);
+  background: var(--color-amber-100);
+  color: var(--color-amber-800);
+  border-color: var(--color-amber-400);
 }
 .muted {
-  background: #f1f5f9;
-  color: #475569;
-  border-color: #cbd5e1;
+  background: var(--color-slate-100);
+  color: var(--color-slate-600);
+  border-color: var(--color-slate-300);
 }
 .none {
-  background: #f1f5f9;
-  color: #475569;
-  border-color: #cbd5e1;
+  background: var(--color-slate-100);
+  color: var(--color-slate-600);
+  border-color: var(--color-slate-300);
   font-style: italic;
 }

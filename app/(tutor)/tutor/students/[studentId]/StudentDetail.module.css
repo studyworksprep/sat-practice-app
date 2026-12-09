@@ -9,7 +9,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1180px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -294,8 +294,8 @@
   color: var(--fg1);
   font-variant-numeric: tabular-nums;
 }
-.scorePillRw   .scorePillValue { color: #ea580c; }
-.scorePillMath .scorePillValue { color: var(--color-subject-math, #2f5fcc); }
+.scorePillRw   .scorePillValue { color: var(--color-orange-600); }
+.scorePillMath .scorePillValue { color: var(--color-subject-math); }
 .scorePillLabel {
   font-size: 9px;
   font-weight: 700;
@@ -502,7 +502,7 @@
 
 .assignmentItem:hover .reportPill {
   background: var(--tile-success-fg);
-  color: var(--bg-white, #fff);
+  color: var(--bg-white);
   border-color: var(--tile-success-fg);
 }
 
@@ -692,7 +692,7 @@
   padding: 2px 6px;
   border-radius: 4px;
 }
-.regRemove:hover { background: var(--color-slate-100); color: var(--color-red-600, #dc2626); }
+.regRemove:hover { background: var(--color-slate-100); color: var(--color-red-600); }
 .regRemove:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* Score rows */
@@ -752,23 +752,23 @@
 
 .scorePillTotal {
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   font-weight: 700;
   font-size: 13px;
   padding: 4px 10px;
   border-radius: 999px;
 }
 .scorePillRw {
-  background: var(--color-rw-soft, #e0eafc);
-  color: var(--color-rw-fg, #2c5d8a);
+  background: var(--color-blue-100);
+  color: var(--color-sky-800);
   font-weight: 600;
   font-size: 12px;
   padding: 3px 8px;
   border-radius: 999px;
 }
 .scorePillMath {
-  background: var(--color-math-soft, #ece4f3);
-  color: var(--color-math-fg, #5f4585);
+  background: var(--color-violet-100);
+  color: var(--color-slate-600);
   font-weight: 600;
   font-size: 12px;
   padding: 3px 8px;
@@ -807,7 +807,7 @@
   border-radius: 4px;
   cursor: pointer;
 }
-.scoreRemove:hover { background: var(--color-slate-100); color: var(--color-red-600, #dc2626); }
+.scoreRemove:hover { background: var(--color-slate-100); color: var(--color-red-600); }
 .scoreRemove:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ---------- Modal ---------- */
@@ -815,7 +815,7 @@
 .modalOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
+  background: color-mix(in srgb, var(--color-slate-900) 55%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -919,15 +919,15 @@
 .error {
   margin: 0;
   padding: 8px 12px;
-  background: var(--color-red-50, #fef2f2);
-  color: var(--color-red-700, #b91c1c);
+  background: var(--color-red-50);
+  color: var(--color-red-700);
   border-radius: var(--radius-md);
   font-size: 12px;
 }
 
 .btnPrimary {
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-md);
   font-family: inherit;
@@ -1034,7 +1034,7 @@
 }
 
 .chartTargetLine {
-  stroke: var(--color-gold-500, #d4a72c);
+  stroke: var(--color-gold-500);
   stroke-width: 1.5;
   stroke-dasharray: 6 4;
 }
@@ -1042,7 +1042,7 @@
 .chartTargetLabel {
   font-size: 11px;
   font-weight: 700;
-  fill: var(--color-gold-700, #92651a);
+  fill: var(--color-gold-700);
   font-family: inherit;
 }
 
@@ -1181,8 +1181,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
 }
-.headerBtnPrimary { background: var(--color-navy-900); color: #fff; border: 1px solid var(--color-navy-900); }
-.headerBtnPrimary:hover { background: var(--color-app-primary-hover, #243b53); color: #fff; }
+.headerBtnPrimary { background: var(--color-app-primary); color: var(--color-white); border: 1px solid var(--color-navy-900); }
+.headerBtnPrimary:hover { background: var(--color-app-primary-hover); color: var(--color-white); }
 
 /* ---------- Snapshot tiles ---------- */
 
@@ -1203,7 +1203,7 @@
 }
 .tileLabel { font-size: 12px; font-weight: 600; color: var(--fg2); }
 .tileValue { font-size: 24px; font-weight: 700; line-height: 1.15; color: var(--color-navy-900); }
-.tileGood { color: var(--color-success-fg, #047857); }
+.tileGood { color: var(--color-emerald-700); }
 .tileBad { color: var(--color-diff-hard-fg); }
 .tileSub { font-size: 12px; color: var(--fg3); overflow-wrap: anywhere; }
 
@@ -1234,7 +1234,7 @@
   white-space: nowrap;
 }
 .tab:hover { color: var(--fg1); }
-.tab[aria-current="page"] { color: var(--color-navy-900); border-bottom-color: var(--color-gold-500, #d4a72c); }
+.tab[aria-current="page"] { color: var(--color-navy-900); border-bottom-color: var(--color-gold-500); }
 .tab:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: -2px; }
 
 /* ---------- Card bits used by the tabs ---------- */

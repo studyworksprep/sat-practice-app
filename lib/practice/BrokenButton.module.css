@@ -7,9 +7,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: var(--bg-card, #fff);
-  color: var(--text-muted, #6b6452);
-  border: 1px solid var(--border, #e0d8c4);
+  background: var(--color-white);
+  color: var(--color-paper-700);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 4px 10px;
   font-size: 12px;
@@ -19,25 +19,25 @@
 }
 
 .iconBtn:hover {
-  background: var(--bg-hover, #f7f4ec);
-  color: var(--text, #1a1a1a);
+  background: var(--color-paper-50);
+  color: var(--text);
 }
 
 .iconBtnBroken {
-  color: var(--color-gold-700, #a88229);
-  background: rgba(201, 154, 46, 0.08);
-  border-color: var(--color-gold-500, #c99a2e);
+  color: var(--color-gold-700);
+  background: color-mix(in srgb, var(--color-gold-600) 8%, transparent);
+  border-color: var(--color-gold-500);
 }
 
 .iconBtnBroken:hover {
-  background: rgba(201, 154, 46, 0.14);
-  color: var(--color-gold-800, #8a6a1f);
+  background: color-mix(in srgb, var(--color-gold-600) 14%, transparent);
+  color: var(--color-gold-800);
 }
 
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: color-mix(in srgb, var(--color-slate-900) 45%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -47,10 +47,10 @@
 }
 
 .modal {
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border, #e0d8c4);
+  background: var(--color-white);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg, 12px);
-  box-shadow: var(--shadow-lg, 0 16px 50px rgba(0, 0, 0, 0.22));
+  box-shadow: var(--shadow-lg, 0 16px 50px color-mix(in srgb, var(--color-black) 22%, transparent));
   width: 100%;
   max-width: 1080px;
   max-height: 92vh;
@@ -64,8 +64,8 @@
   justify-content: space-between;
   align-items: flex-start;
   padding: 18px 22px 12px;
-  border-bottom: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-subtle, #f9f9f9);
+  border-bottom: 1px solid var(--border);
+  background: var(--color-gray-50);
   position: sticky;
   top: 0;
   z-index: 1;
@@ -75,12 +75,12 @@
   font-family: var(--font-serif, Georgia, serif);
   font-size: 19px;
   font-weight: 600;
-  color: var(--color-navy-700, #1f2a44);
+  color: var(--color-navy-700);
 }
 
 .subtitle {
   font-size: 12px;
-  color: var(--text-muted, #6b6452);
+  color: var(--color-paper-700);
   margin-top: 2px;
   letter-spacing: 0.02em;
 }
@@ -103,13 +103,13 @@
   line-height: 1;
   padding: 4px 8px;
   border-radius: 6px;
-  color: var(--text-muted, #6b6452);
+  color: var(--color-paper-700);
   cursor: pointer;
 }
 
 .closeBtn:hover {
-  background: var(--bg-hover, #f7f4ec);
-  color: var(--text, #1a1a1a);
+  background: var(--color-paper-50);
+  color: var(--text);
 }
 
 .body {
@@ -130,7 +130,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted, #6b6452);
+  color: var(--color-paper-700);
 }
 
 .fieldGrid {
@@ -157,7 +157,7 @@
 .fieldColHead {
   font-size: 11px;
   font-weight: 600;
-  color: var(--text-muted, #6b6452);
+  color: var(--color-paper-700);
   display: flex;
   justify-content: space-between;
 }
@@ -165,7 +165,7 @@
 .fieldNullNote {
   font-weight: 400;
   font-style: italic;
-  color: var(--text-muted, #999);
+  color: var(--color-gray-400);
 }
 
 .textarea {
@@ -175,9 +175,9 @@
   line-height: 1.5;
   padding: 8px 10px;
   border-radius: 6px;
-  border: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-card, #fff);
-  color: var(--text, #1a1a1a);
+  border: 1px solid var(--border);
+  background: var(--color-white);
+  color: var(--text);
   resize: vertical;
   /* Wrap long HTML lines so the editor stays readable in the
      narrow column. The DB stores the unwrapped string verbatim;
@@ -189,12 +189,12 @@
 
 .textarea:focus {
   outline: none;
-  border-color: var(--color-navy-500, #627d98);
+  border-color: var(--color-navy-500);
 }
 
 .preview {
-  background: var(--bg-subtle, #fafafa);
-  border: 1px solid var(--border, #eee);
+  background: var(--color-gray-50);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px 10px;
   font-size: 14px;
@@ -211,8 +211,8 @@
   font-size: 10.5px;
   line-height: 1.45;
   padding: 8px 10px;
-  background: #1f2a44;
-  color: #d6e0ff;
+  background: var(--color-slate-800);
+  color: var(--color-indigo-100);
   border-radius: 6px;
   /* Wrap, don't scroll. The rendered SVG strings are very long
      single-line blobs; horizontal scrolling makes them painful
@@ -226,7 +226,7 @@
 }
 
 .taxonomy {
-  border-top: 1px solid var(--border, #e0d8c4);
+  border-top: 1px solid var(--border);
   padding-top: 14px;
   margin-top: 4px;
   display: flex;
@@ -239,7 +239,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted, #6b6452);
+  color: var(--color-paper-700);
 }
 
 .taxonomyGrid {
@@ -261,7 +261,7 @@
   flex-direction: column;
   gap: 4px;
   font-size: 12px;
-  color: var(--text-muted, #6b6452);
+  color: var(--color-paper-700);
 }
 
 .input {
@@ -269,15 +269,15 @@
   font-size: 13px;
   padding: 6px 8px;
   border-radius: 6px;
-  border: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-card, #fff);
-  color: var(--text, #1a1a1a);
+  border: 1px solid var(--border);
+  background: var(--color-white);
+  color: var(--text);
   font-family: inherit;
 }
 
 .input:focus {
   outline: none;
-  border-color: var(--color-navy-500, #627d98);
+  border-color: var(--color-navy-500);
 }
 
 .brokenToggle {
@@ -285,15 +285,15 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: var(--text, #1a1a1a);
+  color: var(--text);
   margin-top: 2px;
   cursor: pointer;
 }
 
 .footer {
   padding: 14px 22px 18px;
-  border-top: 1px solid var(--border, #e0d8c4);
-  background: var(--bg-subtle, #fafafa);
+  border-top: 1px solid var(--border);
+  background: var(--color-gray-50);
   position: sticky;
   bottom: 0;
   display: flex;
@@ -319,23 +319,23 @@
 }
 
 .btnPrimary {
-  background: var(--color-navy-700, #1f2a44);
-  color: #fff;
-  border-color: var(--color-navy-700, #1f2a44);
+  background: var(--color-navy-700);
+  color: var(--color-white);
+  border-color: var(--color-navy-700);
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: var(--color-navy-800, #182238);
+  background: var(--color-app-primary-hover);
 }
 
 .btnSecondary {
-  background: var(--bg-card, #fff);
-  color: var(--text, #1a1a1a);
-  border-color: var(--border, #e0d8c4);
+  background: var(--color-white);
+  color: var(--text);
+  border-color: var(--border);
 }
 
 .btnSecondary:hover:not(:disabled) {
-  background: var(--bg-hover, #f7f4ec);
+  background: var(--color-paper-50);
 }
 
 .btnPrimary:disabled,
@@ -346,18 +346,18 @@
 
 .error {
   font-size: 13px;
-  color: var(--color-danger, #b3261e);
-  background: rgba(179, 38, 30, 0.06);
-  border: 1px solid rgba(179, 38, 30, 0.2);
+  color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-red-700) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-red-700) 20%, transparent);
   border-radius: 6px;
   padding: 8px 12px;
 }
 
 .saved {
   font-size: 13px;
-  color: var(--color-diff-easy-fg, #166534);
-  background: var(--color-success-bg, rgba(91, 168, 118, 0.14));
-  border: 1px solid var(--color-success, #5ba876);
+  color: var(--color-diff-easy-fg);
+  background: var(--color-success-bg);
+  border: 1px solid var(--color-success);
   border-radius: 6px;
   padding: 8px 12px;
 }

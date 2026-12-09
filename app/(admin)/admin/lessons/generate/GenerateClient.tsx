@@ -446,7 +446,7 @@ const S: Record<string, React.CSSProperties> = {
   saved: { color: 'var(--color-diff-easy-fg)', fontSize: 13, fontWeight: 600 },
   error: {
     padding: '10px 14px',
-    background: 'var(--color-danger-bg, #fee2e2)',
+    background: 'var(--color-danger-bg)',
     color: 'var(--color-danger)',
     border: '1px solid var(--color-danger)',
     borderRadius: 'var(--radius-md)',

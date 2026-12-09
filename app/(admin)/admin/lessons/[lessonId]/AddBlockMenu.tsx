@@ -115,7 +115,7 @@ const S: Record<string, React.CSSProperties> = {
     background: 'var(--card)',
     border: '1px solid var(--border-strong)',
     borderRadius: 'var(--radius-md)',
-    boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+    boxShadow: '0 8px 24px color-mix(in srgb, var(--color-black) 12%, transparent)',
     padding: 6,
     display: 'flex',
     flexDirection: 'column',

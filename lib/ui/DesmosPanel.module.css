@@ -50,14 +50,14 @@
   justify-content: center;
   gap: 8px;
   padding: 28px;
-  border: 1px dashed var(--border, #d1d5db);
-  background: var(--card, #fff);
-  color: var(--fg2, #374151);
+  border: 1px dashed var(--border);
+  background: var(--card);
+  color: var(--fg2);
   text-align: center;
 }
 
 .statusTitle {
-  color: var(--fg1, #111827);
+  color: var(--fg1);
   font-size: 15px;
 }
 

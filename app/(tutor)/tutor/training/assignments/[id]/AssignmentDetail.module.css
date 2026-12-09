@@ -5,7 +5,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1080px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -176,7 +176,7 @@
   padding: 10px 20px;
   font-weight: 700;
   font-size: 13px;
-  color: #fff;
+  color: var(--color-white);
   background: var(--color-app-accent);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-md);
@@ -190,7 +190,7 @@
 }
 .startBtn:hover:not(:disabled) {
   background: var(--color-app-accent-hover);
-  color: #fff;
+  color: var(--color-white);
 }
 .startBtn:disabled { opacity: 0.55; cursor: not-allowed; }
 
@@ -236,8 +236,8 @@
   border: 1px solid var(--border);
   flex-shrink: 0;
 }
-.qRowCorrect .qIndex { background: var(--color-diff-easy-fg); color: #fff; border-color: var(--color-diff-easy-fg); }
-.qRowWrong   .qIndex { background: var(--color-diff-hard-fg); color: #fff; border-color: var(--color-diff-hard-fg); }
+.qRowCorrect .qIndex { background: var(--color-diff-easy-fg); color: var(--color-white); border-color: var(--color-diff-easy-fg); }
+.qRowWrong   .qIndex { background: var(--color-diff-hard-fg); color: var(--color-white); border-color: var(--color-diff-hard-fg); }
 
 .qInfo {
   flex: 1;
@@ -264,7 +264,7 @@
   font-weight: 700;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  color: #fff;
+  color: var(--color-white);
   flex-shrink: 0;
   text-transform: uppercase;
   letter-spacing: 0.04em;

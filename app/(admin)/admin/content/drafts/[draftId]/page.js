@@ -116,14 +116,14 @@ export default async function DraftEditorPage({ params }) {
         </div>
         <div style={S.pane}>
           <h2 style={S.paneTitle}>Draft (proposed)</h2>
-          <Card style={{ padding: '1rem', borderColor: 'var(--color-app-primary, #102a43)', borderWidth: 2, borderStyle: 'solid' }}>
+          <Card style={{ padding: '1rem', borderColor: 'var(--color-app-primary)', borderWidth: 2, borderStyle: 'solid' }}>
             <QuestionRenderer mode="teacher" question={mergedVM.question} result={mergedVM.result} />
           </Card>
         </div>
       </section>
 
       {isPromoted ? (
-        <Card style={{ padding: '1rem', background: '#f3f4f6', marginTop: '1.5rem' }}>
+        <Card style={{ padding: '1rem', background: 'var(--color-gray-100)', marginTop: '1.5rem' }}>
           This draft was promoted on {formatDate(draft.promoted_at)}. It&apos;s
           read-only from here — edit <code>questions_v2</code> directly (or
           create a new draft) to propose further changes.
@@ -263,41 +263,41 @@ function buildVM(source, rendered, current) {
 
 const S = {
   main: { maxWidth: 1400, margin: '2rem auto', padding: '0 1.5rem', fontFamily: 'system-ui, sans-serif' },
-  backLink: { color: 'var(--color-app-primary, #102a43)', textDecoration: 'none', fontSize: '0.9rem' },
+  backLink: { color: 'var(--color-app-primary)', textDecoration: 'none', fontSize: '0.9rem' },
   header: {
     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
     gap: '1rem', marginBottom: '1.5rem', paddingBottom: '0.75rem',
-    borderBottom: '1px solid #e5e7eb',
+    borderBottom: '1px solid var(--color-gray-200)',
   },
   h1: { fontSize: '1.5rem', fontWeight: 700, margin: 0 },
-  sub: { color: '#6b7280', fontSize: '0.875rem', marginTop: '0.25rem' },
+  sub: { color: 'var(--color-gray-500)', fontSize: '0.875rem', marginTop: '0.25rem' },
   panes: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' },
   pane: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
-  paneTitle: { fontSize: '0.85rem', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0, fontWeight: 600 },
+  paneTitle: { fontSize: '0.85rem', color: 'var(--color-gray-500)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0, fontWeight: 600 },
   form: { display: 'flex', flexDirection: 'column', gap: '0.75rem' },
-  label: { display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem', fontWeight: 600, color: '#374151' },
+  label: { display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-gray-700)' },
   textarea: {
     padding: '0.5rem 0.75rem',
-    border: '1px solid #d1d5db', borderRadius: 6,
+    border: '1px solid var(--color-gray-300)', borderRadius: 6,
     fontSize: '0.95rem', lineHeight: 1.4, resize: 'vertical', fontWeight: 400,
   },
-  select: { padding: '0.375rem 0.5rem', border: '1px solid #d1d5db', borderRadius: 6, fontSize: '0.95rem', fontWeight: 400 },
-  rowNote: { color: '#6b7280', fontSize: '0.8rem' },
+  select: { padding: '0.375rem 0.5rem', border: '1px solid var(--color-gray-300)', borderRadius: 6, fontSize: '0.95rem', fontWeight: 400 },
+  rowNote: { color: 'var(--color-gray-500)', fontSize: '0.8rem' },
   primaryBtn: {
-    padding: '0.5rem 1rem', background: 'var(--color-app-primary, #102a43)', color: 'white',
+    padding: '0.5rem 1rem', background: 'var(--color-app-primary)', color: 'white',
     border: 'none', borderRadius: 6, fontWeight: 600, cursor: 'pointer',
   },
   promoteBtn: {
-    padding: '0.5rem 1rem', background: '#16a34a', color: 'white',
+    padding: '0.5rem 1rem', background: 'var(--color-green-600)', color: 'white',
     border: 'none', borderRadius: 6, fontWeight: 600, cursor: 'pointer',
   },
   dangerBtn: {
-    padding: '0.5rem 1rem', background: 'white', color: '#991b1b',
-    border: '1px solid #fca5a5', borderRadius: 6, fontWeight: 600, cursor: 'pointer',
+    padding: '0.5rem 1rem', background: 'white', color: 'var(--color-red-800)',
+    border: '1px solid var(--color-red-300)', borderRadius: 6, fontWeight: 600, cursor: 'pointer',
   },
   secondaryBtn: {
-    padding: '0.375rem 0.75rem', background: 'white', color: '#374151',
-    border: '1px solid #d1d5db', borderRadius: 6, fontWeight: 500,
+    padding: '0.375rem 0.75rem', background: 'white', color: 'var(--color-gray-700)',
+    border: '1px solid var(--color-gray-300)', borderRadius: 6, fontWeight: 500,
     textDecoration: 'none', fontSize: '0.9rem',
   },
 };

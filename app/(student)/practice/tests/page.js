@@ -416,7 +416,7 @@ function TrendChart({ attempts, floor, ceil, step, labelOf }) {
                 y={y}
                 width={barW}
                 height={Math.max(h, 2)}
-                fill="var(--color-app-accent, #0a66c2)"
+                fill="var(--color-app-accent)"
                 opacity="0.85"
                 rx="3"
               />

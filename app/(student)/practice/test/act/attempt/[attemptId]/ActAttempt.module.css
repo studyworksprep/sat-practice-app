@@ -62,7 +62,7 @@
 .breakCard {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--color-slate-50, #f8fafc);
+  background: var(--color-slate-50);
   padding: var(--s3) var(--s4);
   margin-bottom: var(--s4);
   display: grid;
@@ -128,7 +128,7 @@
   justify-content: center;
   font-size: 12px;
   font-weight: 700;
-  background: var(--color-slate-100, #f1f5f9);
+  background: var(--color-slate-100);
   color: var(--fg2);
 }
 .sectionName { font-weight: 600; color: var(--fg1); font-size: 14px; }
@@ -140,12 +140,12 @@
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--color-slate-100, #f1f5f9);
+  background: var(--color-slate-100);
   color: var(--fg3);
   white-space: nowrap;
 }
-.pillDone { background: var(--color-success-bg, #dcfce7); color: var(--color-diff-easy-fg, #166534); }
-.pillNext { background: var(--tile-navy-bg, #f0f4f8); color: var(--tile-navy-fg, #243b53); }
+.pillDone { background: var(--color-success-bg); color: var(--color-diff-easy-fg); }
+.pillNext { background: var(--tile-navy-bg); color: var(--tile-navy-fg); }
 
 .rulesLabel {
   font-size: 11px;
@@ -170,8 +170,8 @@
   margin-bottom: var(--s3);
   padding: 8px 12px;
   border-radius: var(--radius-md);
-  background: var(--color-danger-bg, #fee2e2);
-  color: var(--color-diff-hard-fg, #b91c1c);
+  background: var(--color-danger-bg);
+  color: var(--color-diff-hard-fg);
   font-size: 13px;
 }
 
@@ -201,7 +201,7 @@
 }
 .btnPrimary {
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border-color: var(--color-app-accent);
 }
 .btnPrimary:hover:not(:disabled) {
@@ -220,7 +220,7 @@
   color: var(--fg3);
   margin-left: auto;
 }
-.btnGhost:hover:not(:disabled) { color: var(--color-diff-hard-fg, #b91c1c); }
+.btnGhost:hover:not(:disabled) { color: var(--color-diff-hard-fg); }
 
 @media (max-width: 560px) {
   .card { padding: 24px 18px; }

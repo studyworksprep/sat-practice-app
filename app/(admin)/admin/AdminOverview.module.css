@@ -5,7 +5,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1180px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: flex;
@@ -123,7 +123,7 @@
   transition: height var(--dur-slow) var(--ease-std);
 }
 
-.barSegmentTest     { background: #8b5cf6; }
+.barSegmentTest     { background: var(--color-violet-500); }
 .barSegmentPractice { background: var(--color-app-accent); }
 
 .barLabel {
@@ -163,7 +163,7 @@
   border-radius: 3px;
 }
 
-.legendDotTest     { background: #8b5cf6; }
+.legendDotTest     { background: var(--color-violet-500); }
 .legendDotPractice { background: var(--color-app-accent); }
 
 .legendTotal {

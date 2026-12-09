@@ -5,7 +5,7 @@
    so the two surfaces feel identical when navigated between. */
 
 .container {
-  max-width: 1280px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -283,7 +283,7 @@
 }
 .revealBtn:hover {
   background: var(--color-app-accent);
-  color: var(--bg-white, #fff);
+  color: var(--bg-white);
   border-color: var(--color-app-accent);
 }
 
@@ -387,7 +387,7 @@
   background: var(--fg1);
   color: var(--bg);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-black) 18%, transparent);
   font-size: 12px;
   line-height: 1.5;
   display: grid;

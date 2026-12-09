@@ -3,7 +3,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1180px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -100,7 +100,7 @@
   padding: 8px 16px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--bg-white, #fff);
+  color: var(--bg-white);
   background: var(--color-app-accent);
   border: 1px solid var(--color-app-accent);
   border-radius: 999px;
@@ -297,7 +297,7 @@
 }
 .submitOnBehalfError {
   font-size: 11px;
-  color: #b91c1c;
+  color: var(--color-red-700);
 }
 
 .deleteAssignmentForm {
@@ -309,7 +309,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: #b91c1c;
+  color: var(--color-red-700);
   background: transparent;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -323,7 +323,7 @@
   display: block;
   margin-top: 4px;
   font-size: 12px;
-  color: #b91c1c;
+  color: var(--color-red-700);
 }
 
 .email {

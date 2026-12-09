@@ -9,23 +9,23 @@
   max-width: 360px;
   padding: 10px 12px 10px 14px;
   border-radius: 12px;
-  background: var(--color-navy-900, #102a43);
-  color: #fff;
-  box-shadow: 0 8px 24px rgba(16, 42, 67, 0.25);
+  background: var(--color-navy-900);
+  color: var(--color-white);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-navy-900) 25%, transparent);
   font-size: 0.85rem;
   line-height: 1.4;
 }
 .text { flex: 1 1 auto; }
-.link { color: #fff; font-weight: 600; text-decoration: underline; }
+.link { color: var(--color-white); font-weight: 600; text-decoration: underline; }
 .close {
   appearance: none;
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.8);
+  color: color-mix(in srgb, var(--color-white) 80%, transparent);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
   padding: 2px 4px;
 }
-.close:hover { color: #fff; }
+.close:hover { color: var(--color-white); }
 @media (max-width: 480px) { .nudge { left: 16px; right: 16px; max-width: none; } }

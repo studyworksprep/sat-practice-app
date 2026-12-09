@@ -4,7 +4,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1120px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: 32px 24px 64px;
   display: flex;

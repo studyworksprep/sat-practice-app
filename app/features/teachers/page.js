@@ -288,11 +288,11 @@ const slides = [
         ]}
         note={{
           title: 'Studyworks Prep educators',
-          text: <>Teachers with <a href="https://www.studyworksprep.com" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: 'var(--color-app-primary, #102a43)' }}>Studyworks Prep</a> get full access at no cost, along with the students Studyworks sponsors.</>,
-          bg: 'rgba(16,42,67,0.05)',
-          border: 'rgba(16,42,67,0.2)',
-          titleColor: 'var(--color-app-primary, #102a43)',
-          textColor: '#64748b',
+          text: <>Teachers with <a href="https://www.studyworksprep.com" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: 'var(--color-app-primary)' }}>Studyworks Prep</a> get full access at no cost, along with the students Studyworks sponsors.</>,
+          bg: 'color-mix(in srgb, var(--color-navy-900) 5%, transparent)',
+          border: 'color-mix(in srgb, var(--color-navy-900) 20%, transparent)',
+          titleColor: 'var(--color-app-primary)',
+          textColor: 'var(--color-slate-500)',
         }}
       />
     ),

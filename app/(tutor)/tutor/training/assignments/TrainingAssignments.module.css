@@ -7,7 +7,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1180px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -174,7 +174,7 @@
 }
 .pendingCard:hover {
   border-color: var(--color-app-accent);
-  box-shadow: 0 4px 14px rgba(31, 41, 55, 0.07);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-gray-800) 7%, transparent);
   color: inherit;
 }
 
@@ -228,7 +228,7 @@
 }
 .completedCard:hover {
   border-color: var(--color-app-accent);
-  box-shadow: 0 4px 14px rgba(31, 41, 55, 0.07);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-gray-800) 7%, transparent);
   color: inherit;
 }
 
@@ -324,7 +324,7 @@
 .diffBarFill {
   height: 100%;
   border-radius: 999px;
-  background: var(--color-slate-300, #cbd5e1);
+  background: var(--color-slate-300);
 }
 .diffBarGood { background: var(--color-diff-easy-fg); }
 .diffBarOk   { background: var(--color-diff-med-fg); }

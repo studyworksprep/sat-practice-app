@@ -202,15 +202,15 @@ function displayLink(id, profile, label = null) {
 
 const S = {
   main: { maxWidth: 1100, margin: '2rem auto', padding: '0 1.5rem', fontFamily: 'system-ui, sans-serif' },
-  breadcrumb: { marginBottom: '1rem', fontSize: '0.85rem', color: '#6b7280' },
-  crumbLink: { color: 'var(--color-app-primary, #102a43)', textDecoration: 'none' },
+  breadcrumb: { marginBottom: '1rem', fontSize: '0.85rem', color: 'var(--color-gray-500)' },
+  crumbLink: { color: 'var(--color-app-primary)', textDecoration: 'none' },
   header: { marginBottom: '1.5rem' },
   h1: { fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.25rem' },
-  sub: { color: '#4b5563', marginTop: 0 },
-  section: { marginBottom: '1.5rem', padding: '1.25rem', background: 'white', border: '1px solid #e5e7eb', borderRadius: 10 },
-  h2: { fontSize: '1rem', fontWeight: 600, marginTop: 0, marginBottom: '1rem', color: '#111827' },
+  sub: { color: 'var(--color-gray-600)', marginTop: 0 },
+  section: { marginBottom: '1.5rem', padding: '1.25rem', background: 'white', border: '1px solid var(--color-gray-200)', borderRadius: 10 },
+  h2: { fontSize: '1rem', fontWeight: 600, marginTop: 0, marginBottom: '1rem', color: 'var(--color-gray-900)' },
   addRow: { display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' },
-  select: { padding: '0.4rem 0.6rem', border: '1px solid #d1d5db', borderRadius: 6, fontSize: '0.85rem', background: 'white', minWidth: 200 },
-  userLink: { color: 'var(--color-app-primary, #102a43)', textDecoration: 'none' },
-  empty: { color: '#9ca3af', fontStyle: 'italic', fontSize: '0.85rem', padding: '0.75rem 0' },
+  select: { padding: '0.4rem 0.6rem', border: '1px solid var(--color-gray-300)', borderRadius: 6, fontSize: '0.85rem', background: 'white', minWidth: 200 },
+  userLink: { color: 'var(--color-app-primary)', textDecoration: 'none' },
+  empty: { color: 'var(--color-gray-400)', fontStyle: 'italic', fontSize: '0.85rem', padding: '0.75rem 0' },
 };

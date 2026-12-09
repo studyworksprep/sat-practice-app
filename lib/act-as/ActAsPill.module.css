@@ -5,7 +5,7 @@
   position: fixed;
   inset: 0 0 auto 0;
   height: 3px;
-  background: var(--color-app-highlight, #f0b429);
+  background: var(--color-app-highlight);
   z-index: 2000;
   pointer-events: none;
 }
@@ -23,10 +23,10 @@
   max-width: calc(100vw - 16px);
   padding: 5px 5px 5px 10px;
   border-radius: var(--radius-pill, 999px);
-  background: var(--color-navy-900, #102a43);
-  color: #fff;
-  border: 1px solid var(--color-app-highlight, #f0b429);
-  box-shadow: var(--shadow-lg, 0 8px 30px rgba(16, 42, 67, 0.12));
+  background: var(--color-navy-900);
+  color: var(--color-white);
+  border: 1px solid var(--color-app-highlight);
+  box-shadow: var(--shadow-lg, 0 8px 30px color-mix(in srgb, var(--color-navy-900) 12%, transparent));
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.2;
@@ -58,7 +58,7 @@
   flex: none;
   width: 6px;
   height: 14px;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.55) 1px, transparent 1.5px);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--color-white) 55%, transparent) 1px, transparent 1.5px);
   background-size: 3px 4px;
 }
 
@@ -74,7 +74,7 @@
 }
 
 .role {
-  color: rgba(255, 255, 255, 0.72);
+  color: color-mix(in srgb, var(--color-white) 72%, transparent);
 }
 
 .form {
@@ -88,15 +88,15 @@
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-pill, 999px);
-  background: var(--color-app-highlight, #f0b429);
-  color: var(--color-navy-950, #0a1929);
+  background: var(--color-app-highlight);
+  color: var(--color-navy-950);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .exit:hover {
-  background: var(--color-app-highlight-hover, #f7c948);
+  background: var(--color-app-highlight-hover);
 }
 
 .exit:disabled {
@@ -105,7 +105,7 @@
 }
 
 .exit:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--color-white);
   outline-offset: 2px;
 }
 

@@ -206,7 +206,7 @@ const S: Record<string, React.CSSProperties> = {
     padding: 10,
     border: '1px solid var(--color-app-accent)',
     borderRadius: 'var(--radius-md)',
-    background: 'var(--color-app-accent-bg, #eef)',
+    background: 'var(--color-app-accent-bg)',
     display: 'flex',
     flexDirection: 'column',
     gap: 6,

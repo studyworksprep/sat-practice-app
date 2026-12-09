@@ -43,8 +43,8 @@
 }
 
 .muted { color: var(--fg3); font-size: 13px; }
-.error { color: var(--danger, #c0392b); font-size: 13px; margin: 8px 0 0; }
-.ok { color: var(--success, #1e8e5a); font-size: 13px; margin: 8px 0 0; }
+.error { color: var(--danger); font-size: 13px; margin: 8px 0 0; }
+.ok { color: var(--success); font-size: 13px; margin: 8px 0 0; }
 
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 .fieldLabel { font-size: 13px; font-weight: 550; }
@@ -90,8 +90,8 @@
   color: inherit;
   font: inherit;
 }
-.flowCard:hover { border-color: var(--accent, #3b82f6); }
-.flowCardActive { border-color: var(--accent, #3b82f6); box-shadow: 0 0 0 1px var(--accent, #3b82f6); }
+.flowCard:hover { border-color: var(--accent); }
+.flowCardActive { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .flowTitle { font-weight: 600; margin-bottom: 4px; }
 .flowWhen { font-size: 12px; color: var(--fg3); line-height: 1.45; }
 
@@ -106,9 +106,9 @@
   border: 1px solid var(--border);
 }
 .pillPending  { color: var(--fg2); }
-.pillVerified { color: #1e6fbf; border-color: #1e6fbf55; }
-.pillPromoted { color: #1e8e5a; border-color: #1e8e5a55; }
-.pillRejected { color: #c0392b; border-color: #c0392b55; }
+.pillVerified { color: var(--color-sky-700); border-color: color-mix(in srgb, var(--color-sky-700) 33.3%, transparent); }
+.pillPromoted { color: var(--color-emerald-600); border-color: color-mix(in srgb, var(--color-emerald-600) 33.3%, transparent); }
+.pillRejected { color: var(--color-orange-700); border-color: color-mix(in srgb, var(--color-orange-700) 33.3%, transparent); }
 
 .flagList { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--fg2); }
 
@@ -159,8 +159,8 @@
   margin-bottom: 8px;
 }
 .gridCounter { font-size: 13px; font-variant-numeric: tabular-nums; }
-.gridCounterOk { color: #1e8e5a; font-weight: 600; }
-.gridCounterOff { color: #b26b00; font-weight: 600; }
+.gridCounterOk { color: var(--color-emerald-600); font-weight: 600; }
+.gridCounterOff { color: var(--color-yellow-700); font-weight: 600; }
 .gridCells {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
@@ -174,13 +174,13 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  background: color-mix(in srgb, #1e8e5a 12%, transparent);
+  background: color-mix(in srgb, var(--color-emerald-600) 12%, transparent);
   color: inherit;
   font-family: inherit;
 }
 .cellWrong {
-  background: color-mix(in srgb, #c0392b 16%, transparent);
-  border-color: color-mix(in srgb, #c0392b 45%, var(--border));
+  background: color-mix(in srgb, var(--color-orange-700) 16%, transparent);
+  border-color: color-mix(in srgb, var(--color-orange-700) 45%, var(--border));
 }
 .cellChosen { font-size: 11px; display: block; color: var(--fg3); }
 
@@ -196,7 +196,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--card);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-black) 18%, transparent);
 }
 .popoverBtn {
   border: 1px solid var(--border);
@@ -208,13 +208,13 @@
   padding: 4px 7px;
   cursor: pointer;
 }
-.popoverBtn:hover { border-color: var(--accent, #3b82f6); }
+.popoverBtn:hover { border-color: var(--accent); }
 
 /* ── Diff report ────────────────────────────────────────────── */
 
 .diffBox {
-  border: 1px solid color-mix(in srgb, #b26b00 45%, var(--border));
-  background: color-mix(in srgb, #b26b00 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-yellow-700) 45%, var(--border));
+  background: color-mix(in srgb, var(--color-yellow-700) 8%, transparent);
   border-radius: 8px;
   padding: 12px;
   margin-top: 12px;

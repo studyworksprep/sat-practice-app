@@ -217,7 +217,7 @@
 
 .bubbleFlagged {
   border-color: var(--color-amber);
-  background: rgba(194, 153, 62, 0.14);
+  background: color-mix(in srgb, var(--color-amber) 14%, transparent);
   color: var(--color-diff-med-fg);
 }
 
@@ -245,7 +245,7 @@
   padding: var(--s3) var(--s5);
   background: var(--card);
   border-top: 1px solid var(--border);
-  box-shadow: 0 -2px 8px rgba(16, 42, 67, 0.04);
+  box-shadow: 0 -2px 8px color-mix(in srgb, var(--color-navy-900) 4%, transparent);
 }
 
 .navBtnSecondary {
@@ -274,7 +274,7 @@
   justify-content: center;
   padding: 12px 28px;
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-md);
   font-family: inherit;

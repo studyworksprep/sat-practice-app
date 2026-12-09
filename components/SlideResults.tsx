@@ -65,7 +65,7 @@ export function SlideResults({
               justifyContent: 'flex-end',
               gap: 4,
               padding: '18px 16px',
-              background: 'var(--bg-tint, #f4f6fa)',
+              background: 'var(--bg-tint)',
               border: '1px solid var(--border)',
               borderRadius: 12,
               textAlign: 'center',

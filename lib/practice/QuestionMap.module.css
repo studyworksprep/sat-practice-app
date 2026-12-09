@@ -251,7 +251,7 @@
   background: var(--color-navy-900);
   border-color: var(--color-navy-900);
   color: var(--bg-white);
-  box-shadow: 0 4px 14px rgba(16, 42, 67, 0.20);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-navy-900) 20%, transparent);
   transform: translateY(-1px);
 }
 .cellCurrent:hover { color: var(--bg-white); }
@@ -312,16 +312,16 @@
   border-radius: 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--card, #fff);
+  background: var(--card);
   box-shadow: var(--shadow-lg);
   font-family: var(--font-sans);
 }
-.modal::backdrop { background: rgb(16 42 67 / 42%); }
+.modal::backdrop { background: color-mix(in srgb, var(--color-navy-900) 42%, transparent); }
 .modalBody { padding: 18px; }
 .modal .track { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
 .modal .cell, .modal .finishPill, .modal .closeBtn { min-height: 44px; }
 .modalBody > .stripLegend { gap: 6px 12px; margin-bottom: 12px; }
-.legendFlag { width: 9px; height: 9px; border-radius: 50%; background: var(--color-amber, #c48d24); }
+.legendFlag { width: 9px; height: 9px; border-radius: 50%; background: var(--color-amber); }
 .modalHeader .stripCount { margin-top: 3px; }
 @media (max-width: 75rem), (pointer: coarse) and (max-width: 90rem) {
   .toolbarMap { display: none; }

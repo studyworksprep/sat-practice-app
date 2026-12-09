@@ -211,7 +211,7 @@ const S: Record<string, React.CSSProperties> = {
     padding: 12,
     border: '1px solid var(--color-app-accent)',
     borderRadius: 'var(--radius-md)',
-    background: 'var(--color-app-accent-bg, #eef)',
+    background: 'var(--color-app-accent-bg)',
   },
   calcHost: {
     // DesmosPanel fills its slot via height:100%, so it needs a parent
@@ -229,7 +229,7 @@ const S: Record<string, React.CSSProperties> = {
     fontSize: 13,
     lineHeight: 1.5,
     color: 'var(--color-danger)',
-    background: 'var(--color-danger-bg, #fee2e2)',
+    background: 'var(--color-danger-bg)',
   },
   captureRow: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   capturedList: {

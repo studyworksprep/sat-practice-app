@@ -289,11 +289,11 @@ const S: Record<string, React.CSSProperties> = {
     fontFamily: 'inherit',
     lineHeight: 1,
   },
-  btnActive: { background: 'var(--color-app-accent-bg, #eef)', borderColor: 'var(--color-app-accent)', color: 'var(--color-app-accent)' },
+  btnActive: { background: 'var(--color-app-accent-bg)', borderColor: 'var(--color-app-accent)', color: 'var(--color-app-accent)' },
   btnPrimary: {
-    background: 'var(--color-app-accent, #102a43)',
-    borderColor: 'var(--color-app-accent, #102a43)',
-    color: '#fff',
+    background: 'var(--color-app-accent)',
+    borderColor: 'var(--color-app-accent)',
+    color: 'var(--color-white)',
   },
   err: { color: 'var(--color-danger)', fontSize: 12, padding: '4px 10px' },
   popover: {
@@ -302,7 +302,7 @@ const S: Record<string, React.CSSProperties> = {
     gap: 8,
     padding: 10,
     borderBottom: '1px solid var(--border)',
-    background: 'var(--color-app-accent-bg, #eef)',
+    background: 'var(--color-app-accent-bg)',
   },
   popoverLabel: {
     fontSize: 11,

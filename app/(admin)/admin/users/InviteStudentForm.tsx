@@ -82,9 +82,9 @@ export function InviteStudentForm({ tutors }: { tutors: TutorOption[] }) {
 
 const S: Record<string, React.CSSProperties> = {
   check: { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, alignSelf: 'center' },
-  error: { color: '#991b1b', fontSize: 13, marginTop: 8 },
-  ok: { color: '#166534', fontSize: 13, marginTop: 8 },
-  warn: { color: '#92400e', fontSize: 13, marginTop: 8 },
+  error: { color: 'var(--color-red-800)', fontSize: 13, marginTop: 8 },
+  ok: { color: 'var(--color-green-800)', fontSize: 13, marginTop: 8 },
+  warn: { color: 'var(--color-amber-800)', fontSize: 13, marginTop: 8 },
   code: {
     fontFamily: 'var(--font-mono)',
     fontWeight: 700,

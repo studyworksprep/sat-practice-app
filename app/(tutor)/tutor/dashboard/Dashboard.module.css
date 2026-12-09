@@ -9,7 +9,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1280px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -135,8 +135,8 @@
   transition: background var(--dur-fast) var(--ease-std),
               border-color var(--dur-fast) var(--ease-std);
 }
-.btnPrimary { background: var(--color-app-accent); color: #fff; border-color: var(--color-app-accent); }
-.btnPrimary:hover { background: var(--color-app-accent-hover); border-color: var(--color-app-accent-hover); color: #fff; }
+.btnPrimary { background: var(--color-app-accent); color: var(--color-white); border-color: var(--color-app-accent); }
+.btnPrimary:hover { background: var(--color-app-accent-hover); border-color: var(--color-app-accent-hover); color: var(--color-white); }
 
 /* ---------- Review sub-page ---------- */
 
@@ -215,7 +215,7 @@
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md, 0 8px 24px rgba(15, 23, 42, 0.12));
+  box-shadow: var(--shadow-md, 0 8px 24px color-mix(in srgb, var(--color-slate-900) 12%, transparent));
   padding: 6px;
 }
 .finderEmpty { margin: 0; padding: 10px; font-size: 13px; color: var(--fg3); }
@@ -324,7 +324,7 @@
   font-size: 13px;
   cursor: pointer;
 }
-.activityFilters button[aria-pressed="true"] { background: var(--color-navy-900); border-color: var(--color-navy-900); color: #fff; }
+.activityFilters button[aria-pressed="true"] { background: var(--color-app-primary); border-color: var(--color-app-primary); color: var(--color-white); }
 .moreActivity { margin-top: var(--s3); }
 
 .dayGroup + .dayGroup { margin-top: var(--s3); }
@@ -343,7 +343,7 @@
 .activityTitle { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .activityStudent { color: var(--fg1); text-decoration: none; font-weight: 700; }
 .activityStudent:hover { text-decoration: underline; }
-.kindPill { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--color-slate-100, #f1f5f9); color: var(--fg2); vertical-align: 1px; }
+.kindPill { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--color-slate-100); color: var(--fg2); vertical-align: 1px; }
 .activityDetail { margin-top: 3px; font-size: 12px; color: var(--fg3); }
 .activityAction { flex-shrink: 0; padding: 10px 0 10px 10px; font-size: 13px; font-weight: 650; color: var(--color-app-accent); text-decoration: none; }
 .activityAction:hover { text-decoration: underline; }

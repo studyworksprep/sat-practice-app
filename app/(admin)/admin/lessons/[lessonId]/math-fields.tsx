@@ -178,9 +178,9 @@ const S: Record<string, React.CSSProperties> = {
     lineHeight: 1,
   },
   primary: {
-    background: 'var(--color-app-accent, #102a43)',
-    borderColor: 'var(--color-app-accent, #102a43)',
-    color: '#fff',
+    background: 'var(--color-app-accent)',
+    borderColor: 'var(--color-app-accent)',
+    color: 'var(--color-white)',
   },
   popover: {
     display: 'flex',
@@ -190,7 +190,7 @@ const S: Record<string, React.CSSProperties> = {
     marginTop: 6,
     border: '1px solid var(--color-app-accent)',
     borderRadius: 'var(--radius-md)',
-    background: 'var(--color-app-accent-bg, #eef)',
+    background: 'var(--color-app-accent-bg)',
   },
   popoverLabel: {
     fontSize: 11,

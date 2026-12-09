@@ -1,5 +1,5 @@
 .container {
-  max-width: 1080px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s4) var(--s7);
   display: flex;
@@ -38,18 +38,18 @@
 .weekHeading > strong { font: 600 clamp(1.4rem, 3vw, 1.9rem)/1.25 var(--font-serif); color: var(--fg1); }
 .phaseName { font-size: .92rem; color: var(--fg2); }
 .completeStatus, .closedStatus { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; font-weight: 600; margin-inline-start: auto; }
-.completeStatus { color: var(--color-diff-easy-fg, #067647); }
+.completeStatus { color: var(--color-diff-easy-fg); }
 .closedStatus { color: var(--fg2); }
 .weekProgress { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .8rem; }
 .meter { flex: 0 1 17rem; min-width: 0; display: flex; gap: 4px; }
 .segment, .track { height: 14px; border-radius: 4px; flex: 1; box-sizing: border-box; }
-.segment { display: grid; place-items: center; border: 1px solid var(--border-strong, #aab4bf); font: bold 11px/1 sans-serif; }
+.segment { display: grid; place-items: center; border: 1px solid var(--border-strong); font: bold 11px/1 sans-serif; }
 .segment[data-status="completed"], .fill { background: var(--color-app-accent); color: white; border-color: var(--color-app-accent); }
 .segment[data-status="skipped"], .skippedFill { background: repeating-linear-gradient(135deg, var(--border) 0 2px, transparent 2px 5px); }
 .track { display: flex; overflow: hidden; background: var(--bg); border: 1px solid var(--border); }
 .progressCaption, .taskMeta, .sectionBlock > span, .completion > span { color: var(--fg2); font-size: .87rem; }
 .taskRow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .5rem .75rem; border-top: 1px solid var(--border); padding-top: var(--s3); }
-.activityIcon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; background: var(--color-navy-50, #eff3f8); color: var(--color-app-accent); border-radius: var(--radius-md); }
+.activityIcon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; background: var(--color-navy-50); color: var(--color-app-accent); border-radius: var(--radius-md); }
 .taskText { display: grid; gap: .15rem; overflow-wrap: anywhere; }
 .taskText strong { font-size: 1.05rem; color: var(--fg1); }
 .actions, .sectionHeading, .completion { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
@@ -114,12 +114,12 @@
   border-radius: var(--radius-md);
   cursor: pointer;
 }
-.primaryBtn { border: none; background: var(--color-app-accent); color: #fff; }
+.primaryBtn { border: none; background: var(--color-app-accent); color: var(--color-white); }
 .secondaryBtn { border: 1px solid var(--color-app-accent); background: var(--bg-white); color: var(--color-app-accent); }
 .primaryBtn:disabled, .secondaryBtn:disabled { opacity: 0.55; cursor: default; }
 .linkBtn { appearance: none; background: none; border: none; padding: 0; color: var(--fg3); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.85rem; }
-.ok { margin: 0; font-size: 0.85rem; color: var(--color-diff-easy-fg, #067647); }
-.error { margin: 0; font-size: 0.85rem; color: var(--color-diff-hard-fg, #b42318); }
+.ok { margin: 0; font-size: 0.85rem; color: var(--color-diff-easy-fg); }
+.error { margin: 0; font-size: 0.85rem; color: var(--color-diff-hard-fg); }
 
 .why { margin-top: var(--s3); font-size: 0.85rem; }
 .whySummary { cursor: pointer; color: var(--color-app-accent); font-weight: 600; }

@@ -4,7 +4,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1080px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: 24px 24px 64px;
   display: flex;
@@ -205,7 +205,7 @@
   margin-top: 2px;
 }
 
-.editorErr { color: var(--color-danger-fg, #b91c1c); }
+.editorErr { color: var(--color-red-700); }
 
 .editorActions {
   display: flex;
@@ -311,8 +311,8 @@
   border-radius: var(--radius-sm);
 }
 .rowDelete:hover {
-  color: var(--color-danger-fg, #b91c1c);
-  background: var(--color-danger-soft, #fee2e2);
+  color: var(--color-red-700);
+  background: var(--color-red-100);
 }
 
 .emptyRow {
@@ -369,25 +369,25 @@
 
 .csvErr {
   font-size: 12px;
-  color: var(--color-danger-fg, #b91c1c);
+  color: var(--color-red-700);
 }
 
 /* ---------- Banners ---------- */
 
 .banner {
   padding: 10px 12px;
-  border: 1px solid var(--color-danger-fg, #b91c1c);
+  border: 1px solid var(--color-red-700);
   border-radius: var(--radius-md);
-  background: var(--color-danger-soft, #fee2e2);
-  color: var(--color-danger-fg, #b91c1c);
+  background: var(--color-red-100);
+  color: var(--color-red-700);
   font-size: 13px;
 }
 
 .bannerOk {
   padding: 10px 12px;
-  border: 1px solid var(--color-green-fg, #047857);
+  border: 1px solid var(--color-emerald-700);
   border-radius: var(--radius-md);
-  background: var(--color-green-soft, #d1fae5);
-  color: var(--color-green-fg, #047857);
+  background: var(--color-emerald-100);
+  color: var(--color-emerald-700);
   font-size: 13px;
 }

@@ -288,10 +288,10 @@ math[display="block"] {
 }
 .sw-prose .qref-active,
 .qref-active {
-  background: var(--color-warning-soft, #fef3c7);
-  color: var(--fg1, #111827);
-  box-shadow: 0 0 0 2px var(--color-warning-soft, #fef3c7);
-  text-decoration-color: var(--color-warning-border, #f59e0b);
+  background: var(--color-amber-100);
+  color: var(--fg1);
+  box-shadow: 0 0 0 2px var(--color-amber-100);
+  text-decoration-color: var(--color-amber-500);
   text-decoration-thickness: 2px;
 }
 /* Imported ACT passage pages share their exact bounds with qref overlays.
@@ -347,7 +347,7 @@ math[display="block"] {
   margin: 0 0 1em;
 }
 .sw-act-passage .qref-active {
-  background: #fff59d;
+  background: var(--color-yellow-200);
   box-shadow: none;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;

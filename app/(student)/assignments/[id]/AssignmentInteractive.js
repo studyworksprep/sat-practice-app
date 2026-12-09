@@ -22,13 +22,13 @@ export function StartAssignmentButton({ assignmentId, label, disabled, startActi
           <label style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
             Time accommodation
             <select name="time_multiplier" defaultValue={defaultTimeMultiplier} disabled={isPending}
-              style={{ padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: 6 }}>
+              style={{ padding: '0.5rem', border: '1px solid var(--color-gray-300)', borderRadius: 6 }}>
               {TIME_ACCOMMODATIONS.map(value => (
                 <option key={value} value={value}>{TIME_ACCOMMODATION_LABELS[value]}</option>
               ))}
             </select>
           </label>
-          <p style={{ fontSize: '0.8125rem', color: '#6b7280', margin: '0.375rem 0 0' }}>
+          <p style={{ fontSize: '0.8125rem', color: 'var(--color-gray-500)', margin: '0.375rem 0 0' }}>
             Applies to this attempt. Choosing different timing starts a new attempt.
           </p>
         </div>
@@ -37,7 +37,7 @@ export function StartAssignmentButton({ assignmentId, label, disabled, startActi
         {isPending ? 'Starting…' : label}
       </Button>
       {state && !state.ok && (
-        <span role="alert" style={{ color: '#b91c1c', marginLeft: '0.75rem', fontSize: '0.875rem' }}>
+        <span role="alert" style={{ color: 'var(--color-red-700)', marginLeft: '0.75rem', fontSize: '0.875rem' }}>
           {state.error}
         </span>
       )}

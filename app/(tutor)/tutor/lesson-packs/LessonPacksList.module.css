@@ -6,7 +6,7 @@
 ============================================================= */
 
 .container {
-  max-width: 1180px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: var(--s5) var(--s6) var(--s7);
   display: grid;
@@ -61,7 +61,7 @@
   padding: 10px 18px;
   font-weight: 700;
   font-size: 13px;
-  color: #fff;
+  color: var(--color-white);
   background: var(--color-app-accent);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-md);

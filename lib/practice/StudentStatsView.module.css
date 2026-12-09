@@ -139,7 +139,7 @@
 .tabOn {
   color: var(--color-navy-900);
   font-weight: 700;
-  border-bottom-color: var(--color-gold-400, #f0b429);
+  border-bottom-color: var(--color-gold-400);
 }
 .tab:focus-visible {
   outline: 2px solid var(--color-app-accent);
@@ -307,7 +307,7 @@
 /* ACT section label inside the ACT performance table (Phase 4). */
 .subjectAct {
   font-weight: 600;
-  color: var(--color-gold-700, #92400e);
+  color: var(--color-gold-700);
 }
 
 /* ---------- Range / order switch ----------
@@ -321,7 +321,7 @@
   padding: 3px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--color-slate-50, #f8fafc);
+  background: var(--color-slate-50);
 }
 
 .switchItem {
@@ -419,9 +419,9 @@
   font-size: 17px;
   font-weight: 700;
 }
-.toneMath { color: var(--tile-math-fg, #2f5fcc); }
-.toneRw   { color: var(--tile-rw-fg, #ea580c); }
-.toneAct  { color: var(--color-gold-700, #92400e); }
+.toneMath { color: var(--tile-math-fg); }
+.toneRw   { color: var(--tile-rw-fg); }
+.toneAct  { color: var(--color-gold-700); }
 
 .domainTotal {
   font-size: 12px;
@@ -457,7 +457,7 @@
   grid-column: 1 / -1;
   height: 6px;
   border-radius: 999px;
-  background: var(--color-slate-100, #f1f5f9);
+  background: var(--color-slate-100);
   overflow: hidden;
 }
 
@@ -469,7 +469,7 @@
 .fillGood { background: var(--color-diff-easy-fg); }
 .fillOk   { background: var(--color-diff-med-fg); }
 .fillBad  { background: var(--color-diff-hard-fg); }
-.fillThin { background: var(--color-slate-300, #cbd5e1); }
+.fillThin { background: var(--color-slate-300); }
 
 /* ---------- Empty state ---------- */
 

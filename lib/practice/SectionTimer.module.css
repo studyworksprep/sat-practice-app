@@ -34,21 +34,21 @@
 }
 
 .timer_warn {
-  border-color: var(--color-amber-fg, #b45309);
-  background: var(--color-amber-soft, #fef3c7);
-  color: var(--color-amber-fg, #b45309);
+  border-color: var(--color-amber-700);
+  background: var(--color-amber-100);
+  color: var(--color-amber-700);
 }
 
-.timer_warn .label { color: var(--color-amber-fg, #b45309); }
+.timer_warn .label { color: var(--color-amber-700); }
 
 .timer_urgent {
-  border-color: var(--color-danger-fg, #b91c1c);
-  background: var(--color-danger-soft, #fee2e2);
-  color: var(--color-danger-fg, #b91c1c);
+  border-color: var(--color-red-700);
+  background: var(--color-red-100);
+  color: var(--color-red-700);
   animation: pulse 1s ease-in-out infinite;
 }
 
-.timer_urgent .label { color: var(--color-danger-fg, #b91c1c); }
+.timer_urgent .label { color: var(--color-red-700); }
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }

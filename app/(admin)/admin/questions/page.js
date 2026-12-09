@@ -199,7 +199,7 @@ export default async function AdminQuestionsPage({ searchParams }) {
                     {r.display_code || r.id.slice(0, 8)}
                   </Link>
                 </Td>
-                <Td style={{ textTransform: 'uppercase', fontSize: '0.75rem', color: '#6b7280' }}>
+                <Td style={{ textTransform: 'uppercase', fontSize: '0.75rem', color: 'var(--color-gray-500)' }}>
                   {r.question_type}
                 </Td>
                 <Td>{r.domain_name ?? '—'}</Td>
@@ -214,10 +214,10 @@ export default async function AdminQuestionsPage({ searchParams }) {
                     params={filterParams}
                   />
                 </Td>
-                <Td style={{ maxWidth: 380, color: '#374151' }}>
+                <Td style={{ maxWidth: 380, color: 'var(--color-gray-700)' }}>
                   <span style={S.snippet}>{stripToSnippet(r.stem_html)}</span>
                 </Td>
-                <Td style={{ color: '#6b7280', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                <Td style={{ color: 'var(--color-gray-500)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
                   {formatDate(r.updated_at) || '—'}
                 </Td>
               </tr>
@@ -472,14 +472,14 @@ const S = {
   techniqueChip: {
     margin: '0 0 0.75rem',
     padding: '0.5rem 0.75rem',
-    background: '#eef2ff',
-    border: '1px solid #c7d2fe',
+    background: 'var(--color-indigo-50)',
+    border: '1px solid var(--color-indigo-200)',
     borderRadius: 8,
     fontSize: '0.85rem',
-    color: '#3730a3',
+    color: 'var(--color-indigo-800)',
   },
   clearLink: {
-    color: '#3730a3',
+    color: 'var(--color-indigo-800)',
     textDecoration: 'underline',
   },
   headerRow: {
@@ -492,8 +492,8 @@ const S = {
   newBtn: {
     flexShrink: 0,
     padding: '0.55rem 1rem',
-    background: '#16a34a',
-    color: '#fff',
+    background: 'var(--color-green-600)',
+    color: 'var(--color-white)',
     borderRadius: 8,
     fontWeight: 600,
     fontSize: '0.9rem',

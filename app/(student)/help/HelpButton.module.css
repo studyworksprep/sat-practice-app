@@ -10,9 +10,9 @@
   gap: 6px;
   padding: 4px 10px 4px 8px;
   border-radius: 999px;
-  background: #fff7ed;
-  color: #b45309;
-  border: 1px solid #fbbf24;
+  background: var(--color-orange-50);
+  color: var(--color-amber-700);
+  border: 1px solid var(--color-amber-400);
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
@@ -23,13 +23,13 @@
 }
 
 .button:hover {
-  background: #ffedd5;
-  border-color: #f59e0b;
-  color: #92400e;
+  background: var(--color-orange-100);
+  border-color: var(--color-amber-500);
+  color: var(--color-amber-800);
 }
 
 .button:focus-visible {
-  outline: 2px solid #f59e0b;
+  outline: 2px solid var(--color-amber-500);
   outline-offset: 2px;
 }
 
@@ -43,7 +43,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: color-mix(in srgb, var(--color-slate-900) 45%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -53,11 +53,11 @@
 }
 
 .card {
-  background: var(--bg-white, #fff);
+  background: var(--bg-white);
   border-radius: 12px;
   max-width: 480px;
   width: 100%;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--color-black) 18%, transparent);
   overflow: hidden;
   animation: slideUp 160ms ease-out;
 }
@@ -67,7 +67,7 @@
   align-items: center;
   gap: 10px;
   padding: 16px 18px 12px;
-  border-bottom: 1px solid var(--border, #e4e7eb);
+  border-bottom: 1px solid var(--border);
 }
 
 .headerIcon {
@@ -78,7 +78,7 @@
 .title {
   font-size: 16px;
   font-weight: 700;
-  color: var(--fg, #1a1a1a);
+  color: var(--color-ink);
   margin: 0;
   flex: 1;
   min-width: 0;
@@ -89,18 +89,18 @@
   border: none;
   font-size: 18px;
   line-height: 1;
-  color: var(--fg2, #888);
+  color: var(--fg2);
   cursor: pointer;
   padding: 4px 6px;
   border-radius: 4px;
 }
-.closeBtn:hover { background: var(--bg-soft, #f3f4f6); color: var(--fg, #111); }
+.closeBtn:hover { background: var(--color-gray-100); color: var(--color-ink); }
 
 .body {
   padding: 14px 18px 4px;
   font-size: 14px;
   line-height: 1.55;
-  color: var(--fg, #222);
+  color: var(--color-ink);
 }
 .body p { margin: 0 0 10px; }
 
@@ -116,25 +116,25 @@
   font-weight: 600;
   padding: 7px 14px;
   border-radius: 8px;
-  border: 1px solid var(--border, #d0d4da);
-  background: var(--bg-white, #fff);
-  color: var(--fg, #1a1a1a);
+  border: 1px solid var(--border);
+  background: var(--bg-white);
+  color: var(--color-ink);
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
 }
-.footerBtn:hover { border-color: var(--accent, #102a43); }
+.footerBtn:hover { border-color: var(--accent); }
 
 .footerBtnPrimary {
-  background: #f59e0b;
-  border-color: #f59e0b;
-  color: #fff;
+  background: var(--color-amber-500);
+  border-color: var(--color-amber-500);
+  color: var(--color-white);
 }
 .footerBtnPrimary:hover {
-  background: #d97706;
-  border-color: #d97706;
-  color: #fff;
+  background: var(--color-amber-600);
+  border-color: var(--color-amber-600);
+  color: var(--color-white);
 }
 
 @keyframes fadeIn {

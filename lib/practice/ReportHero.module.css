@@ -13,7 +13,7 @@
 /* ---------- Hero card (mirrors TestResults compositeCard) ---------- */
 
 .hero {
-  background: linear-gradient(135deg, #fff 0%, #f7f4ec 100%);
+  background: linear-gradient(135deg, var(--color-white) 0%, var(--color-paper-50) 100%);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 28px 32px;
@@ -103,6 +103,6 @@
 
 /* Tone modifiers for the headline number on a tile (e.g. an
    accuracy mini-tile that should glow green when high). */
-.toneGood .tileValue { color: var(--color-success-fg, #047857); }
-.toneOk   .tileValue { color: var(--color-amber-fg, #b45309); }
-.toneBad  .tileValue { color: var(--color-danger-fg, #b91c1c); }
+.toneGood .tileValue { color: var(--color-emerald-700); }
+.toneOk   .tileValue { color: var(--color-amber-700); }
+.toneBad  .tileValue { color: var(--color-red-700); }

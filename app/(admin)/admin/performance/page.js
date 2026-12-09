@@ -45,8 +45,8 @@ export default async function AdminPerformancePage() {
       </div>
 
       <div style={S.row2}>
-        <QuestionList title="Hardest questions" badge="Lowest accuracy" badgeStyle={S.badgeRed} rows={stats.hardestQuestions} accentColor="#dc2626" />
-        <QuestionList title="Easiest questions" badge="Highest accuracy" badgeStyle={S.badgeGreen} rows={stats.easiestQuestions} accentColor="#16a34a" />
+        <QuestionList title="Hardest questions" badge="Lowest accuracy" badgeStyle={S.badgeRed} rows={stats.hardestQuestions} accentColor="var(--color-red-600)" />
+        <QuestionList title="Easiest questions" badge="Highest accuracy" badgeStyle={S.badgeGreen} rows={stats.easiestQuestions} accentColor="var(--color-green-600)" />
       </div>
 
       {stats.skillHeatmap.length > 0 && (
@@ -90,15 +90,15 @@ export default async function AdminPerformancePage() {
 
 function OverallAccuracy({ stats }) {
   const trend = stats.current != null && stats.previous != null ? stats.current - stats.previous : null;
-  const trendColor = trend == null ? '#9ca3af' : trend > 0 ? '#16a34a' : trend < 0 ? '#dc2626' : '#9ca3af';
-  const currentColor = stats.current == null ? '#9ca3af' : stats.current >= 70 ? '#16a34a' : stats.current >= 50 ? '#eab308' : '#dc2626';
+  const trendColor = trend == null ? 'var(--color-gray-400)' : trend > 0 ? 'var(--color-green-600)' : trend < 0 ? 'var(--color-red-600)' : 'var(--color-gray-400)';
+  const currentColor = stats.current == null ? 'var(--color-gray-400)' : stats.current >= 70 ? 'var(--color-green-600)' : stats.current >= 50 ? 'var(--color-yellow-500)' : 'var(--color-red-600)';
 
   return (
     <Card>
       <CardHeader title="Overall accuracy" badge="First attempts, 30d" badgeStyle={S.badgeBlue} />
       <div style={S.bigRow}>
         <BigStat value={stats.current != null ? `${stats.current}%` : '—'} label="Current" color={currentColor} />
-        <BigStat value={stats.previous != null ? `${stats.previous}%` : '—'} label="Prior 30d" color="#6b7280" size="small" />
+        <BigStat value={stats.previous != null ? `${stats.previous}%` : '—'} label="Prior 30d" color="var(--color-gray-500)" size="small" />
         <BigStat
           value={trend == null ? '—' : `${trend > 0 ? '+' : ''}${trend}%`}
           label="Trend"
@@ -211,7 +211,7 @@ function CardHeader({ title, badge, badgeStyle }) {
   );
 }
 
-function BigStat({ value, label, color = '#111827', size = 'large' }) {
+function BigStat({ value, label, color = 'var(--color-gray-900)', size = 'large' }) {
   return (
     <div style={S.bigStat}>
       <span style={{ ...(size === 'large' ? S.bigStatNum : S.bigStatNumSmall), color }}>
@@ -271,5 +271,5 @@ const S = {
   heatLabel: { fontSize: 12, color: 'var(--color-navy-900)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   heatVal: { fontSize: 13, fontWeight: 700, fontVariantNumeric: 'tabular-nums' },
 
-  empty: { color: '#9ca3af', fontStyle: 'italic', fontSize: '0.85rem', textAlign: 'center', padding: '1rem 0', margin: 0 },
+  empty: { color: 'var(--color-gray-400)', fontStyle: 'italic', fontSize: '0.85rem', textAlign: 'center', padding: '1rem 0', margin: 0 },
 };

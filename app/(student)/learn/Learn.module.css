@@ -63,7 +63,7 @@
   padding: 8px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: var(--bg-white, #fff);
+  background: var(--bg-white);
   color: var(--fg1);
   font-family: inherit;
 }
@@ -80,7 +80,7 @@
   padding: 8px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: var(--bg-white, #fff);
+  background: var(--bg-white);
   color: var(--fg1);
   font-family: inherit;
 }
@@ -88,7 +88,7 @@
 .filterSubmit {
   padding: 8px 16px;
   background: var(--color-app-accent);
-  color: #fff;
+  color: var(--color-white);
   border: 1px solid var(--color-app-accent);
   border-radius: var(--radius-sm);
   font-size: 13px;
@@ -159,11 +159,11 @@
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 4px;
-  color: #fff;
+  color: var(--color-white);
 }
 
 .lessonBadgeDone {
-  background: #166534;
+  background: var(--color-green-800);
 }
 
 .lessonBadgeProgress {
@@ -209,7 +209,7 @@
 /* ── Lesson viewer ([lessonId]/page.js) ── */
 
 .viewerPage {
-  max-width: 1380px;
+  max-width: var(--page-max-wide);
   margin: 0 auto;
   padding: 24px 20px 80px;
   font-family: var(--font-sans);

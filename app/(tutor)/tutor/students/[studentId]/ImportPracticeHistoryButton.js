@@ -55,10 +55,10 @@ export function ImportPracticeHistoryButton({ studentId, importedAt, hasV1Histor
 
 const S = {
   form: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
-  help: { fontSize: '0.85rem', color: '#4b5563', margin: 0 },
+  help: { fontSize: '0.85rem', color: 'var(--color-gray-600)', margin: 0 },
   row: { display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' },
-  done: { fontSize: '0.85rem', color: '#166534', margin: 0 },
-  muted: { fontSize: '0.85rem', color: '#9ca3af', fontStyle: 'italic', margin: 0 },
-  ok: { color: '#166534', fontSize: '0.85rem' },
-  err: { color: '#991b1b', fontSize: '0.85rem' },
+  done: { fontSize: '0.85rem', color: 'var(--color-green-800)', margin: 0 },
+  muted: { fontSize: '0.85rem', color: 'var(--color-gray-400)', fontStyle: 'italic', margin: 0 },
+  ok: { color: 'var(--color-green-800)', fontSize: '0.85rem' },
+  err: { color: 'var(--color-red-800)', fontSize: '0.85rem' },
 };
