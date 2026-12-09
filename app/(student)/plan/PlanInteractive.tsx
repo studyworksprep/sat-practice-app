@@ -9,7 +9,7 @@
 import { PlanSectionField } from '@/lib/ui/PlanSectionField';
 import type { SectionFocus } from '@/lib/plan/section-focus';
 import { useActionState, useState } from 'react';
-import Link from 'next/link';
+import { ActionLink } from '@/lib/ui/ActionLink';
 import type { AdjustResult } from './actions';
 import s from './Plan.module.css';
 
@@ -73,7 +73,7 @@ export function AdjustPlanForm({
         {profileTarget != null ? <div className={s.field}>
           <span className={s.label}>Target score</span>
           <span>{profileTarget} · From your profile</span>
-          <Link href="/account" className={s.inlineLink}>Edit target in your profile</Link>
+          <ActionLink href="/account" variant="outline" className={s.fieldAction}>Edit in profile</ActionLink>
         </div> : <label className={s.field}>
           <span className={s.label}>Target score</span>
           <input className={s.input} name="target" type="number" min={400} max={1600} step={10} required defaultValue={defaults.target} />

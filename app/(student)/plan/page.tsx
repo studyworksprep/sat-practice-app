@@ -9,7 +9,6 @@
 // two pages never disagree about "this week". Task starts reuse
 // Today's startPlanTask; adjust/rebuild are route-local actions.
 
-import Link from 'next/link';
 import { requireUser } from '@/lib/api/auth';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import { formatDate } from '@/lib/formatters';
@@ -29,6 +28,8 @@ import { startPlanTask } from '../dashboard/task-actions';
 import { adjustPlanAction, rebuildPlanAction } from './actions';
 import { AdjustPlanForm, RebuildPlanButton } from './PlanInteractive';
 import s from './Plan.module.css';
+import { ActionLink, actionLinkClass } from '@/lib/ui/ActionLink';
+import { InfoTip } from '@/lib/ui/InfoTip';
 
 import { storedSectionFocus } from '@/lib/plan/section-focus';
 
@@ -76,9 +77,9 @@ export default async function PlanPage() {
             A few quick questions and you get a week-by-week plan built around where you are and
             when you can study.
           </p>
-          <p className={s.body}>
-            <Link href="/welcome" className={s.inlineLink}>Set up my study plan →</Link>
-          </p>
+          <div>
+            <ActionLink href="/welcome" variant="outline">Set up my study plan</ActionLink>
+          </div>
         </section>
       </main>
     );
@@ -222,7 +223,7 @@ export default async function PlanPage() {
       <section className={s.card} aria-labelledby="plan-outline">
         <div className={s.sectionHeading}>
           <h2 className={s.h2} id="plan-outline">Week by week</h2>
-          <a href="#preparation" className={s.inlineLink}>Preparation summary</a>
+          <a href="#preparation" className={actionLinkClass('pill')}>Preparation summary</a>
         </div>
         <PlanOverview
           goalScore={plan.goal_score}
@@ -247,7 +248,14 @@ export default async function PlanPage() {
           <strong>Plan tasks</strong><span>{taskProgress(completed, tasks.length, skipped)}</span>
         </div>
         {testType === 'sat' && <>
-          <h3 className={s.coverageTitle}>Skill coverage</h3>
+          <h3 className={s.coverageTitle}>
+            Skill coverage
+            <InfoTip label="skill coverage">
+              A skill counts as started after your first practice question. Mastery also takes into
+              account the number, difficulty, and recency of your answers. Skills marked to revisit
+              have slipped from an earlier high.
+            </InfoTip>
+          </h3>
           <div className={s.sections}>
             {Object.values(sections).map((sec) => (
               <div key={sec.label} className={s.sectionBlock}>
@@ -260,7 +268,7 @@ export default async function PlanPage() {
             ))}
           </div>
           <details className={s.why}>
-            <summary className={s.whySummary}>Skill breakdown and how progress is measured</summary>
+            <summary className={s.whySummary}>Skill breakdown</summary>
             <div className={s.breakdown}>
               {Object.values(sections).filter((sec) => sec.total > 0).map((sec) => (
                 <div key={sec.label}><strong>{sec.label}</strong>
@@ -268,7 +276,6 @@ export default async function PlanPage() {
                 </div>
               ))}
             </div>
-            <p className={s.body}>A skill counts as started after your first practice question. Mastery also takes into account the number, difficulty, and recency of your answers. Skills marked to revisit have slipped from an earlier high.</p>
           </details>
         </>}
       </section>

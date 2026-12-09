@@ -21,6 +21,7 @@ import { loadActFormQuestions } from '@/lib/practice/load-act-form-questions';
 
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { ActionLink, BackLink, actionLinkClass, ArrowIcon } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
 import { TestLauncher } from '@/lib/practice/TestLauncher';
 import { ActTestsHub } from '@/lib/practice/ActTestsHub';
@@ -132,7 +133,7 @@ async function SatPracticeTestsPage({ user, supabase, timeAccommodation, planTas
         actions={<HelpButton slug="practice-tests" />}
       />
 
-      {planTaskId && <Link href="/plan">← Back to Study Plan</Link>}
+      {planTaskId && <BackLink href="/plan">Study Plan</BackLink>}
       <StatsStrip stats={stats} />
 
       {inProgress && (
@@ -144,12 +145,7 @@ async function SatPracticeTestsPage({ user, supabase, timeAccommodation, planTas
               ? ` · ${inProgress.practice_test.code}`
               : ''}
           </div>
-          <Link
-            href={`/practice/test/attempt/${inProgress.id}`}
-            className={s.resumeLink}
-          >
-            Continue →
-          </Link>
+          <ActionLink href={`/practice/test/attempt/${inProgress.id}`}>Continue</ActionLink>
         </div>
       )}
 
@@ -501,9 +497,9 @@ function HistoryTable({ attempts }) {
               <td className={s.tdAction}>
                 <Link
                   href={`/practice/test/attempt/${a.id}/results`}
-                  className={s.viewLink}
+                  className={actionLinkClass('outline')}
                 >
-                  View report →
+                  View report<ArrowIcon />
                 </Link>
               </td>
             </tr>

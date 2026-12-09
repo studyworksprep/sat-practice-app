@@ -12,14 +12,7 @@
   margin-bottom: 16px;
 }
 
-.backLink {
-  display: inline-block;
-  margin-bottom: 8px;
-  font-size: 13px;
-  color: var(--color-app-accent);
-  text-decoration: none;
-}
-.backLink:hover { text-decoration: underline; }
+.backLink { margin-bottom: 8px; }
 
 .pageTitle {
   font-size: 26px;

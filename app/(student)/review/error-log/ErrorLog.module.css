@@ -49,15 +49,7 @@
   max-width: 720px;
 }
 
-.backLink {
-  display: inline-block;
-  margin-top: var(--s3);
-  font-size: 12px;
-  color: var(--fg3);
-  text-decoration: none;
-  font-weight: 600;
-}
-.backLink:hover { color: var(--color-app-accent); }
+.backLink { margin: var(--s3) 0 var(--s2); }
 
 /* ---------- Stats strip ---------- */
 

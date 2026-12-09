@@ -10,7 +10,7 @@
 // behave identically when narrowing.
 
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
+import { BackLink } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
 import { loadNotesForReview } from '@/app/(student)/notes/loaders';
 import { NotesReviewInteractive } from './NotesReviewInteractive';
@@ -39,7 +39,7 @@ export default async function ReviewNotesPage({ searchParams }) {
   return (
     <main className={s.page}>
       <header className={s.pageHeader}>
-        <Link href="/review" className={s.backLink}>← Back to Review</Link>
+        <BackLink href="/review" className={s.backLink}>Review</BackLink>
         <h1 className={s.pageTitle}>Review notes</h1>
         <p className={s.pageSubtitle}>
           Re-read everything you&apos;ve saved. Filter by subject,

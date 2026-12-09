@@ -3,6 +3,7 @@
 // domain and skill is a page away on Performance.
 
 import Link from 'next/link';
+import { ActionLink } from '@/lib/ui/ActionLink';
 import { LocalDate } from '@/lib/ui/LocalDate';
 import { formatDate } from '@/lib/formatters';
 import type { DashboardScore } from '@/lib/practice/dashboard-score';
@@ -17,9 +18,7 @@ export function ScoreCard({ score }: { score: DashboardScore }) {
         <h2 className={s.sectionLabel} id="dashboard-score">
           Your {name} score
         </h2>
-        <Link className={s.cardHeaderLink} href="/performance">
-          Performance →
-        </Link>
+        <ActionLink href="/performance">Performance</ActionLink>
       </div>
       {latest ? (
         <>
@@ -54,20 +53,18 @@ export function ScoreCard({ score }: { score: DashboardScore }) {
           )}
         </>
       ) : (
-        <p className={s.empty}>
-          No full test score yet.{' '}
-          <Link className={s.inlineLink} href="/practice/tests">
-            Take a practice test →
-          </Link>
-          {target != null && <> Your target is {target}.</>}
-        </p>
+        <div className={s.emptyWithAction}>
+          <p className={s.empty}>
+            No full test score yet.
+            {target != null && <> Your target is {target}.</>}
+          </p>
+          <ActionLink href="/practice/tests" variant="outline">Take a practice test</ActionLink>
+        </div>
       )}
       {target == null && score.test === 'sat' && (
-        <p className={s.scoreTarget}>
-          <Link className={s.inlineLink} href="/account">
-            Set a target score →
-          </Link>
-        </p>
+        <div>
+          <ActionLink href="/account" variant="outline">Set a target score</ActionLink>
+        </div>
       )}
     </section>
   );

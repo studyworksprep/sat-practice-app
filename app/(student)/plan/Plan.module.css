@@ -16,7 +16,7 @@
   box-shadow: var(--shadow-sm);
 }
 .body { color: var(--fg2); font-size: 0.9rem; line-height: 1.55; margin: 0 0 var(--s2); max-width: 64ch; }
-.inlineLink { color: var(--color-app-accent); text-decoration: underline; }
+.fieldAction { align-self: flex-start; }
 
 
 .position {
@@ -61,7 +61,6 @@
 }
 .sectionHeading { justify-content: space-between; margin-bottom: var(--s3); }
 .sectionHeading h2 { margin: 0; }
-.sectionHeading a { font-size: .85rem; }
 .primaryLink { border-radius: var(--radius-md); background: var(--color-app-accent); color: white; font-size: .9rem; font-weight: 600; text-decoration: none; padding: var(--s2) var(--s4); }
 .settings { font-size: .9rem; }
 .settings > summary { cursor: pointer; width: fit-content; color: var(--color-app-accent); font-weight: 600; }

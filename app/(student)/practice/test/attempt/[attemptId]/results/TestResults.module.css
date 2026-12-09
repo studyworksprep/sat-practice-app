@@ -1219,21 +1219,5 @@
   margin-top: var(--s3);
 }
 
-.footerLink {
-  color: var(--fg2);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.footerLink:hover { color: var(--color-app-accent); }
-
-.footerLinkPrimary {
-  color: var(--color-app-accent);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-}
-.footerLinkPrimary:hover { text-decoration: underline; }
-
 /* Presenter launcher (§4.2) — staff-only, mirrors the assignment
    reports' Present button. */
