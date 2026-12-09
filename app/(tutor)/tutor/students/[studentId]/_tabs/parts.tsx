@@ -128,10 +128,12 @@ export function CardHead({
 }) {
   return (
     <div className={s.cardHeader}>
-      <h2 className={s.cardTitle}>
-        {title}
+      {/* The tip sits beside the h2, not in it, so the heading's
+          accessible name stays the title alone. */}
+      <div className={s.cardTitleRow}>
+        <h2 className={s.cardTitle}>{title}</h2>
         {tip && <InfoTip label={title}>{tip}</InfoTip>}
-      </h2>
+      </div>
       {children && <div className={s.snapshotHeadActions}>{children}</div>}
     </div>
   );

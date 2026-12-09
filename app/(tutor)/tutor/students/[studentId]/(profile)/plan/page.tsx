@@ -91,13 +91,13 @@ export default async function StudentPlanPage({ params }: PageProps) {
   return (
     <div className={styles.embedded}>
       <section className={styles.card}>
-        <h2 className={styles.cardTitle}>
-          {active || draft ? 'Build or regenerate a draft' : 'Create a plan'}
+        <div className={styles.cardTitleRow}>
+          <h2 className={styles.cardTitle}>{active || draft ? 'Build or regenerate a draft' : 'Create a plan'}</h2>
           <InfoTip label="building a plan">
             Start with a suggested schedule or build from scratch. Add, move, and remove units or
             individual tasks, then activate the draft when it is ready.
           </InfoTip>
-        </h2>
+        </div>
         <p className={styles.cardSub}>SAT study plan. Regeneration keeps your edits.</p>
         <GeneratePlanForm
           profileTarget={student.targetScore}
