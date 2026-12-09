@@ -136,7 +136,7 @@
   text-decoration: none;
 }
 .sectionNav a:hover { border-color: var(--color-app-accent); }
-.sectionNav a[aria-current="page"] { background: var(--color-navy-900); color: white; }
+.sectionNav a[aria-current="page"] { background: var(--color-app-primary); color: white; }
 .sectionNav span { font-variant-numeric: tabular-nums; }
 
 /* ---------- Cards ---------- */

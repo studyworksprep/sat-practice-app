@@ -180,7 +180,7 @@
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: var(--color-navy-800);
+  background: var(--color-app-primary-hover);
 }
 
 .btnSecondary {

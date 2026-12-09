@@ -113,7 +113,7 @@
   color: var(--color-white);
   border-color: var(--color-navy-700);
 }
-.facetItemActive:hover { background: var(--color-navy-800); }
+.facetItemActive:hover { background: var(--color-app-primary-hover); }
 
 .facetItemLabel {
   flex: 1 1 auto;

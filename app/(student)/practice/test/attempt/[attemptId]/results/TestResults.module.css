@@ -225,11 +225,11 @@
 }
 .dialogCancel:hover:not(:disabled) { background: var(--bg); }
 .dialogSubmit {
-  background: var(--color-navy-900);
+  background: var(--color-app-primary);
   color: var(--color-white);
-  border-color: var(--color-navy-900);
+  border-color: var(--color-app-primary);
 }
-.dialogSubmit:hover:not(:disabled) { background: var(--color-navy-800); }
+.dialogSubmit:hover:not(:disabled) { background: var(--color-app-primary-hover); }
 .dialogCancel:disabled,
 .dialogSubmit:disabled { opacity: 0.6; cursor: not-allowed; }
 

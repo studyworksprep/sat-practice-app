@@ -86,7 +86,7 @@
   cursor: pointer;
 }
 .segmented button + button { border-left: 1px solid var(--border-strong); }
-.segmented button[aria-pressed="true"] { background: var(--color-navy-900); color: var(--color-white); }
+.segmented button[aria-pressed="true"] { background: var(--color-app-primary); color: var(--color-white); }
 
 .sortLabel {
   display: inline-flex;

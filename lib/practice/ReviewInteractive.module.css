@@ -48,7 +48,7 @@
 }
 
 .testSections a[aria-current="page"] {
-  background: var(--color-navy-900);
+  background: var(--color-app-primary);
   color: white;
 }
 

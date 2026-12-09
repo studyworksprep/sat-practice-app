@@ -244,7 +244,7 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--color-white);
-  background: var(--color-navy-900);
+  background: var(--color-app-primary);
   border: none;
   border-radius: var(--radius-sm);
   padding: 8px 22px;

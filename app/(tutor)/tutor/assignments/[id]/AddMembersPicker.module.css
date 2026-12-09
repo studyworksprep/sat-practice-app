@@ -223,7 +223,7 @@
   font-size: 13px;
   font-weight: 600;
   color: white;
-  background: var(--color-navy-900);
+  background: var(--color-app-primary);
   border: none;
   border-radius: 6px;
   padding: 8px 16px;
@@ -231,7 +231,7 @@
   min-width: 100px;
 }
 
-.addBtn:hover:not(:disabled) { background: var(--color-navy-800); }
+.addBtn:hover:not(:disabled) { background: var(--color-app-primary-hover); }
 
 .addBtn:disabled {
   opacity: 0.45;

@@ -3,7 +3,7 @@
 .score { margin: .4rem 0 1rem; color: var(--color-slate-600); }
 .controls { display: flex; flex-wrap: wrap; gap: .45rem; margin: 1rem 0; }
 .controls button { border: 1px solid var(--color-navy-200); border-radius: .5rem; padding: .45rem .8rem; background: white; color: var(--color-navy-800); font: inherit; cursor: pointer; }
-.controls button[aria-pressed="true"] { background: var(--color-navy-800); color: white; border-color: var(--color-navy-800); }
+.controls button[aria-pressed="true"] { background: var(--color-app-primary); color: white; border-color: var(--color-app-primary); }
 .section { margin-top: 1rem; }
 .section h3 { margin: 1.25rem 0 .45rem; font-size: 1rem; }
 .section h3 span, .note, .step { color: var(--color-navy-600); font-size: .85rem; }

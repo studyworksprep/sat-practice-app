@@ -324,7 +324,7 @@
   font-size: 13px;
   cursor: pointer;
 }
-.activityFilters button[aria-pressed="true"] { background: var(--color-navy-900); border-color: var(--color-navy-900); color: var(--color-white); }
+.activityFilters button[aria-pressed="true"] { background: var(--color-app-primary); border-color: var(--color-app-primary); color: var(--color-white); }
 .moreActivity { margin-top: var(--s3); }
 
 .dayGroup + .dayGroup { margin-top: var(--s3); }

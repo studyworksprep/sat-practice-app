@@ -1181,7 +1181,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
 }
-.headerBtnPrimary { background: var(--color-navy-900); color: var(--color-white); border: 1px solid var(--color-navy-900); }
+.headerBtnPrimary { background: var(--color-app-primary); color: var(--color-white); border: 1px solid var(--color-navy-900); }
 .headerBtnPrimary:hover { background: var(--color-app-primary-hover); color: var(--color-white); }
 
 /* ---------- Snapshot tiles ---------- */
