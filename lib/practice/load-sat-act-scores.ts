@@ -72,7 +72,7 @@ export async function loadSatActScores(supabase: TypedSupabaseClient, studentId:
     if (!when) continue;
     const only = r.sections_only;
     records.push({
-      id: r.id, test: 'sat', kind: 'practice', date: reportDay(when),
+      id: r.id, test: 'sat', kind: 'practice', date: reportDay(when), practiceAt: when,
       label: (r.practice_test as { name?: string | null } | null)?.name ?? 'SAT practice test',
       total: only ? null : r.composite_score,
       math: only === 'RW' ? null : r.math_scaled,
@@ -85,7 +85,7 @@ export async function loadSatActScores(supabase: TypedSupabaseClient, studentId:
     if (!when) continue;
     const both = typeof r.english_scaled === 'number' && typeof r.reading_scaled === 'number';
     records.push({
-      id: r.id, test: 'act', kind: 'practice', date: reportDay(when), label: actFormName(r.source_test),
+      id: r.id, test: 'act', kind: 'practice', date: reportDay(when), practiceAt: when, label: actFormName(r.source_test),
       total: r.composite_score, math: r.math_scaled,
       rw: both ? (r.english_scaled as number) + (r.reading_scaled as number) : null,
       rwParts: both ? { english: r.english_scaled as number, reading: r.reading_scaled as number } : null,

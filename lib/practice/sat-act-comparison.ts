@@ -39,6 +39,9 @@ export interface ScoreRecord {
   /** Calendar day (yyyy-mm-dd): the test date, or the day a practice
    *  test was finished. */
   date: string;
+  /** Actual completion time (starting time as fallback) for practice rows;
+   *  kept separate from the calendar day used for display. */
+  practiceAt?: string;
   /** "Official SAT", a practice test's or ACT form's name. */
   label: string;
   /** Official scores only: the student entered the row themselves

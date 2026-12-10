@@ -490,11 +490,31 @@ export async function submitPracticeSession(
     return actionFail('This section has changed. Reopen it from Practice Tests.');
   }
 
+  let actAttemptId: string | null = null;
+  let redirectTo: string | null = null;
+  const fc = sessionCriteria(session.filter_criteria);
+  const isActTest = session.test_type === 'act' && fc?.kind === 'practice_test';
+  const isActSection = isActTest && typeof fc?.attempt_id === 'string' && Boolean(fc.attempt_id);
+  if (isActTest) {
+    // Grade before the generic close; a failed read must leave the
+    // runner retryable instead of redirecting to a bogus report.
+    if (isActSection) {
+      const result = await completeActSection(supabase, user.id, sessionId, clock ? JSON.stringify(clock) : undefined);
+      if (!result.ok) return actionFail(result.error);
+      actAttemptId = result.attemptId;
+      redirectTo = result.redirectTo;
+    } else {
+      const result = await finalizeLegacyActSession(supabase, user.id, sessionId);
+      if (!result.ok) return actionFail(result.error);
+      actAttemptId = result.attemptId;
+    }
+  }
+
   // Flip the session to completed if it isn't already. The
   // ownership check above covers the security gate; the status
   // guard here just means a re-submit is a no-op write rather
   // than a redundant flip.
-  if (session.status !== 'completed') {
+  if (!isActSection && session.status !== 'completed') {
     const close = supabase
       .from('practice_sessions')
       .update({
@@ -539,35 +559,6 @@ export async function submitPracticeSession(
         // timestamp on the assignment junction.
       }
     });
-  }
-
-  // ACT practice tests. A Phase 3 section session (filter_criteria
-  // carries attempt_id) scores its section onto the attempt and the
-  // runner is told where to go next (the attempt page between
-  // sections, results after the last). A pre-Phase-3 whole-form
-  // session finalizes the legacy single-session attempt. See
-  // lib/practice-test/act-attempt.ts and docs/architecture-plan.md
-  // §3.4 "ACT practice tests as virtual constructs."
-  let actAttemptId: string | null = null;
-  let redirectTo: string | null = null;
-  const fc = sessionCriteria(session.filter_criteria);
-  if (session.test_type === 'act' && fc?.kind === 'practice_test') {
-    try {
-      if (typeof fc.attempt_id === 'string' && fc.attempt_id) {
-        const res = await completeActSection(supabase, user.id, sessionId);
-        if (res.ok) {
-          actAttemptId = res.attemptId;
-          redirectTo = res.redirectTo;
-        }
-      } else {
-        const res = await finalizeLegacyActSession(supabase, user.id, sessionId);
-        if (res.ok) actAttemptId = res.attemptId;
-      }
-    } catch {
-      // Best-effort. The session is completed; the worst case is the
-      // student lands on the regular session-review page instead of
-      // the ACT results page until they re-submit.
-    }
   }
 
   return { ok: true, sessionId, actAttemptId, redirectTo };

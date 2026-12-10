@@ -23,6 +23,7 @@
 // student's own record (the tutor-impact numbers in ./superscore.js
 // leave them out on purpose).
 
+import { officialScoreBasis } from './dashboard-score.ts';
 import type { ConcordanceTest } from './sat-act-concordance.ts';
 import type { ScoreKind, ScoreRecord } from './sat-act-comparison.ts';
 
@@ -60,6 +61,7 @@ export interface ProgressRow {
   kind: ScoreKind;
   /** Calendar day, yyyy-mm-dd. */
   date: string;
+  practiceAt?: string;
   label: string;
   selfReported: boolean;
   total: number | null;
@@ -89,8 +91,8 @@ export interface ScoreProgress {
   /** Latest practice total minus the first; null with fewer than two. */
   practiceGain: number | null;
   target: number | null;
-  /** Points from the best official score (superscore, else best
-   *  sitting) to the target; 0 once reached. Null without both. */
+  /** Points from the displayed superscore (or best official sitting if
+   *  there is no superscore) to the target; 0 once reached. */
   toGo: number | null;
   /** Sections that have a score in at least one row. */
   sections: SectionDef[];
@@ -107,9 +109,17 @@ function sectionsOf(r: ScoreRecord): Partial<Record<SectionKey, number | null>> 
   };
 }
 
-/** Oldest first; on one day the official sitting sorts after practice. */
+function practiceTime(r: ProgressRow): number {
+  const timestamp = r.practiceAt ? Date.parse(r.practiceAt) : NaN;
+  return Number.isFinite(timestamp) ? timestamp : Date.parse(r.date);
+}
+
+/** Oldest first; within a day use real practice times, then date-only official scores. */
 function chronological(a: ProgressRow, b: ProgressRow): number {
-  return a.date.localeCompare(b.date) || (a.kind === b.kind ? a.id.localeCompare(b.id) : a.kind === 'official' ? 1 : -1);
+  return a.date.localeCompare(b.date)
+    || (a.kind !== b.kind ? (a.kind === 'official' ? 1 : -1) : 0)
+    || (a.kind === 'practice' ? practiceTime(a) - practiceTime(b) : 0)
+    || a.id.localeCompare(b.id);
 }
 
 function isScore(v: unknown): v is number {
@@ -147,6 +157,7 @@ export function buildScoreProgress(
       id: r.id,
       kind: r.kind,
       date: r.date.slice(0, 10),
+      practiceAt: r.practiceAt,
       label: r.label,
       selfReported: Boolean(r.selfReported),
       total: isScore(r.total) ? r.total : null,
@@ -175,7 +186,7 @@ export function buildScoreProgress(
   const firstPractice = practiceTotals[0] ?? null;
   const latestPractice = practiceTotals[practiceTotals.length - 1] ?? null;
   const goal = isScore(target) && target > 0 ? target : null;
-  const bestOfficial = Math.max(superscore?.total ?? -Infinity, bestSitting?.total ?? -Infinity);
+  const officialBasis = officialScoreBasis(superscore?.total, bestSitting?.total);
 
   return {
     test,
@@ -190,7 +201,7 @@ export function buildScoreProgress(
       ? (latestPractice.total as number) - (firstPractice.total as number)
       : null,
     target: goal,
-    toGo: goal != null && Number.isFinite(bestOfficial) ? Math.max(0, goal - bestOfficial) : null,
+    toGo: goal != null && officialBasis != null ? Math.max(0, goal - officialBasis) : null,
     sections: PROGRESS_SECTIONS[test].filter((d) => rows.some((r) => isScore(r.sections[d.key]))),
   };
 }
