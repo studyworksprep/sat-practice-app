@@ -81,3 +81,15 @@ function progressPct(row: AssignmentSummary) {
   if (!row.studentCount) return 0;
   return row.completedCount / row.studentCount;
 }
+
+/** Archive/restore changes the shared assignment, not one recipient's copy. */
+export function assignmentArchiveCopy(studentCount: number, archived: boolean) {
+  const group = studentCount > 1;
+  const action = archived ? 'Restore' : 'Archive';
+  return {
+    accessibleLabel: group ? `${action} assignment for all ${studentCount} students` : `${action} assignment`,
+    notice: group
+      ? `${archived ? 'Restoring shows' : 'Archiving hides'} this assignment for all ${studentCount} assigned students.`
+      : null,
+  };
+}
