@@ -10,6 +10,7 @@
 'use client';
 
 import { useTransition } from 'react';
+import { assignmentArchiveCopy } from './helpers';
 import { archiveAssignment } from './[id]/actions';
 import s from './AssignmentsList.module.css';
 
@@ -17,9 +18,11 @@ import s from './AssignmentsList.module.css';
  * @param {object} props
  * @param {string} props.assignmentId
  * @param {boolean} props.archived — current state. Drives label.
+ * @param {number} props.studentCount
  */
-export function ArchiveButton({ assignmentId, archived }) {
+export function ArchiveButton({ assignmentId, archived, studentCount }) {
   const [pending, startTransition] = useTransition();
+  const { accessibleLabel, notice } = assignmentArchiveCopy(studentCount, archived);
 
   function onClick(e) {
     e.preventDefault();
@@ -38,8 +41,8 @@ export function ArchiveButton({ assignmentId, archived }) {
       onClick={onClick}
       disabled={pending}
       className={s.archiveBtn}
-      title={archived ? 'Show on student assignment lists again' : 'Hide from all assigned students’ assignment lists'}
-      aria-label={archived ? 'Restore assignment' : 'Archive assignment'}
+      title={notice ?? (archived ? 'Show on the student’s assignment list again' : 'Hide from the student’s assignment list')}
+      aria-label={accessibleLabel}
     >
       {pending ? '…' : archived ? 'Restore' : 'Archive'}
     </button>

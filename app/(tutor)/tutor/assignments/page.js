@@ -7,6 +7,7 @@ import { IconTile } from '@/lib/ui/IconTile';
 import { formatShortDate } from '@/lib/formatters';
 import { ArchiveButton } from './ArchiveButton';
 import { AssignmentsToolbar } from './AssignmentsToolbar';
+import { assignmentArchiveCopy } from './helpers';
 import { loadAssignmentList } from './load-assignment-list';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import s from './AssignmentsList.module.css';
@@ -15,7 +16,7 @@ import { actTestAssignmentTitle, defaultActFormName } from '@/lib/practice/act-f
 export const dynamic = 'force-dynamic';
 
 const sections = {
-  active: { label: 'Active', prefix: '', description: 'Work still awaiting review with one or more students, plus reviewed work a student never finished. Archive that to take it off their dashboard.' },
+  active: { label: 'Active', prefix: '', description: 'Work still awaiting review with one or more students, plus reviewed work a student never finished. Archiving hides the assignment for everyone it was assigned to.' },
   reviewed: { label: 'Reviewed', prefix: 'r', description: 'Finished and marked reviewed for every assigned student. Students can still find the work on their Assignments page.' },
   archived: { label: 'Archived', prefix: 'a', description: 'Hidden from student assignment lists. Restore an assignment to show it again.' },
 };
@@ -145,7 +146,7 @@ export default async function TutorAssignmentsPage({ searchParams }) {
                 {view.items.map((a) => (
                   <li key={a.id} className={s.cardRow}>
                     <AssignmentRow row={a} archived={section === 'archived'} />
-                    <ArchiveButton assignmentId={a.id} archived={section === 'archived'} />
+                    <ArchiveButton assignmentId={a.id} archived={section === 'archived'} studentCount={a.studentCount} />
                   </li>
                 ))}
               </ul>
@@ -179,6 +180,7 @@ function EmptyCard({ title, body }) {
 }
 
 function AssignmentRow({ row, archived }) {
+  const archiveCopy = assignmentArchiveCopy(row.studentCount, archived);
   const title = (row.assignment_type === 'practice_test' && row.act_source_test
     ? actTestAssignmentTitle(row.act_source_test, row.title)
     : row.title)
@@ -262,9 +264,12 @@ function AssignmentRow({ row, archived }) {
       {subtitle && <div className={s.assignSub}>{subtitle}</div>}
       {row.reviewedUnfinished && !archived && (
         <div className={s.reviewedUnfinished}>
-          Reviewed but unfinished. Still open for the student until you archive it.
+          {row.studentCount > 1
+            ? 'Reviewed but unfinished for one or more students.'
+            : 'Reviewed but unfinished. Still open for this student until you archive it.'}
         </div>
       )}
+      {archiveCopy.notice && <div className={s.assignSub}>{archiveCopy.notice}</div>}
       {progressText && (
         <div className={s.assignFooter}>
           <span className={s.completionText}>{progressText}</span>
