@@ -259,18 +259,26 @@ export async function finalizeActAttempt(
   }
 
   const scaled: Partial<Record<ActSection, number | null>> = {};
-  await Promise.all(
+  const lookupResults = await Promise.all(
     ACT_SECTIONS.filter((sec) => (raw[sec]?.total ?? 0) > 0).map(async (sec) => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('act_score_conversion')
         .select('scaled_score')
         .eq('source_test', attempt.source_test)
         .eq('section', sec)
         .eq('raw_score', raw[sec]!.correct)
         .maybeSingle();
+      if (error) return false;
+      // An unavailable conversion table is not the same as a valid
+      // response with no published conversion for this form/section.
       scaled[sec] = data?.scaled_score != null ? Number(data.scaled_score) : null;
+      return true;
     }),
   );
+
+  if (lookupResults.some((ok) => !ok)) {
+    return { ok: false, error: 'Could not finish scoring this ACT test. Your answers are saved. Please try again.' };
+  }
 
   const now = new Date().toISOString();
   const { data: updated, error } = await supabase
