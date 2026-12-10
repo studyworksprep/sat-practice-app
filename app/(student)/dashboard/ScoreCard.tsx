@@ -12,7 +12,7 @@ import { ActionLink } from '@/lib/ui/ActionLink';
 import { InfoTip } from '@/lib/ui/InfoTip';
 import { LocalDate } from '@/lib/ui/LocalDate';
 import { formatDate } from '@/lib/formatters';
-import type { DashboardScore, OfficialStanding, PracticeStanding, ScoreEntry } from '@/lib/practice/dashboard-score';
+import { showBestSingleTest, type DashboardScore, type OfficialStanding, type PracticeStanding, type ScoreEntry } from '@/lib/practice/dashboard-score';
 import s from './Dashboard.module.css';
 
 export function ScoreCard({ score }: { score: DashboardScore }) {
@@ -74,8 +74,6 @@ function OfficialScore({
   // A practice test taken since the last sitting is worth a line: it is
   // the freshest sign of where the student is now.
   const newerPractice = practice && practice.latest.at.slice(0, 10) > official.latestAt ? practice.latest : null;
-  // Superscore from one test day: that day is the best single test too.
-  const oneDay = superscore != null && superscore.sittings === 1;
 
   return (
     <>
@@ -103,7 +101,7 @@ function OfficialScore({
           </p>
         </div>
       )}
-      {superscore && !oneDay && (
+      {showBestSingleTest(official) && (
         <ScoreLine
           label="Best single test"
           entry={bestSitting}

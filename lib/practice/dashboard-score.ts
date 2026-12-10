@@ -118,6 +118,12 @@ export function superscoreOf(test: ScoreTest, entries: readonly ScoreEntry[]): S
   };
 }
 
+/** Keep a distinct single-test score visible even when all the superscore
+ *  sections came from one day (e.g. a legacy ACT composite includes Science). */
+export function showBestSingleTest({ superscore, bestSitting }: OfficialStanding): boolean {
+  return superscore != null && (superscore.sittings > 1 || superscore.total !== bestSitting.total);
+}
+
 export function dashboardScore(
   test: ScoreTest,
   entries: readonly ScoreEntry[],
@@ -151,7 +157,7 @@ export function dashboardScore(
   }
 
   const headline = official
-    ? Math.max(official.superscore?.total ?? 0, official.bestSitting.total)
+    ? (official.superscore?.total ?? official.bestSitting.total)
     : practice?.latest.total ?? null;
   const goal = typeof target === 'number' && Number.isFinite(target) && target > 0 ? target : null;
   return {
