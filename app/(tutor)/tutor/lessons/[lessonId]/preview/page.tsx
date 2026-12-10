@@ -48,21 +48,32 @@ export default async function TutorLessonPreviewPage({
   ]);
   if (!lesson) notFound();
 
+  // Teachers preview a lesson exactly as their students take it:
+  // answers hidden, retry and Desmos gates enforced, branches followed.
+  // No progress callbacks are passed, so nothing is written to
+  // lesson_progress. Managers keep review mode (free navigation, every
+  // answer and branch visible) because they audit lesson content.
+  const studentView = profile.role === 'teacher';
+
   return (
     <main className={a.container}>
       <BackLink href="/tutor/lessons">Lesson library</BackLink>
       <header className={a.header}>
-        <div className={a.eyebrow}>Tutor preview · Published lesson</div>
+        <div className={a.eyebrow}>
+          {studentView ? 'Student view' : 'Tutor preview'} · Published lesson
+        </div>
         <h1 className={a.h1}>{lesson.title}</h1>
         <p className={a.sub}>
-          Browse every slide with answers and feedback shown. No answers required.
+          {studentView
+            ? 'Work through the lesson the way your students will. Nothing you answer here is saved.'
+            : 'Browse every slide with answers and feedback shown. No answers required.'}
         </p>
       </header>
       <Slideshow
         blocks={blocks ?? []}
         questionLinkHref={null}
         showCompleteButton={false}
-        reviewMode
+        reviewMode={!studentView}
         calculatorStoragePrefix={`tutor-lesson-preview:${lessonId}`}
       />
     </main>
