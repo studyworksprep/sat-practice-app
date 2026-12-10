@@ -1,5 +1,6 @@
-// Overview tab data: the five tiles, skills over the last 90 days, work
-// not yet reviewed, Foundations and the official-tests glance. One
+// Overview tab data: the five tiles, work not yet reviewed, the score
+// trend (every official and practice score), skills over the last 90
+// days and Foundations. One
 // round of reads, then the names of whoever marked a foundation lesson
 // covered or an assignment reviewed.
 
@@ -7,6 +8,7 @@ import type { TypedSupabaseClient } from '@/lib/supabase/server';
 import { loadStudentPlanState } from '@/lib/plan/load-plan-state';
 import { loadDashboardAggregate } from '@/lib/practice/load-dashboard-aggregate';
 import { loadDashboardAggregateAct } from '@/lib/practice/load-dashboard-aggregate-act';
+import { loadSatActScores } from '@/lib/practice/load-sat-act-scores';
 import {
   buildFoundationRows,
   foundationSyllabusTitle,
@@ -32,6 +34,7 @@ export async function loadOverview(supabase: TypedSupabaseClient, student: Stude
     { data: coverageRows },
     foundationLessons,
     { data: foundationProgressRows },
+    scoreRecords,
   ] = await Promise.all([
     // Answer totals and last activity, SAT and ACT together.
     supabase.from('student_practice_stats')
@@ -48,6 +51,9 @@ export async function loadOverview(supabase: TypedSupabaseClient, student: Stude
     supabase.from('lesson_progress')
       .select('lesson_id, completed_at, covered_by, covered_at')
       .eq('student_id', studentId),
+    // Every official score and completed practice test, SAT and ACT,
+    // for the score trend card (lib/practice/score-progress.ts).
+    loadSatActScores(supabase, studentId),
   ]);
   if (statsErr) throw new Error(`Failed to load student: ${statsErr.message}`);
 
@@ -112,6 +118,7 @@ export async function loadOverview(supabase: TypedSupabaseClient, student: Stude
     latestAct: scores.latestAct,
     registrations: scores.registrations,
     officialScores: scores.officialScores,
+    scoreRecords,
     actOfficialScores: scores.actOfficialScores,
     assignments: work.assignments,
     reportSessionByAssignment: work.reportSessionByAssignment,

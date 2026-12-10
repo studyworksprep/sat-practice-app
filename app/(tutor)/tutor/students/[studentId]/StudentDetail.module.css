@@ -418,6 +418,13 @@
   flex-shrink: 0;
 }
 
+/* Each kind of work in its own tint, as on the student dashboard:
+   questions blue, practice tests gold, lessons violet. */
+.assignmentType[data-type="questions"]     { background: var(--tile-math-bg);   color: var(--tile-math-fg); }
+.assignmentType[data-type="practice_test"] { background: var(--tile-gold-bg);   color: var(--tile-gold-fg); }
+.assignmentType[data-type="lesson"],
+.assignmentType[data-type="lesson_pack"]   { background: var(--tile-violet-bg); color: var(--tile-violet-fg); }
+
 /* ACT pill — surfaces only on rows whose test_type is 'act' so SAT
    (the platform default) stays unbadged. Sits next to the type
    pill on assignment rows and next to the date on session rows. */
