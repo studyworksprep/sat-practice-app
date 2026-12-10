@@ -242,43 +242,5 @@
   margin: 0 0 6px;
 }
 
-.viewerDescription {
-  font-size: 14px;
-  color: var(--fg2);
-  margin: 0 0 8px;
-}
-
-.viewerMeta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.viewerByline {
-  font-size: 13px;
-  color: var(--fg2);
-}
-
-.viewerDuration {
-  font-size: 13px;
-  color: var(--fg2);
-  white-space: nowrap;
-}
-
-.viewerTopics {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.viewerTopic {
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 3px;
-  background: var(--color-app-highlight-soft);
-  color: var(--color-app-accent);
-}
-
 /* PageHeader spacing: .page is a plain block, not a gap container. */
 .pageHead { margin-bottom: 20px; }

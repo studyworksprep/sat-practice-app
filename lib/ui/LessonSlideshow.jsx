@@ -33,6 +33,17 @@
 //
 // DesmosPanel loads the calculator SDK when a lesson calculator mounts.
 //
+// runner turns on the focused, full-screen chrome the practice-set and
+// test runners use: a top bar with the lesson title, step progress,
+// calculator toggle and Save & exit, over a tinted page with no app
+// navigation (the route is listed in isShellSuppressedPath). Shape:
+//   { title, eyebrow?, exitHref, exitLabel?, notice? }
+// Save & exit waits for every queued progress write to land before it
+// leaves, so the resume point (the step after the furthest completed
+// one, resolveResumeIndex) reflects everything the student did. Hosts
+// with no progress callbacks get a plain Exit link instead. Without
+// runner the slideshow keeps its framed card for the authoring tools.
+//
 // All styling lives in LessonSlideshow.module.css — add classes there
 // rather than reaching for inline styles, which can't express the
 // hover / focus / disabled / reduced-motion states this runtime needs.
@@ -40,7 +51,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import HtmlBlock from '@/components/HtmlBlock';
+import { CalculatorIcon } from '@/lib/ui/icons';
+import { ToolButton } from '@/lib/ui/ToolButton';
 import { MathText } from '@/lib/ui/MathText';
 import { LessonCalculatorPane } from '@/lib/ui/LessonCalculatorPane';
 import { CheckAnswerReview, DesmosAnswerReview } from '@/lib/ui/LessonAnswerReview';
@@ -107,7 +122,12 @@ export function LessonSlideshow({
   // built here so this shared runtime stays free of server actions;
   // when it is absent the banner is exactly what it was.
   completionPrimary = null,
+  // Focused full-screen chrome; see the header comment for its shape.
+  runner = null,
 }) {
+  const router = useRouter();
+  const [savingExit, setSavingExit] = useState(false);
+  const [exitError, setExitError] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(() =>
     reviewMode ? 0 : resolveResumeIndex({
       blocks,
@@ -440,6 +460,21 @@ export function LessonSlideshow({
     }
   }
 
+  // Progress is already written as the student goes; Save & exit only
+  // has to wait for the queue to drain so nothing is lost on the way out.
+  const savesProgress = !reviewMode && Boolean(onMarkBlockComplete);
+  async function handleSaveExit() {
+    if (!runner || savingExit) return;
+    setSavingExit(true);
+    setExitError(false);
+    if (!await flushWrites()) {
+      setExitError(true);
+      setSavingExit(false);
+      return;
+    }
+    router.push(runner.exitHref);
+  }
+
   if (blocks.length === 0) {
     return (
       <div className={s.empty}>
@@ -451,35 +486,95 @@ export function LessonSlideshow({
   const calculatorToggleVisible =
     calculatorPresentation.display !== 'hidden' && !calculatorOpen;
 
+  const progressMeter = blocks.length <= MAX_SEGMENTED_BLOCKS ? (
+    <div className={s.progressSegments} aria-hidden="true">
+      {blocks.map((block, i) => (
+        <span
+          key={block.id ?? i}
+          className={`${s.segment} ${
+            (reviewMode ? i < currentIndex : completedBlockIds.has(block.id)) ? s.segmentDone : ''
+          } ${i === currentIndex ? s.segmentCurrent : ''}`}
+        />
+      ))}
+    </div>
+  ) : (
+    <div className={s.progressTrack} aria-hidden="true">
+      <div
+        className={`${s.progressFill} ${!reviewMode && isComplete ? s.progressFillComplete : ''}`}
+        style={{ width: `${progressPct}%` }}
+      />
+    </div>
+  );
+
+  const stepLabel = `${Math.min(currentIndex + 1, blocks.length)} of ${blocks.length}`;
+  const exitSaves = savesProgress && !isComplete;
+  const exitLabel = runner?.exitLabel ?? (exitSaves ? 'Save & exit' : 'Exit');
+
   return (
-    <div className={s.viewer}>
+    <div className={`${s.viewer} ${runner ? s.viewerRunner : ''}`}>
+      {runner && (
+        <header className={s.runnerBar}>
+          <div className={s.runnerHeading}>
+            {runner.eyebrow && <span className={s.runnerEyebrow}>{runner.eyebrow}</span>}
+            <h1 className={s.runnerTitle} title={runner.title}>{runner.title}</h1>
+          </div>
+          <div
+            className={s.runnerProgress}
+            role="group"
+            aria-label={`Step ${stepLabel}`}
+          >
+            {progressMeter}
+            <span className={s.runnerStep}>
+              {!reviewMode && isComplete ? 'Complete' : stepLabel}
+            </span>
+          </div>
+          <div className={s.runnerTools}>
+            {calculatorPresentation.display !== 'hidden' && (
+              <ToolButton
+                className={s.runnerToolBtn}
+                icon={<CalculatorIcon />}
+                label="Calculator"
+                active={calculatorOpen}
+                aria-pressed={calculatorOpen}
+                title={calculatorPresentation.required
+                  ? 'Desmos calculator (needed for this step)'
+                  : 'Toggle the Desmos calculator'}
+                onClick={() => setCalculatorOpenOverride({ blockId: currentBlock?.id, open: !calculatorOpen })}
+              />
+            )}
+            {exitSaves ? (
+              <button
+                type="button"
+                className={s.runnerExit}
+                onClick={handleSaveExit}
+                disabled={savingExit}
+                title="Your progress is saved as you go. Pick up from this step any time."
+              >
+                {savingExit ? 'Saving…' : exitLabel}
+              </button>
+            ) : (
+              <Link href={runner.exitHref} className={s.runnerExit}>
+                {exitLabel}
+              </Link>
+            )}
+          </div>
+          {exitError && (
+            <p role="alert" className={s.runnerError}>
+              Your latest work hasn’t saved yet. Check your connection and try Save &amp; exit again.
+            </p>
+          )}
+        </header>
+      )}
       {/* One full-width band above both columns: progress + the Desmos
           re-open affordance. Keeping it out of the lesson column means
           the lesson card and the calculator pane top-align, instead of
-          the ragged edge the old in-column placement produced. */}
-      {(showProgressBar || calculatorToggleVisible) && (
+          the ragged edge the old in-column placement produced. The
+          runner bar carries both, so it replaces this band. */}
+      {!runner && (showProgressBar || calculatorToggleVisible) && (
         <div className={s.topBand}>
           {showProgressBar && (
             <>
-              {blocks.length <= MAX_SEGMENTED_BLOCKS ? (
-                <div className={s.progressSegments} aria-hidden="true">
-                  {blocks.map((block, i) => (
-                    <span
-                      key={block.id ?? i}
-                      className={`${s.segment} ${
-                        (reviewMode ? i < currentIndex : completedBlockIds.has(block.id)) ? s.segmentDone : ''
-                      } ${i === currentIndex ? s.segmentCurrent : ''}`}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className={s.progressTrack} aria-hidden="true">
-                  <div
-                    className={`${s.progressFill} ${!reviewMode && isComplete ? s.progressFillComplete : ''}`}
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
-              )}
+              {progressMeter}
               <span className={s.progressPct}>
                 {!reviewMode && isComplete ? 'Complete' : `${progressPct}%`}
               </span>
@@ -504,6 +599,9 @@ export function LessonSlideshow({
       {/* Narrow screens have no side pane, so the pinned figure renders
           inline above the block instead; CSS swaps the two at 800px. */}
       {currentFigure && <LessonFigure figure={currentFigure} className={s.figureInline} />}
+      {runner?.notice && (
+        <p className={s.resumeNotice} role="status">{runner.notice}</p>
+      )}
       {showResumeNotice && (
         <div className={s.resumeNotice} role="status">
           <span>Picking up where you left off.</span>
@@ -704,9 +802,11 @@ export function LessonSlideshow({
         >
           Previous
         </button>
-        <span className={s.navLabel}>
-          Step {Math.min(currentIndex + 1, blocks.length)} of {blocks.length}
-        </span>
+        {runner ? (
+          <span className={s.navSpacer} aria-hidden />
+        ) : (
+          <span className={s.navLabel}>Step {stepLabel}</span>
+        )}
         {/* The lesson_complete block is a terminal — it carries its own
             "Complete Lesson" button, so no Continue is shown on it. */}
         {currentBlock?.block_type === 'lesson_complete' ? (

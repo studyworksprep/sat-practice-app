@@ -49,6 +49,185 @@
   overflow-x: auto;
 }
 
+/* ── Focused runner chrome ────────────────────────────────────
+   The student viewer and tutor previews run full screen, the way the
+   practice-set and test runners do: no app navigation (the route is
+   in isShellSuppressedPath), a tinted page wash, a floating top bar
+   modelled on the practice runner's header (title · progress · tools),
+   and the lesson cards sitting on the wash instead of inside one more
+   framed card. */
+.viewerRunner {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--bg-tint);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.runnerBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 440px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s4);
+  margin: var(--s4) var(--s5) 0;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.runnerHeading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.runnerEyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runnerTitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-navy-900);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runnerProgress {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.runnerProgress > .progressSegments,
+.runnerProgress > .progressTrack {
+  flex: 1;
+}
+
+.runnerStep {
+  flex-shrink: 0;
+  min-width: 56px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.runnerTools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
+/* Same treatment as the practice runner's Save & exit. Rendered as a
+   button (saving) or a Link (previews), so reset both. */
+.runnerExit {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg2);
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--bg-white);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-std);
+}
+
+.runnerExit:hover:not(:disabled) {
+  background: var(--color-slate-50);
+  border-color: var(--color-navy-900);
+  color: var(--color-navy-900);
+}
+
+.runnerExit:focus-visible {
+  outline: 2px solid var(--color-app-accent);
+  outline-offset: 2px;
+}
+
+.runnerExit:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.runnerError {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--tile-danger-fg);
+  text-align: right;
+}
+
+/* Content column: wide enough for the lesson + calculator pair, and a
+   readable measure when a slide is text alone. */
+.viewerRunner > .workspace {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: var(--s5) var(--s5) var(--s7);
+  box-sizing: border-box;
+}
+
+.viewerRunner > .workspaceSingle {
+  max-width: 880px;
+}
+
+@media (max-width: 800px) {
+  .runnerBar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s2) var(--s3);
+    margin: var(--s2) var(--s3) 0;
+    padding: 8px 10px;
+  }
+
+  .runnerEyebrow {
+    display: none;
+  }
+
+  .runnerTitle {
+    font-size: 15px;
+  }
+
+  .runnerProgress {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .runnerToolBtn :global(.sw-tool-btn-label) {
+    display: none;
+  }
+
+  .viewerRunner > .workspace {
+    padding: var(--s3) var(--s3) var(--s6);
+  }
+}
+
 /* Full-width band above both columns: progress plus the Desmos
    re-open affordance. One horizontal line that both columns hang
    from, so their cards top-align. */
