@@ -50,6 +50,9 @@ export interface ScoreRecord {
   rw: number | null;
   /** ACT only: the two scores behind `rw`. */
   rwParts?: { english: number; reading: number } | null;
+  /** ACT only: each section on its own, for the score progress card
+   *  (./score-progress.ts). Null where the section has no score. */
+  actSections?: { english: number | null; reading: number | null; science: number | null };
 }
 
 export const MEASURES: readonly ConcordanceMeasure[] = ['total', 'math', 'rw'];

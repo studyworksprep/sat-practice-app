@@ -1,0 +1,313 @@
+/* Score progress card (ScoreProgressCard.tsx), first on the student's
+   Performance Overview. Series color is the test's color, the same
+   pair the SAT vs ACT card validated (SAT sky-700, ACT gold-700);
+   official vs practice is carried by fill and dash, not hue. Text
+   always wears text tokens; color sits on marks only. */
+
+.card {
+  --sp-series: var(--color-sky-700);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 24px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.toneSat { --sp-series: var(--color-sky-700); }
+.toneAct { --sp-series: var(--color-gold-700); }
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-navy-900);
+  margin: 0;
+}
+.sub {
+  font-size: 12px;
+  color: var(--fg3);
+  margin: var(--s1) 0 0;
+  line-height: 1.5;
+  max-width: 640px;
+}
+.headLink {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-app-accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.headLink:hover { color: var(--color-app-accent-hover); text-decoration: underline; }
+
+.empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--fg2);
+  line-height: 1.5;
+}
+.empty a { color: var(--color-app-accent); font-weight: 600; }
+
+.note {
+  font-size: 12px;
+  color: var(--fg3);
+  line-height: 1.5;
+  margin: var(--s2) 0 0;
+}
+
+/* ---------- Tiles ---------- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s3);
+}
+@media (max-width: 900px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--color-slate-50);
+}
+.tileLabel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.tileValue {
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: var(--fg1);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.tileSub {
+  font-size: 12px;
+  color: var(--fg2);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.tileNote {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg1);
+  font-variant-numeric: tabular-nums;
+}
+
+.up { color: var(--color-success); }
+.down { color: var(--color-danger); }
+
+/* Official / Practice badges: text in text inks, the badge outline
+   carries the kind. */
+.kindOfficial, .kindPractice {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 1px 7px;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.kindOfficial {
+  color: var(--color-navy-900);
+  background: var(--color-app-accent-soft);
+  border: 1px solid var(--color-app-accent-soft);
+}
+.kindPractice {
+  color: var(--fg2);
+  background: var(--card);
+  border: 1px dashed var(--color-slate-300);
+}
+
+/* ---------- Charts ---------- */
+
+.figure {
+  margin: 0;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
+}
+.figHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px var(--s3);
+  margin-bottom: var(--s2);
+}
+.figTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg1);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--fg2);
+}
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.glyph { display: block; overflow: visible; flex-shrink: 0; }
+
+.multiples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--s3) var(--s4);
+}
+.multiple { margin: 0; min-width: 0; }
+.multipleHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-bottom: 4px;
+}
+.multipleMeta {
+  font-size: 12px;
+  color: var(--fg3);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+.yAxis { position: relative; }
+.yAxis span {
+  position: absolute;
+  right: 8px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--fg3);
+  font-variant-numeric: tabular-nums;
+}
+.plot { display: block; overflow: visible; }
+
+.grid { stroke: var(--border); stroke-width: 1; }
+.lineOfficial, .linePractice {
+  fill: none;
+  stroke: var(--sp-series);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+/* Official leads: a heavier solid line and larger filled markers;
+   practice is dashed and a little lighter. */
+.lineOfficial { stroke-width: 2.5; }
+.linePractice { stroke-dasharray: 4 4; stroke-opacity: 0.75; }
+
+.target {
+  stroke: var(--fg3);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+.targetLabel {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--fg3);
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 3px;
+}
+
+/* Markers carry a 2px ring in the card color so they read where they
+   cross a line; hollow = practice test. */
+.mk { fill: var(--sp-series); stroke: var(--card); stroke-width: 2; }
+.mkHollow { fill: var(--card); stroke: var(--sp-series); }
+.pt:hover .mk { stroke-width: 3; }
+.hit { fill: transparent; cursor: default; }
+
+.endLabel {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--fg1);
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 3px;
+}
+.xLabel {
+  font-size: 11px;
+  fill: var(--fg3);
+}
+
+/* ---------- Table ---------- */
+
+.tableWrap {
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.tableCaption {
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg1);
+  margin-bottom: var(--s2);
+}
+.table th, .table td {
+  text-align: left;
+  padding: 7px 12px 7px 0;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table th {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.table tbody tr:last-child td { border-bottom: 0; }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.table th.num:last-child, .table td.num:last-child { padding-right: 0; }
+.date { color: var(--fg2); font-variant-numeric: tabular-nums; }
+.totalCell { font-weight: 700; color: var(--fg1); }
+.rowLink { color: var(--fg1); text-decoration: none; }
+.rowLink:hover { color: var(--color-app-accent); text-decoration: underline; }
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 560px) {
+  .card { padding: 16px; }
+  .head { flex-direction: column; }
+  .tiles { gap: var(--s2); }
+  .tile { padding: 10px 12px; }
+  .tileLabel { flex-direction: column; align-items: flex-start; }
+  .tileValue { font-size: 24px; }
+}

@@ -1,5 +1,7 @@
 // Loads every SAT and ACT score a student has, normalized for the SAT vs
-// ACT card (./SatActComparisonCard.tsx, rules in ./sat-act-comparison.ts).
+// ACT card (./SatActComparisonCard.tsx, rules in ./sat-act-comparison.ts)
+// and the Performance Overview's score progress card
+// (./ScoreProgressCard.tsx, rules in ./score-progress.ts).
 // Four sources, read on the caller's RLS-scoped client — a student sees
 // their own rows, a tutor only their students' (can_view). Self-reported
 // official rows (the student entered them) count like any other; the
@@ -27,7 +29,7 @@ export async function loadSatActScores(supabase: TypedSupabaseClient, studentId:
         .select('id, student_id, created_by, test_date, test_type, rw_score, math_score, composite_score')
         .eq('student_id', studentId),
       supabase.from('act_official_scores')
-        .select('id, student_id, created_by, test_date, english_score, math_score, reading_score, composite_score')
+        .select('id, student_id, created_by, test_date, english_score, math_score, reading_score, science_score, composite_score')
         .eq('student_id', studentId),
       supabase.from('practice_test_attempts_v2')
         .select('id, started_at, finished_at, composite_score, rw_scaled, math_scaled, sections_only, practice_test:practice_tests_v2(name)')
@@ -36,7 +38,7 @@ export async function loadSatActScores(supabase: TypedSupabaseClient, studentId:
         .order('finished_at', { ascending: false })
         .limit(PRACTICE_LIMIT),
       supabase.from('act_practice_test_attempts')
-        .select('id, source_test, started_at, finished_at, english_scaled, math_scaled, reading_scaled, composite_score')
+        .select('id, source_test, started_at, finished_at, english_scaled, math_scaled, reading_scaled, science_scaled, composite_score')
         .eq('user_id', studentId)
         .eq('status', 'completed')
         .order('finished_at', { ascending: false })
@@ -61,6 +63,7 @@ export async function loadSatActScores(supabase: TypedSupabaseClient, studentId:
       selfReported: isSelfReported(r),
       total: r.composite_score, math: r.math_score, rw: r.english_score + r.reading_score,
       rwParts: { english: r.english_score, reading: r.reading_score },
+      actSections: { english: r.english_score, reading: r.reading_score, science: r.science_score },
     });
   }
 
@@ -86,6 +89,7 @@ export async function loadSatActScores(supabase: TypedSupabaseClient, studentId:
       total: r.composite_score, math: r.math_scaled,
       rw: both ? (r.english_scaled as number) + (r.reading_scaled as number) : null,
       rwParts: both ? { english: r.english_scaled as number, reading: r.reading_scaled as number } : null,
+      actSections: { english: r.english_scaled, reading: r.reading_scaled, science: r.science_scaled },
     });
   }
 
