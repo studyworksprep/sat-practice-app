@@ -479,6 +479,7 @@ export function GroupAssignmentReport({
           }
         >
           <CohortBreakdown
+            className={s.cohortBreakdownPresent}
             cohort={selected.cohort}
             totalStudents={students.length}
           />
@@ -511,7 +512,7 @@ export function GroupAssignmentReport({
 
 // ──────────────────────────────────────────────────────────────
 
-function CohortBreakdown({ cohort, totalStudents }) {
+function CohortBreakdown({ cohort, totalStudents, className = '' }) {
   const segments = [
     {
       key: 'correct',
@@ -533,7 +534,7 @@ function CohortBreakdown({ cohort, totalStudents }) {
     },
   ];
   return (
-    <div className={s.cohortBreakdown}>
+    <div className={`${s.cohortBreakdown} ${className}`}>
       {segments.map((seg) => (
         <CohortSegment
           key={seg.key}

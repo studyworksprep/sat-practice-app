@@ -321,6 +321,12 @@
   gap: var(--s2);
 }
 
+/* Presenter mode renders the breakdown directly above the question
+   with no wrapping gap, so give the stem some breathing room. */
+.cohortBreakdownPresent {
+  margin-bottom: var(--s5);
+}
+
 .segment {
   position: relative;
   display: grid;
