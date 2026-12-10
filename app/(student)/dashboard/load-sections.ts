@@ -55,6 +55,8 @@ export async function loadDashboardScore(
     .limit(1)
     .maybeSingle();
 
+  // Every official sitting (they are few) for the superscore, and
+  // enough practice tests to find the best one as well as the latest.
   if (test === 'act') {
     const [{ data: practice }, { data: official }, { data: plan }] = await Promise.all([
       supabase
@@ -64,36 +66,36 @@ export async function loadDashboardScore(
         .eq('status', 'completed')
         .not('composite_score', 'is', null)
         .order('finished_at', { ascending: false })
-        .limit(2),
+        .limit(PRACTICE_LIMIT),
       supabase
         .from('act_official_scores')
         .select('test_date, composite_score, english_score, math_score, reading_score, science_score')
         .eq('student_id', userId)
         .order('test_date', { ascending: false })
-        .limit(2),
+        .limit(OFFICIAL_LIMIT),
       planGoal,
     ]);
     const entries: ScoreEntry[] = [
-      ...(practice ?? []).flatMap((r) => r.finished_at && r.composite_score != null ? [{
-        kind: 'practice' as const,
+      ...(practice ?? []).flatMap((r) => r.finished_at && r.composite_score != null ? [scoreEntry({
+        kind: 'practice',
         at: r.finished_at,
         total: r.composite_score,
         label: defaultActFormName(r.source_test),
-        parts: scoreParts([
+        sections: [
           ['English', r.english_scaled], ['Math', r.math_scaled],
           ['Reading', r.reading_scaled], ['Science', r.science_scaled],
-        ]),
+        ],
         href: `/practice/test/act/attempt/${r.id}/results`,
-      }] : []),
-      ...(official ?? []).map((r) => ({
-        kind: 'official' as const,
+      })] : []),
+      ...(official ?? []).map((r) => scoreEntry({
+        kind: 'official',
         at: r.test_date,
         total: r.composite_score,
         label: 'Official ACT',
-        parts: scoreParts([
+        sections: [
           ['English', r.english_score], ['Math', r.math_score],
           ['Reading', r.reading_score], ['Science', r.science_score],
-        ]),
+        ],
         href: null,
       })),
     ];
@@ -110,36 +112,45 @@ export async function loadDashboardScore(
       .is('sections_only', null)
       .not('composite_score', 'is', null)
       .order('finished_at', { ascending: false })
-      .limit(2),
-    // A few more than two: PSAT rows share the table and are skipped.
+      .limit(PRACTICE_LIMIT),
+    // PSAT rows share the table and are skipped below.
     supabase
       .from('sat_official_scores')
       .select('test_date, test_type, composite_score, rw_score, math_score')
       .eq('student_id', userId)
       .order('test_date', { ascending: false })
-      .limit(6),
+      .limit(OFFICIAL_LIMIT),
     planGoal,
     supabase.from('profiles').select('target_sat_score').eq('id', userId).maybeSingle(),
   ]);
   const entries: ScoreEntry[] = [
-    ...(practice ?? []).flatMap((r) => r.finished_at && r.composite_score != null ? [{
-      kind: 'practice' as const,
+    ...(practice ?? []).flatMap((r) => r.finished_at && r.composite_score != null ? [scoreEntry({
+      kind: 'practice',
       at: r.finished_at,
       total: r.composite_score,
       label: r.practice_test?.name ?? 'Practice test',
-      parts: scoreParts([['RW', r.rw_scaled], ['Math', r.math_scaled]]),
+      sections: [['RW', r.rw_scaled], ['Math', r.math_scaled]],
       href: `/practice/test/attempt/${r.id}/results`,
-    }] : []),
-    ...(official ?? []).filter((r) => parseTestType(r.test_type) === 'SAT').map((r) => ({
-      kind: 'official' as const,
+    })] : []),
+    ...(official ?? []).filter((r) => parseTestType(r.test_type) === 'SAT').map((r) => scoreEntry({
+      kind: 'official',
       at: r.test_date,
       total: r.composite_score,
       label: 'Official SAT',
-      parts: scoreParts([['RW', r.rw_score], ['Math', r.math_score]]),
+      sections: [['RW', r.rw_score], ['Math', r.math_score]],
       href: null,
     })),
   ];
   return dashboardScore('sat', entries, plan?.goal_score ?? profile?.target_sat_score);
+}
+
+/** Official sittings read for the superscore: more than any student sits. */
+const OFFICIAL_LIMIT = 40;
+/** Practice tests read to find the best one beside the latest. */
+const PRACTICE_LIMIT = 60;
+
+function scoreEntry(e: Omit<ScoreEntry, 'parts'>): ScoreEntry {
+  return { ...e, parts: scoreParts(e.sections) };
 }
 
 // ──────────────────────────────────────────────────────────────

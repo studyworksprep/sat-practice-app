@@ -197,6 +197,19 @@
   color: var(--color-diff-hard-fg);
 }
 
+/* The assignment also on the primary card. */
+.upNextPill {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  white-space: nowrap;
+  color: var(--color-app-primary);
+  background: var(--color-app-primary-soft);
+}
+
 .overduePill {
   font-size: 10px;
   font-weight: 700;
@@ -373,22 +386,37 @@
   gap: var(--s2);
 }
 
+/* Each way to practise is a tinted tile in its own colour (questions
+   blue, tests gold, review violet), with its icon, so the three read at
+   a glance instead of as three white boxes. */
 .quickLink {
+  --quick-bg: var(--tile-math-bg);
+  --quick-fg: var(--tile-math-fg);
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 4px;
   height: 100%;
-  min-height: 64px;
-  justify-content: center;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
+  min-height: 112px;
+  padding: 14px 14px 12px;
+  border: 1px solid color-mix(in oklab, var(--quick-fg) 18%, transparent);
   border-radius: var(--radius-md, 10px);
-  background: var(--bg-white);
+  background: linear-gradient(160deg, var(--quick-bg) 0%, color-mix(in oklab, var(--quick-bg) 35%, var(--bg-white)) 100%);
   color: var(--fg2);
   font-size: 12px;
+  line-height: 1.4;
   text-decoration: none;
-  transition: border-color var(--dur-fast) var(--ease-std),
-              background var(--dur-fast) var(--ease-std);
+  transition: transform var(--dur-fast) var(--ease-std),
+              box-shadow var(--dur-fast) var(--ease-std),
+              border-color var(--dur-fast) var(--ease-std);
+}
+.quick_questions { --quick-bg: var(--tile-math-bg);   --quick-fg: var(--tile-math-fg); }
+.quick_test      { --quick-bg: var(--tile-gold-bg);   --quick-fg: var(--tile-gold-fg); }
+.quick_review    { --quick-bg: var(--tile-violet-bg); --quick-fg: var(--tile-violet-fg); }
+
+.quickIcon {
+  margin-bottom: 6px;
 }
 
 .quickLink strong {
@@ -396,20 +424,56 @@
   color: var(--color-navy-900);
 }
 
-.quickLink:hover {
-  border-color: var(--color-navy-500);
-  background: var(--color-slate-50);
-  color: var(--fg2);
+.quickArrow {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  color: var(--quick-fg);
+  font-size: 15px;
+  transition: transform var(--dur-fast) var(--ease-std);
 }
 
+.quickCount {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--quick-fg);
+  color: var(--color-white);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.quickLink:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--quick-fg) 45%, transparent);
+  box-shadow: 0 6px 16px color-mix(in oklab, var(--quick-fg) 16%, transparent);
+  color: var(--fg2);
+}
+.quickLink:hover .quickArrow { transform: translateX(3px); }
+
 .quickLink:focus-visible {
-  outline: 2px solid var(--color-navy-500);
+  outline: 2px solid var(--quick-fg);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quickLink,
+  .quickArrow { transition: none; }
+  .quickLink:hover { transform: none; }
+  .quickLink:hover .quickArrow { transform: none; }
 }
 
 @media (max-width: 560px) {
   .quickList { grid-template-columns: minmax(0, 1fr); }
-  .quickLink { min-height: 56px; }
+  .quickLink {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
+  }
+  .quickIcon { grid-row: span 2; margin-bottom: 0; }
 }
 
 /* ---------- Score ---------- */
@@ -447,6 +511,71 @@
 }
 
 .scoreTarget { font-weight: 600; color: var(--fg1); }
+
+.scoreLead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* What kind of score the headline is: official scores read as earned
+   (green, gold for the superscore); practice reads as a rehearsal
+   (orange, matching the Practice test badge in Recent results). */
+.scoreBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+.scoreBadge_super    { background: var(--tile-gold-bg);    color: var(--tile-gold-fg); }
+.scoreBadge_official { background: var(--tile-success-bg); color: var(--tile-success-fg); }
+.scoreBadge_practice { background: var(--color-orange-50); color: var(--color-orange-700); }
+
+/* A secondary score under the headline: best single test, latest or
+   best practice test. */
+.scoreLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md, 10px);
+  border-left: 3px solid transparent;
+  background: var(--color-slate-50);
+}
+.scoreLine_official { border-left-color: var(--tile-success-fg); }
+.scoreLine_practice { border-left-color: var(--color-orange-700); }
+
+.scoreLineLabel {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg3);
+}
+.scoreLineValue {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-navy-900);
+}
+.scoreLineMeta {
+  font-size: 12px;
+  color: var(--fg2);
+}
+
+.scoreNote {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fg3);
+}
 
 /* ---------- Recent results ---------- */
 
