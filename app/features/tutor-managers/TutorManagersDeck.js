@@ -9,6 +9,7 @@ import FeatureSlideshow, {
 } from '@/components/FeatureSlideshow';
 import { SlideResults } from '@/components/SlideResults';
 import { icons } from '@/components/MarketingIcons';
+import { FEATURE_GUIDE_ANCHOR } from '@/lib/marketing/feature-research';
 import { satResults } from '@/lib/marketing/results';
 
 // Slide deck for the "Tutor Manager" persona.
@@ -123,7 +124,7 @@ const slides = [
         features={[
           { icon: icons.weight, title: 'Harder questions count more', desc: 'A right answer on a hard question counts for more than one on an easy question.' },
           { icon: icons.stack, title: 'Enough practice to be sure', desc: 'A skill isn’t marked mastered until there are enough answers to show it.' },
-          { icon: icons.hint, title: 'Hints count for half', desc: 'Answers reached with a hint get partial credit.' },
+          { icon: icons.clock, title: 'Recent work counts', desc: 'Strong recent practice gives a skill a small boost.' },
           { icon: icons.trendDown, title: 'Slipping skills get flagged', desc: 'When a nearly mastered skill starts to slide, your tutors see it right away.' },
         ]}
       />
@@ -226,6 +227,6 @@ const slides = [
   },
 ];
 
-export default function TutorManagersFeaturePage() {
-  return <FeatureSlideshow slides={slides} />;
+export default function TutorManagersDeck() {
+  return <FeatureSlideshow slides={slides} guideHref={`#${FEATURE_GUIDE_ANCHOR}`} />;
 }

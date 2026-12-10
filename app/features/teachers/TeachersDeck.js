@@ -9,6 +9,7 @@ import FeatureSlideshow, {
 } from '@/components/FeatureSlideshow';
 import { SlideResults } from '@/components/SlideResults';
 import { icons } from '@/components/MarketingIcons';
+import { FEATURE_GUIDE_ANCHOR } from '@/lib/marketing/feature-research';
 import { satResults } from '@/lib/marketing/results';
 
 // Deck structure: hero, results, then one slide per feature, a full
@@ -100,7 +101,7 @@ const slides = [
         features={[
           { icon: icons.weight, title: 'Harder questions count more', desc: 'A right answer on a hard question counts for more than one on an easy question.' },
           { icon: icons.stack, title: 'Enough practice to be sure', desc: 'A skill isn’t marked mastered until the student has answered enough questions to show it.' },
-          { icon: icons.hint, title: 'Hints count for half', desc: 'Answers reached with a hint get partial credit, so you can see what a student can do on their own.' },
+          { icon: icons.clock, title: 'Recent work counts', desc: 'Strong recent practice gives a skill a small boost, so the score keeps up with the student.' },
           { icon: icons.trendDown, title: 'Slipping skills get flagged', desc: 'When a skill a student had nearly mastered starts to slide, you’ll know before it shows up on test day.' },
         ]}
       />
@@ -200,9 +201,9 @@ const slides = [
     content: (
       <SlideScreenshot
         src="/screenshots/teacher-student-detail-3.png"
-        alt="Progress over time and suggested review"
+        alt="Skill coverage: started, mastered and slipping skills, with reviews due"
         title="Track Progress and Share It"
-        description="See which areas are improving and which have stalled. Studyworks suggests what to review based on where each student has the most room to grow, and every report is one you can walk through with students and their families."
+        description="The Coverage tab shows every skill a student has started, mastered, or let slip, along with how many spaced reviews are due. You can see what to revisit before it fades, and every report is one you can walk through with students and their families."
       />
     ),
   },
@@ -225,6 +226,8 @@ const slides = [
             label: 'Assignments',
             items: [
               { title: 'Custom question sets', desc: 'Pick the topics and difficulty, for the SAT or the ACT.' },
+              { title: 'Assign from weaknesses', desc: 'Start from the skills a student has missed most.' },
+              { title: 'Not yet reviewed', desc: 'Finished work waits until you’ve gone over it together.' },
               { title: 'Live completion tracking', desc: 'See who has finished what, as it happens.' },
               { title: 'Lesson assignments', desc: 'Assign any lesson and follow each student’s progress through it.' },
               { title: 'Lesson packs', desc: 'Your own reusable question sets, built from the bank.' },
@@ -247,7 +250,8 @@ const slides = [
             items: [
               { title: 'Mastery for every skill', desc: 'Counts harder questions more and needs enough practice to be sure.' },
               { title: 'Class dashboard', desc: 'Accuracy trends, score spread, and the hardest and easiest questions.' },
-              { title: 'Skill heat maps', desc: 'Spot patterns across your whole roster at once.' },
+              { title: 'Skill heat maps', desc: 'Spot patterns across your roster, with four-week mastery change.' },
+              { title: 'Study plans', desc: 'Week-by-week plans you can edit, with on-track status for each student.' },
               { title: 'Concept tags', desc: 'Find questions by concept across the whole bank.' },
               { title: 'Wrong-answer tags', desc: 'Label the trap behind each wrong answer choice.' },
             ],
@@ -264,6 +268,7 @@ const slides = [
           {
             label: 'Tools',
             items: [
+              { title: 'Presenter mode', desc: 'Walk through any assignment or test full screen, with drawing and Desmos.' },
               { title: 'Desmos solutions', desc: 'One-click graphing solutions for most SAT math questions.' },
             ],
           },
@@ -299,6 +304,6 @@ const slides = [
   },
 ];
 
-export default function TeachersFeaturePage() {
-  return <FeatureSlideshow slides={slides} />;
+export default function TeachersDeck() {
+  return <FeatureSlideshow slides={slides} guideHref={`#${FEATURE_GUIDE_ANCHOR}`} />;
 }

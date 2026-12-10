@@ -61,6 +61,7 @@ const STUDENT_SHOTS: Shot[] = [
     filename: 'student-dashboard-1.png',
     path: '/dashboard',
     waitFor: '[data-testid="dashboard-banner"], main',
+    scrollTo: 'top',
   },
   {
     // Practice-history visualization. The slideshow uses this as
@@ -72,6 +73,7 @@ const STUDENT_SHOTS: Shot[] = [
   {
     filename: 'review-hub.png',
     path: '/review',
+    scrollTo: 'top',
   },
   // ── Score-report views.
   //
@@ -117,31 +119,44 @@ const TUTOR_SHOTS: Shot[] = [
     filename: 'teacher-dashboard-2.png',
     path: '/tutor/roster',
   },
-  // ── Per-student detail. The 1a/1b/2a/2b/3 variants in the
-  //    slideshow are different tabs / scroll positions on the
-  //    same page — capture each URL once; the slideshow already
-  //    chooses a sensible default tab to render. If we later
-  //    want truly distinct views, add `hideCss` or click some
-  //    UI before the snap.
+  // ── Per-student detail. Since 2026-12-08 each tab of the student
+  //    page is its own route (Overview · Assignments · Tests & scores
+  //    · Practice · Coverage · Statistics · Study plan), so each
+  //    variant captures a different tab. Viewport snaps, not full
+  //    page: the slide frame is 480px tall, so a 1,800px full-page
+  //    capture shrank to unreadable.
   {
+    // "Every Student, Fully Visible": the Overview tab.
     filename: 'teacher-student-detail-1a.png',
     path: `/tutor/students/${DEMO_ROSTER_STUDENT_ID}`,
+    scrollTo: 'top',
   },
   {
+    // "The Complete Practice Record": the Statistics tab.
     filename: 'teacher-student-detail-1b.png',
-    path: `/tutor/students/${DEMO_ROSTER_STUDENT_ID}`,
+    path: `/tutor/students/${DEMO_ROSTER_STUDENT_ID}/stats`,
+    scrollTo: 'top',
   },
   {
+    // The Study plan tab (not on a slide yet; kept so a regen has it).
     filename: 'teacher-student-detail-2a.png',
-    path: `/tutor/students/${DEMO_ROSTER_STUDENT_ID}/stats`,
+    path: `/tutor/students/${DEMO_ROSTER_STUDENT_ID}/plan`,
+    scrollTo: 'top',
   },
   {
+    // "Pinpoint What to Work On": the Statistics tab's All skills
+    // view (every SAT skill by difficulty). A scroll offset on the
+    // overview landed mid-table on domain rows, not skills.
     filename: 'teacher-student-detail-2b.png',
-    path: `/tutor/students/${DEMO_ROSTER_STUDENT_ID}/stats`,
+    path: `/tutor/students/${DEMO_ROSTER_STUDENT_ID}/stats?tab=skills`,
+    scrollTo: 'top',
   },
   {
+    // "Track Progress and Share It": the Coverage tab (started,
+    // mastered and slipping skills, reviews due).
     filename: 'teacher-student-detail-3.png',
-    path: `/tutor/students/${DEMO_ROSTER_STUDENT_ID}`,
+    path: `/tutor/students/${DEMO_ROSTER_STUDENT_ID}/coverage`,
+    scrollTo: 'top',
   },
   // ── Manager persona (team-level views).
   {
@@ -158,6 +173,7 @@ const TUTOR_SHOTS: Shot[] = [
   {
     filename: 'manager-roster-reports.png',
     path: '/tutor/performance',
+    scrollTo: 'top',
   },
 ];
 

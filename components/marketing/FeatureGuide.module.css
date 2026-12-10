@@ -1,0 +1,200 @@
+/* Feature guide below the persona slideshows. Tokens only (see
+   app/styles/next-tokens.css); the CI color-literal check applies. */
+
+.guide {
+  background: var(--bg-white);
+  border-top: 1px solid var(--border);
+  font-family: var(--font-sans);
+  color: var(--fg1);
+  padding: 72px 20px 96px;
+  scroll-margin-top: 0;
+}
+
+.inner {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.header {
+  max-width: 760px;
+  margin-bottom: 48px;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-gold-600);
+}
+
+.title {
+  margin: 0 0 16px;
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.15;
+  color: var(--color-navy-900);
+}
+
+.intro {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--fg2);
+}
+
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.tocLink {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-app-primary);
+  text-decoration: none;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.tocLink:hover {
+  border-color: var(--color-app-primary);
+}
+
+.group {
+  margin-top: 48px;
+  scroll-margin-top: 24px;
+}
+
+.groupLabel {
+  margin: 0 0 18px;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  color: var(--color-navy-900);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-white);
+  box-shadow: var(--shadow-sm);
+  padding: 22px 22px 18px;
+}
+
+.cardTitle {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-navy-900);
+}
+
+.what {
+  margin: 0 0 16px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--fg1);
+}
+
+.why {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+
+.whyLabel {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-app-primary);
+}
+
+.whyText {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--fg2);
+}
+
+.cites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.cite {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-navy-700);
+  background: var(--bg-tint);
+  border-radius: var(--radius-pill);
+  padding: 3px 10px;
+  text-decoration: none;
+}
+
+.cite:hover {
+  text-decoration: underline;
+}
+
+.extras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extra {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--fg2);
+}
+
+.extra strong {
+  color: var(--fg1);
+}
+
+.sources {
+  margin-top: 56px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+  scroll-margin-top: 24px;
+}
+
+.sourceList {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 10px;
+}
+
+.sourceItem {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--fg2);
+  scroll-margin-top: 24px;
+}
+
+.sourceItem:target {
+  background: var(--color-app-highlight-soft);
+}
+
+.sourceLink {
+  color: var(--color-app-primary);
+  word-break: break-all;
+}
