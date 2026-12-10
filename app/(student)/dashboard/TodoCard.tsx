@@ -27,7 +27,7 @@ export interface TodoCardProps {
   wasAutoRepaced: boolean;
 }
 
-function AssignmentRow({ assignment: a }: { assignment: OpenAssignment }) {
+function AssignmentRow({ assignment: a, upNext }: { assignment: OpenAssignment; upNext: boolean }) {
   return (
     <li className={`${s.taskRow} ${s.taskRowAssigned} ${s.assignmentRow}`}>
       <div className={s.taskBody}>
@@ -35,6 +35,7 @@ function AssignmentRow({ assignment: a }: { assignment: OpenAssignment }) {
           <Link className={s.taskTitleLink} href={a.assignmentHref}>
             {a.title}
           </Link>
+          {upNext && <span className={s.upNextPill}>Up next</span>}
           {a.overdue && <span className={s.overduePill}>Overdue</span>}
         </div>
         <div className={s.taskMeta}>
@@ -80,15 +81,18 @@ function Rows({
   assignments,
   tasks,
   today,
+  upNextId = null,
 }: {
   assignments: OpenAssignment[];
   tasks: DashboardTask[];
   today: string;
+  /** The assignment on the primary card, marked rather than hidden. */
+  upNextId?: string | null;
 }) {
   return (
     <ul className={s.taskList}>
       {assignments.map((a) => (
-        <AssignmentRow key={a.id} assignment={a} />
+        <AssignmentRow key={a.id} assignment={a} upNext={a.id === upNextId} />
       ))}
       {tasks.map((t) => (
         <TaskRow key={t.id} task={t} today={today} />
@@ -98,12 +102,15 @@ function Rows({
 }
 
 export function TodoCard({ agenda, today, hasPlan, tutored, wasAutoRepaced }: TodoCardProps) {
-  // The item on the primary card is not listed a second time.
+  // Every open assignment is listed, the one on the primary card
+  // included (marked "Up next"): a header that counts N open over a
+  // list missing one read as broken. A plan task on the primary card
+  // is not listed a second time.
   const { primary } = agenda;
   const leadingAssignment = primary?.kind === 'assignment' ? primary.assignment.id : null;
   const leadingTask = primary?.kind === 'plan' ? primary.task.id : null;
-  const current = agenda.current.filter((a) => a.id !== leadingAssignment);
-  const older = agenda.older.filter((a) => a.id !== leadingAssignment);
+  const current = agenda.current;
+  const older = agenda.older;
   const due = agenda.due.filter((t) => t.id !== leadingTask);
   const ahead = agenda.ahead.filter((t) => t.id !== leadingTask);
 
@@ -130,11 +137,11 @@ export function TodoCard({ agenda, today, hasPlan, tutored, wasAutoRepaced }: To
       {wasAutoRepaced && (
         <p className={s.repaceNote}>Your Study Plan was updated this week to match your progress.</p>
       )}
-      {visible > 0 && <Rows assignments={shownAssignments} tasks={shownTasks} today={today} />}
+      {visible > 0 && <Rows assignments={shownAssignments} tasks={shownTasks} today={today} upNextId={leadingAssignment} />}
       {more > 0 && (
         <details className={s.fold}>
           <summary>{more} more</summary>
-          <Rows assignments={moreAssignments} tasks={moreTasks} today={today} />
+          <Rows assignments={moreAssignments} tasks={moreTasks} today={today} upNextId={leadingAssignment} />
         </details>
       )}
       {ahead.length > 0 && (
@@ -149,7 +156,7 @@ export function TodoCard({ agenda, today, hasPlan, tutored, wasAutoRepaced }: To
           <summary>
             {older.length} older assignment{older.length === 1 ? '' : 's'}
           </summary>
-          <Rows assignments={older} tasks={[]} today={today} />
+          <Rows assignments={older} tasks={[]} today={today} upNextId={leadingAssignment} />
         </details>
       )}
       {agenda.done.length > 0 && (

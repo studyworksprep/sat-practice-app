@@ -1,7 +1,8 @@
 # Student onboarding and study-plan redesign
 
 > **Status: Living document.** Last verified against code: 2026-09-22
-> (dashboard section §6.3 rewritten against code 2026-12-06)
+> (dashboard section §6.3 rewritten against code 2026-12-06; score card
+> and assignment list updated 2026-12-10)
 > (Phase 1 and Phase 2 implemented; migrations applied to dev and
 > production 2026-09-17; owner notes of 2026-09-17 folded in — see §3.4;
 > login routing narrowed to new students 2026-09-22 — see §3.1). Design settled with the
@@ -494,17 +495,27 @@ stale. The page is now:
   phase · target", tasks done this week) and "Full plan →".
 - **Your tasks** (titled "Your assignments · N open" without a plan):
   one list for everything else that is open, tutor assignments (the
-  violet "assigned" treatment) ahead of plan tasks, never repeating
-  the primary action. Four rows are visible; the rest fold into
+  violet "assigned" treatment) ahead of plan tasks. Every open
+  assignment is listed, the one on the primary card included with an
+  "Up next" pill, so the "N open" count always matches the list; a
+  plan task on the primary card is not repeated. Four rows are visible; the rest fold into
   labelled groups: more due, coming up, older assignments (more than
   two weeks past due, or undated and assigned more than two weeks
   ago), and completed today.
 - **Practice on your own.** Resume for the student's own unfinished
   session, then practice questions, practice test, and review with
-  its due count.
-- **Your score.** The latest full practice-test or official score for
-  the test the student is working on (the sidebar's SAT/ACT switch),
-  the change since the one before, and the distance to the target.
+  its due count, as coloured tiles (blue, gold, violet) with icons.
+- **Your score.** For the test the student is working on (the
+  sidebar's SAT/ACT switch), official scores first
+  (`lib/practice/dashboard-score.ts`): with two or more sittings the
+  superscore (SAT: best RW + best Math; ACT: rounded average of best
+  English, Math, Reading) and the best single test; with one sitting,
+  that sitting. A practice test taken since the last sitting gets a
+  line. With no official score, the latest full practice test,
+  badged "Practice test result", with the change since the one
+  before and the best practice test. The distance to the target is
+  measured from the headline number. Self-reported official scores
+  count here (they are left out only of tutor-impact numbers).
   This replaced the Progress box; accuracy tiles, the per-domain
   bars, the per-skill grid, trend chart and heatmap are all on
   `/performance`.
