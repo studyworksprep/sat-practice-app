@@ -1,6 +1,6 @@
 // "Reviewed" checkbox for one student's copy of an assignment
 // (migration 20261115152919), or for a practice set or test the student
-// started on their own (20261210190000). Ticking it records that the tutor went
+// started on their own (20261210190620). Ticking it records that the tutor went
 // over the work with the student. Used on the tutor's student page
 // (one per assignment row) and in the header of the homework reports
 // (/tutor/sessions/[id], /tutor/assignments/[id]/students/[studentId]).

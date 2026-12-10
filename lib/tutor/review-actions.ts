@@ -73,7 +73,7 @@ export interface PracticeWorkReviewedInput {
 }
 
 /** Mark (or clear) a practice set or practice test the student started
- *  on their own as reviewed (migration 20261210190000). */
+ *  on their own as reviewed (migration 20261210190620). */
 export async function setPracticeWorkReviewed(
   input: PracticeWorkReviewedInput,
 ): Promise<ActionResult<{ data: { reviewedAt: string | null; reviewedByName: string | null } }>> {

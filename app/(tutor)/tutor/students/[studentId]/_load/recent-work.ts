@@ -6,7 +6,7 @@
 // Self-started work counts as recent for RECENT_WORK_DAYS: finished in
 // that window and not marked Reviewed = Ready to review, still running
 // with activity in that window = Open. Ticking Reviewed
-// (practice_work_reviews, migration 20261210190000) takes finished work
+// (practice_work_reviews, migration 20261210190620) takes finished work
 // off the card early; past the window it drops off either way (it stays
 // on the Practice and Tests & scores tabs).
 //
