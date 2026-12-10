@@ -17,6 +17,9 @@ import {
 
 export function LessonViewerInteractive({
   lessonId,
+  title,
+  eyebrow = null,
+  notice = null,
   submitByBlock,
   planTaskId = null,
   blocks,
@@ -32,6 +35,7 @@ export function LessonViewerInteractive({
       action={createLessonPracticeDrill.bind(null, lessonId)}
     />
   ) : null;
+  const exitHref = planTaskId ? '/plan' : '/learn';
   return (
     <LessonSlideshow
       blocks={blocks}
@@ -53,6 +57,7 @@ export function LessonViewerInteractive({
       completionHref={planTaskId ? '/plan' : '/learn'}
       completionLabel={planTaskId ? 'Back to Study Plan' : 'Back to Learn'}
       completionPrimary={practiceCta}
+      runner={{ title, eyebrow, notice, exitHref }}
     />
   );
 }

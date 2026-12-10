@@ -484,6 +484,8 @@ const SHELL_SUPPRESSED_PATTERNS: readonly RegExp[] = [
   /^\/practice\/s\//,                       // student session runner
   /^\/tutor\/training\/practice\/s\//,      // tutor training runner
   /^\/practice\/test\/attempt\/[^/]+\/m\//, // test module runner + module review
+  /^\/learn\/(?!getting-started$)[^/]+$/,  // student lesson runner (not its report)
+  /^\/tutor\/lessons\/[^/]+\/preview$/,   // tutor lesson preview (student view / review)
 ];
 
 export function isShellSuppressedPath(pathname: string): boolean {

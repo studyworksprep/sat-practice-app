@@ -610,6 +610,16 @@ Structure:
 - Collapse to icon rail on narrow desktop; drawer on mobile; **runner
   and presenter routes suppress the shell entirely** (focus modes).
 
+*2026-12-10 — lesson runner joins the focus modes.* `/learn/[lessonId]`
+and the tutor lesson preview (`/tutor/lessons/[lessonId]/preview`) are
+now in `isShellSuppressedPath`. `LessonSlideshow` takes a `runner` prop
+that renders the practice runner's chrome: a top bar with the lesson
+title, step progress, calculator toggle and Save & exit, over the
+tinted runner wash. Save & exit drains the queued progress writes and
+then leaves; the student resumes at the step after the furthest one
+completed. The lesson report, the Learn catalog, and the admin
+authoring previews keep the shell.
+
 *2026-11-03 — student shell refresh.* The student sidebar now carries
 one **SAT/ACT switch** under the logo (`lib/ui/SidebarTestSwitch.tsx`),
 replacing the per-page "Choose a test" cards on `/practice/start`,
