@@ -9,6 +9,7 @@ import FeatureSlideshow, {
 } from '@/components/FeatureSlideshow';
 import { SlideResults } from '@/components/SlideResults';
 import { icons } from '@/components/MarketingIcons';
+import { FEATURE_GUIDE_ANCHOR } from '@/lib/marketing/feature-research';
 import { satResults } from '@/lib/marketing/results';
 
 // Deck structure: hero, results, then one slide per feature, a full
@@ -175,6 +176,7 @@ const slides = [
               { title: 'SAT question bank', desc: 'Thousands of questions. Pick your topic and difficulty.' },
               { title: 'ACT question bank', desc: 'English, Math, Reading, and Science, sorted by topic.' },
               { title: 'Worked solutions', desc: 'Every SAT question comes with a step-by-step explanation.' },
+              { title: 'Hints, one at a time', desc: 'A nudge when you’re stuck, without giving the answer away.' },
               { title: 'Mark for Review', desc: 'Flag any question to come back to later.' },
             ],
           },
@@ -183,6 +185,7 @@ const slides = [
             items: [
               { title: 'Lesson library', desc: 'More than 40 short SAT lessons, one skill or strategy each.' },
               { title: 'Practice after each lesson', desc: 'A quick set of questions on the skill you just learned.' },
+              { title: 'Lesson check', desc: 'A short check two days later, so the lesson sticks.' },
             ],
           },
           {
@@ -200,6 +203,7 @@ const slides = [
           {
             label: 'Review',
             items: [
+              { title: 'Spaced review', desc: 'Missed questions come back on a schedule, a day later and then further out.' },
               { title: 'Weak questions drill', desc: 'Go back over the questions that gave you the most trouble.' },
               { title: 'Error Log', desc: 'Write down why you missed a question and how to avoid it next time.' },
               { title: 'Flashcards', desc: 'Save any idea, term, or formula worth remembering.' },
@@ -209,6 +213,7 @@ const slides = [
           {
             label: 'Progress',
             items: [
+              { title: 'Weekly study plan', desc: 'Lessons, practice, and review laid out week by week up to your test date.' },
               { title: 'Mastery for every skill', desc: 'A truer picture of your progress than accuracy alone.' },
               { title: 'Practice history', desc: 'Every session and test, charted over time.' },
             ],
@@ -246,6 +251,6 @@ const slides = [
   },
 ];
 
-export default function StudentsFeaturePage() {
-  return <FeatureSlideshow slides={slides} />;
+export default function StudentsDeck() {
+  return <FeatureSlideshow slides={slides} guideHref={`#${FEATURE_GUIDE_ANCHOR}`} />;
 }

@@ -9,6 +9,7 @@ import FeatureSlideshow, {
 } from '@/components/FeatureSlideshow';
 import { SlideResults } from '@/components/SlideResults';
 import { icons } from '@/components/MarketingIcons';
+import { FEATURE_GUIDE_ANCHOR } from '@/lib/marketing/feature-research';
 import { satResults } from '@/lib/marketing/results';
 
 // Slide deck for the "Tutor Manager" persona.
@@ -226,6 +227,6 @@ const slides = [
   },
 ];
 
-export default function TutorManagersFeaturePage() {
-  return <FeatureSlideshow slides={slides} />;
+export default function TutorManagersDeck() {
+  return <FeatureSlideshow slides={slides} guideHref={`#${FEATURE_GUIDE_ANCHOR}`} />;
 }

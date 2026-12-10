@@ -157,7 +157,10 @@ function Wordmark({ height = 28 }) {
 // screenshots have wildly different aspect ratios.
 const SCREENSHOT_FRAME_HEIGHT = 480;
 
-export default function FeatureSlideshow({ slides }) {
+// guideHref: optional in-page anchor for the long-form feature guide
+// rendered below the deck (components/marketing/FeatureGuide.tsx). When
+// set, the top bar and the bottom nav link down to it.
+export default function FeatureSlideshow({ slides, guideHref }) {
   const [current, setCurrent] = useState(0);
   const [direction, setDirection] = useState(0);
   const total = slides.length;
@@ -173,8 +176,10 @@ export default function FeatureSlideshow({ slides }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); next(); }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prev(); }
+      // Left/right only: up/down must keep scrolling the page, which
+      // continues below the deck into the feature guide.
+      if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -231,6 +236,20 @@ export default function FeatureSlideshow({ slides }) {
           <Wordmark height={28} />
         </a>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {guideHref && (
+            <a
+              href={guideHref}
+              style={{
+                fontSize: 13,
+                color: FG2,
+                textDecoration: 'none',
+                padding: '6px 12px',
+                fontWeight: 500,
+              }}
+            >
+              All features
+            </a>
+          )}
           <a
             href="/"
             style={{
@@ -330,6 +349,14 @@ export default function FeatureSlideshow({ slides }) {
         <span style={{ fontSize: 12, color: FG3, marginLeft: 16, fontVariantNumeric: 'tabular-nums' }}>
           {current + 1} / {total}
         </span>
+        {guideHref && (
+          <a
+            href={guideHref}
+            style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-app-primary)', marginLeft: 20, textDecoration: 'none' }}
+          >
+            Every feature &amp; the research behind it ↓
+          </a>
+        )}
       </div>
 
       <style>{`
