@@ -101,7 +101,7 @@ const slides = [
         features={[
           { icon: icons.weight, title: 'Harder questions count more', desc: 'A right answer on a hard question counts for more than one on an easy question.' },
           { icon: icons.stack, title: 'Enough practice to be sure', desc: 'A skill isn’t marked mastered until the student has answered enough questions to show it.' },
-          { icon: icons.hint, title: 'Hints count for half', desc: 'Answers reached with a hint get partial credit, so you can see what a student can do on their own.' },
+          { icon: icons.clock, title: 'Recent work counts', desc: 'Strong recent practice gives a skill a small boost, so the score keeps up with the student.' },
           { icon: icons.trendDown, title: 'Slipping skills get flagged', desc: 'When a skill a student had nearly mastered starts to slide, you’ll know before it shows up on test day.' },
         ]}
       />

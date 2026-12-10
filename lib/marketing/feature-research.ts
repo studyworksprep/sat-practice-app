@@ -8,7 +8,9 @@
 //     entry was checked against the code and the status ledger in
 //     docs/upgrade-plan-2026-07.md on 2026-12-10 (review queue:
 //     lib/review/schedule.ts + queue.ts; mastery: lib/mastery.ts;
-//     hints and step-back: §3.2; plans: lib/plan; tutor and manager
+//     step-back: §3.2 (question hints are built but no question
+//     has hint content yet, checked in production 2026-12-10, so
+//     they are not described here; add them once hints are authored); plans: lib/plan; tutor and manager
 //     surfaces: §2.4, §4.2–4.4, §5.2). If a feature is removed or
 //     changed, change its entry here in the same PR.
 //   * No score-gain claims and no pricing. The studies are about how
@@ -234,12 +236,6 @@ export const studentGuide: FeatureGuideContent = {
           sources: ['pashler2005', 'hattie2007'],
         },
         {
-          title: 'Hints, one at a time',
-          what: 'Stuck? “Need a nudge?” shows one hint, then another if you need it. A right answer reached with a hint earns half credit toward mastery.',
-          why: 'Good tutors give just enough help to get a student moving, then step back. Researchers call this scaffolding. Showing one hint at a time keeps you doing most of the thinking. Half credit keeps your mastery score honest about what you can do on your own.',
-          sources: ['wood1976'],
-        },
-        {
           title: 'A step back when you’re stuck',
           what: 'If you miss two questions in a row, you can try an easier question on the same skill or open the lesson for it. It’s on by default if you study on your own. If you work with a tutor it starts off, and you or your tutor can turn it on.',
           why: 'Study time pays off most on material that’s just beyond what you can already do, not far beyond it. Two misses in a row is a sign the question is out of reach for now. A slightly easier question brings it back into range.',
@@ -345,7 +341,7 @@ export const studentGuide: FeatureGuideContent = {
         },
         {
           title: 'Mastery for every skill',
-          what: 'A score for each skill that counts harder questions more, needs enough answers before a skill counts as mastered, and gives half credit for answers reached with a hint.',
+          what: 'A score for each skill that counts harder questions more, needs enough answers before a skill counts as mastered, and gives a small boost for strong recent work.',
           why: 'Mastery learning means moving on once a skill is solid, not once time runs out, and programs built that way have a strong track record. Requiring enough answers keeps a lucky streak from counting as mastery. That matters because students tend to overrate what they know.',
           sources: ['kulik1990', 'dunloskyRawson2012'],
         },
@@ -448,9 +444,9 @@ export const teacherGuide: FeatureGuideContent = {
           sources: ['gollwitzer2006', 'cepeda2008', 'rohrer2007'],
         },
         {
-          title: 'You decide how much help students get',
-          what: 'Students get hints one at a time, and hinted answers count for half in mastery. For each student, choose whether they’re offered an easier question after two misses in a row.',
-          why: 'Good scaffolding gives just enough help and fades as the student gets better. Half credit for hinted answers keeps the mastery score honest about what a student can do alone. And a student working through an assignment you built may be better off without detours, so the choice is yours.',
+          title: 'You decide when students get a step back',
+          what: 'For each student, choose whether they’re offered an easier question on the same skill, or its lesson, after two misses in a row.',
+          why: 'Good scaffolding gives just enough help when a student is stuck and fades as they get better. A student working through an assignment you built may be better off without detours, so the choice is yours. It starts off for students with a tutor and on for students studying alone.',
           sources: ['wood1976'],
         },
       ],

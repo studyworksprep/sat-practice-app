@@ -68,7 +68,7 @@ const slides = [
         features={[
           { icon: icons.weight, title: 'Harder questions count more', desc: 'Getting a hard question right says more about what you know than getting an easy one right.' },
           { icon: icons.stack, title: 'It takes more than a lucky streak', desc: 'A skill only counts as mastered once you’ve answered enough questions to show it.' },
-          { icon: icons.hint, title: 'Hints still earn credit', desc: 'If you needed a hint to get the answer, you get half credit for it.' },
+          { icon: icons.clock, title: 'Recent work counts', desc: 'Strong recent practice gives a skill a small boost, so your score keeps up with you.' },
           { icon: icons.trendDown, title: 'Slipping skills get flagged', desc: 'If a skill you’d nearly mastered starts to slide, you’ll see it so you can review before it costs you.' },
         ]}
       />
@@ -176,7 +176,6 @@ const slides = [
               { title: 'SAT question bank', desc: 'Thousands of questions. Pick your topic and difficulty.' },
               { title: 'ACT question bank', desc: 'English, Math, Reading, and Science, sorted by topic.' },
               { title: 'Worked solutions', desc: 'Every SAT question comes with a step-by-step explanation.' },
-              { title: 'Hints, one at a time', desc: 'A nudge when you’re stuck, without giving the answer away.' },
               { title: 'Mark for Review', desc: 'Flag any question to come back to later.' },
             ],
           },
