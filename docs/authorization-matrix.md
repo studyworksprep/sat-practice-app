@@ -127,7 +127,7 @@ Runs on every matched request. Detected: session refresh only.
 | `lib/practice/question-technique-actions.ts` | `setQuestionTechniques` | requireRole[admin|manager] |
 | `lib/practice/session-actions.ts` | `submitAnswer`, `submitPracticeSession`, `savePlanPracticePosition`, `abandonPracticeSession`, `togglePracticeMark`, `getDetourOptions`, `injectEasierQuestion` | requireUser + rateLimit |
 | `lib/practice/test-type-actions.ts` | `switchTestType` | requireUser |
-| `lib/tutor/review-actions.ts` | `setAssignmentReviewed` | requireRole[admin|manager|teacher] + assertWriter |
+| `lib/tutor/review-actions.ts` | `setAssignmentReviewed`, `setPracticeWorkReviewed` | requireRole[admin|manager|teacher] + assertWriter |
 
 ## Attention list
 

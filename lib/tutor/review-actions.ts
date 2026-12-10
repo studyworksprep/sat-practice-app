@@ -62,3 +62,46 @@ export async function setAssignmentReviewed(
   revalidatePath('/tutor/assignments');
   return actionOk({ reviewedAt: str(data, 'reviewed_at'), reviewedByName: str(data, 'reviewed_by_name') });
 }
+
+export type PracticeWorkKind = 'session' | 'sat_test' | 'act_test';
+
+export interface PracticeWorkReviewedInput {
+  kind: PracticeWorkKind;
+  itemId: string;
+  studentId: string;
+  reviewed: boolean;
+}
+
+/** Mark (or clear) a practice set or practice test the student started
+ *  on their own as reviewed (migration 20261210190000). */
+export async function setPracticeWorkReviewed(
+  input: PracticeWorkReviewedInput,
+): Promise<ActionResult<{ data: { reviewedAt: string | null; reviewedByName: string | null } }>> {
+  const kind = input?.kind;
+  const itemId = input?.itemId;
+  const studentId = input?.studentId;
+  if (kind !== 'session' && kind !== 'sat_test' && kind !== 'act_test') return actionFail('kind required');
+  if (typeof itemId !== 'string' || !UUID_RE.test(itemId)) return actionFail('itemId required');
+  if (typeof studentId !== 'string' || !UUID_RE.test(studentId)) return actionFail('studentId required');
+  if (typeof input?.reviewed !== 'boolean') return actionFail('reviewed must be true or false');
+
+  let supabase;
+  try {
+    const ctx = await requireRole(['teacher', 'manager', 'admin']);
+    assertWriter(ctx);
+    supabase = ctx.supabase;
+  } catch (e) {
+    if (e instanceof ApiError) return e.toActionResult();
+    return actionFail('Unexpected error');
+  }
+
+  const { data, error } = await supabase.rpc('set_practice_work_reviewed', {
+    p_kind: kind,
+    p_item: itemId,
+    p_reviewed: input.reviewed,
+  });
+  if (error) return actionFail(error.message);
+
+  revalidatePath(`/tutor/students/${studentId}`);
+  return actionOk({ reviewedAt: str(data, 'reviewed_at'), reviewedByName: str(data, 'reviewed_by_name') });
+}

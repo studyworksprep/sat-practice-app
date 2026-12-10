@@ -3,10 +3,12 @@
 // assignment. Read by the Overview's Recent work card beside the
 // assignments.
 //
-// Self-started work has no Reviewed mark, so it only counts as recent
-// for RECENT_WORK_DAYS: finished in that window = Ready to review, still
-// running with activity in that window = Open. After that it drops off
-// the Overview (it stays on the Practice and Tests & scores tabs).
+// Self-started work counts as recent for RECENT_WORK_DAYS: finished in
+// that window and not marked Reviewed = Ready to review, still running
+// with activity in that window = Open. Ticking Reviewed
+// (practice_work_reviews, migration 20261210190000) takes finished work
+// off the card early; past the window it drops off either way (it stays
+// on the Practice and Tests & scores tabs).
 //
 // Assignment work is left out here because it shows as its assignment:
 // a session carries filter_criteria.assignment_id, and a practice-test
@@ -18,6 +20,7 @@
 import type { TypedSupabaseClient } from '@/lib/supabase/server';
 import { loadActFormNamer } from '@/lib/practice/act-form-names';
 import { pickPracticeTestAssignment, type PracticeTestAssignmentRow } from '@/lib/tutor/assignment-review';
+import type { PracticeWorkKind } from '@/lib/tutor/review-actions';
 import type { StudentAssignment } from './assignments';
 
 export const RECENT_WORK_DAYS = 14;
@@ -25,6 +28,10 @@ export const RECENT_WORK_DAYS = 14;
 export interface OwnWork {
   kind: 'set' | 'test';
   id: string;
+  /** practice_work_reviews.item_kind for this item. */
+  reviewKind: PracticeWorkKind;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
   testType: 'sat' | 'act';
   title: string;
   /** "Review set", "Study plan task", "Math only"… */
@@ -53,7 +60,7 @@ export async function loadOwnWork(
   // A test finished in the window may have started a little before it.
   const testSince = new Date(Date.now() - (RECENT_WORK_DAYS + 7) * 86_400_000).toISOString();
 
-  const [{ data: sessions }, { data: satAttempts }, { data: actAttempts }, actFormName] = await Promise.all([
+  const [{ data: sessions }, { data: satAttempts }, { data: actAttempts }, actFormName, { data: reviewRows }] = await Promise.all([
     supabase.from('practice_sessions')
       .select('id, created_at, last_activity_at, status, mode, question_ids, current_position, test_type, plan_task_id')
       .eq('user_id', studentId)
@@ -77,7 +84,16 @@ export async function loadOwnWork(
       .gte('started_at', testSince)
       .order('started_at', { ascending: false }),
     loadActFormNamer(supabase),
+    supabase.from('practice_work_reviews')
+      .select('item_kind, item_id, reviewed_at, reviewed_by')
+      .eq('student_id', studentId)
+      .gte('reviewed_at', testSince),
   ]);
+  const reviews = new Map((reviewRows ?? []).map((r) => [`${r.item_kind}:${r.item_id}`, r]));
+  const review = (kind: PracticeWorkKind, id: string) => {
+    const r = reviews.get(`${kind}:${id}`);
+    return { reviewKind: kind, reviewedAt: r?.reviewed_at ?? null, reviewedBy: r?.reviewed_by ?? null };
+  };
 
   const work: OwnWork[] = [];
 
@@ -88,6 +104,7 @@ export async function loadOwnWork(
     work.push({
       kind: 'set',
       id: r.id,
+      ...review('session', r.id),
       testType: r.test_type === 'act' ? 'act' : 'sat',
       title: r.mode === 'review' ? 'Review set' : 'Practice set',
       detail: r.plan_task_id ? 'Study plan task' : null,
@@ -140,6 +157,7 @@ export async function loadOwnWork(
     work.push({
       kind: 'test',
       id: a.id,
+      ...review('sat_test', a.id),
       testType: 'sat',
       title: a.practice_test?.name ?? 'SAT practice test',
       detail: a.sections_only ? (a.sections_only === 'MATH' ? 'Math only' : 'Reading and Writing only') : null,
@@ -162,6 +180,7 @@ export async function loadOwnWork(
     work.push({
       kind: 'test',
       id: a.id,
+      ...review('act_test', a.id),
       testType: 'act',
       title: a.source_test ? actFormName(a.source_test) : 'ACT practice test',
       detail: null,
@@ -179,5 +198,7 @@ export async function loadOwnWork(
   const cutoff = time(since);
   return work
     .filter((w) => time(w.at) >= cutoff)
+    // Reviewed finished work is done with, like a reviewed assignment.
+    .filter((w) => !(w.done && w.reviewedAt))
     .sort((x, y) => time(y.at) - time(x.at));
 }

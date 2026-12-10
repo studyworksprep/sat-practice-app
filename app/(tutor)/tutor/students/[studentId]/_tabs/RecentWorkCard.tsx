@@ -7,9 +7,10 @@
 //   Open             assignments not finished yet, and the student's own
 //                    sets and tests still running (active in that window)
 //
-// Assignments keep their row and Reviewed checkbox (./parts.tsx). The
-// student's own work has no Reviewed mark, so it leaves the card when
-// the window passes (../_load/recent-work.ts).
+// Every row has a Reviewed checkbox. Assignments use their row from
+// ./parts.tsx; the student's own work is tagged Self-started and leaves
+// the card once reviewed or once the window passes
+// (../_load/recent-work.ts).
 
 import Link from 'next/link';
 import { formatDate, isPastDueDate } from '@/lib/formatters';
@@ -18,6 +19,8 @@ import { profileHref } from '@/lib/tutor/student-page-paths';
 import { ActionLink } from '@/lib/ui/ActionLink';
 import type { OverviewData } from '../_load/overview';
 import { RECENT_WORK_DAYS, type OwnWork } from '../_load/recent-work';
+import { ReviewedCheckbox } from '@/lib/tutor/ReviewedCheckbox';
+import { reviewStateOf } from '@/lib/tutor/assignment-review-state';
 import { AssignmentRow, CardHead } from './parts';
 import o from './Overview.module.css';
 import s from '../StudentDetail.module.css';
@@ -54,16 +57,16 @@ export function RecentWorkCard({ d }: { d: OverviewData }) {
       studentId={student.id}
       viewerId={d.viewerId}
     />
-  ) : <OwnWorkRow key={item.key} w={item.w} />;
+  ) : <OwnWorkRow key={item.key} w={item.w} studentId={student.id} viewerId={d.viewerId} />;
 
   return (
     <section className={s.card}>
       <CardHead
         title="Recent work"
         tip={<>
-          Assignments stay under Ready to review until you tick Reviewed. Practice sets and tests the
-          student started on their own show for {RECENT_WORK_DAYS} days, marked Self-started, and then
-          move to the Practice and Tests &amp; scores tabs.
+          Finished work stays under Ready to review until you tick Reviewed. Practice sets and tests the
+          student started on their own are marked Self-started and show for up to {RECENT_WORK_DAYS} days;
+          older ones are on the Practice and Tests &amp; scores tabs.
         </>}
       >
         <ActionLink href={profileHref(student.id, 'assignments')}>All assignments</ActionLink>
@@ -105,8 +108,9 @@ export function RecentWorkCard({ d }: { d: OverviewData }) {
 }
 
 /** A set or test the student started on their own: the same row shape
- *  as an assignment, with a Self-started tag where the checkbox goes. */
-function OwnWorkRow({ w }: { w: OwnWork }) {
+ *  as an assignment, with a small Self-started tag by its type. */
+function OwnWorkRow({ w, studentId, viewerId }: { w: OwnWork; studentId: string; viewerId: string }) {
+  const review = reviewStateOf({ reviewedAt: w.reviewedAt, reviewedBy: w.reviewedBy, reviewedByName: null }, viewerId);
   const count = w.questionCount != null
     ? (w.done || w.answered == null
         ? `${w.questionCount} question${w.questionCount === 1 ? '' : 's'}`
@@ -120,6 +124,7 @@ function OwnWorkRow({ w }: { w: OwnWork }) {
           {w.kind === 'test' ? 'Practice test' : 'Questions'}
         </span>
         {w.testType === 'act' && <span className={s.actPill}>ACT</span>}
+        <span className={o.selfStarted}>Self-started</span>
         <span className={s.assignmentTitle}>
           {w.title}
           {meta && <span className={s.assignmentCount}> · {meta}</span>}
@@ -134,7 +139,13 @@ function OwnWorkRow({ w }: { w: OwnWork }) {
         <span className={w.done ? s.reportPill : o.progressPill}>{w.done ? 'View report →' : 'View progress →'}</span>
       </Link>
       <div className={s.assignmentReview}>
-        <span className={o.selfStarted}>Self-started</span>
+        <ReviewedCheckbox
+          assignmentId=""
+          practiceWork={{ kind: w.reviewKind, id: w.id }}
+          studentId={studentId}
+          reviewed={review.reviewed}
+          title={review.title}
+        />
       </div>
     </li>
   );
