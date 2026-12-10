@@ -129,7 +129,7 @@ export function SkillsGlance({ d }: { d: OverviewData }) {
 
           <details className={o.more}>
             <summary className={o.moreSummary}>Every skill</summary>
-            <div className={o.moreBody}>
+            <div className={`${o.moreBody} ${s.perfGrid}`}>
               {groups.map((g) => (
                 <SkillBreakdownCard
                   key={g.key}

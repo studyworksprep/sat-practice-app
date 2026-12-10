@@ -39,8 +39,8 @@ test('a tutor can mark an assignment reviewed and undo it', async ({ page }) => 
 
 test('the overview carries work not yet reviewed, not just open work', async ({ page }) => {
   await page.goto(`/tutor/students/${USERS.student1.id}`);
-  // The Assignments card (it used to be titled "Not yet reviewed").
-  await expect(page.getByRole('heading', { level: 2, name: 'Assignments', exact: true })).toBeVisible();
+  // The Recent work card (it used to be titled "Not yet reviewed").
+  await expect(page.getByRole('heading', { level: 2, name: 'Recent work', exact: true })).toBeVisible();
   // The card the overview used to carry only open work under.
   await expect(page.getByRole('heading', { name: 'Open work' })).toHaveCount(0);
 });

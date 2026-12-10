@@ -48,7 +48,7 @@ export function ScoreTrendCard({ d }: { d: OverviewData }) {
   const recent = p.rows.slice(0, RECENT_LIMIT);
 
   return (
-    <section className={s.card}>
+    <section className={`${s.card} ${o.trendCard}`}>
       <CardHead
         title={`${name} score trend`}
         tip={<>
@@ -92,7 +92,7 @@ export function ScoreTrendCard({ d }: { d: OverviewData }) {
               label="Practice gain"
               value={p.practiceGain == null ? '—' : signed(p.practiceGain)}
               sub={p.practiceGain != null && p.firstPractice
-                ? `Since the first, ${p.firstPractice.total} on ${formatDate(p.firstPractice.date)}`
+                ? `From ${p.firstPractice.total} on ${formatDate(p.firstPractice.date)}`
                 : 'Needs two practice tests'}
               valueTone={p.practiceGain == null || p.practiceGain === 0 ? undefined : p.practiceGain > 0 ? 'up' : 'down'}
             />
@@ -173,10 +173,12 @@ function RecentRow({ r, studentId, totalLabel }: { r: ProgressRow; studentId: st
         {r.kind === 'official' ? 'Official' : 'Practice'}
       </span>
       <span className={o.recentName}>
-        {r.label}
-        {r.selfReported && <span className={s.selfReported}>Self-reported</span>}
+        <span className={o.recentLabel}>
+          {r.label}
+          {r.selfReported && <span className={s.selfReported}>Self-reported</span>}
+        </span>
+        <span className={o.recentDate}>{formatDate(r.date)}</span>
       </span>
-      <span className={o.recentDate}>{formatDate(r.date)}</span>
       <span className={o.recentScore} title={r.total == null ? 'Section scores only' : totalLabel}>
         {r.total ?? parts.join(' / ')}
       </span>

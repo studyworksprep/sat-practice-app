@@ -7,8 +7,7 @@
 // Writes through set_assignment_reviewed() (migration 20261115152919),
 // a SECURITY DEFINER RPC that gates on is_teacher() + can_view(student)
 // inside the database, so the RLS-scoped client is the right one — no
-// service-role bypass. Same shape as the student page's
-// foundation-actions.ts. The checkbox refreshes whichever page it sits
+// service-role bypass. The checkbox refreshes whichever page it sits
 // on; this revalidates the student page, where the row changes section.
 
 'use server';
