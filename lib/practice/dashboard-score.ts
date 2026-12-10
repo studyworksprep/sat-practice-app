@@ -124,6 +124,11 @@ export function showBestSingleTest({ superscore, bestSitting }: OfficialStanding
   return superscore != null && (superscore.sittings > 1 || superscore.total !== bestSitting.total);
 }
 
+/** The official target basis follows the superscore when one is shown. */
+export function officialScoreBasis(superscore: number | null | undefined, bestSingle: number | null | undefined): number | null {
+  return superscore ?? bestSingle ?? null;
+}
+
 export function dashboardScore(
   test: ScoreTest,
   entries: readonly ScoreEntry[],
@@ -157,7 +162,7 @@ export function dashboardScore(
   }
 
   const headline = official
-    ? (official.superscore?.total ?? official.bestSitting.total)
+    ? officialScoreBasis(official.superscore?.total, official.bestSitting.total)
     : practice?.latest.total ?? null;
   const goal = typeof target === 'number' && Number.isFinite(target) && target > 0 ? target : null;
   return {

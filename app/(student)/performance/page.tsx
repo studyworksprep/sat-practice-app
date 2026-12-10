@@ -8,6 +8,10 @@
 // (the study plan does that). `?range=` picks all time (default), the
 // last 90 days or the last 30; `?sort=` orders the All skills table.
 //
+// The Overview opens with score progress (lib/practice/ScoreProgressCard):
+// official scores and practice tests over time, against the goal score
+// loaded here.
+//
 // On SAT, the page also loads the student's official test dates and
 // scores for the student-only "Test dates & scores" tab (TestsPanel).
 // On ACT the same tab, labeled "Official scores", lists their official
@@ -63,8 +67,11 @@ export default async function StudentPerformancePage({ searchParams }: PageProps
   const sp = await searchParams;
   const testParam = Array.isArray(sp.test) ? sp.test[0] : sp.test;
   const testType = await resolveTestType(testParam);
-  const tests = testType === 'sat' ? await loadTestsPanel(ctx) : null;
-  const actScores = testType === 'act' ? await loadActScoresPanel(ctx) : null;
+  const [tests, actScores, scoreTarget] = await Promise.all([
+    testType === 'sat' ? loadTestsPanel(ctx) : null,
+    testType === 'act' ? loadActScoresPanel(ctx) : null,
+    loadScoreTarget(ctx, testType),
+  ]);
 
   return (
     <StudentStatsView
@@ -80,6 +87,7 @@ export default async function StudentPerformancePage({ searchParams }: PageProps
       h1="How you're doing"
       subtitle="Every answer you've given, by skill, difficulty and week."
       testDate={tests?.countdownDate}
+      scoreTarget={scoreTarget}
       testsPanel={
         tests ? <TestsPanel {...tests.props} />
           : actScores ? <ActScoresPanel {...actScores} />
@@ -87,6 +95,26 @@ export default async function StudentPerformancePage({ searchParams }: PageProps
       }
     />
   );
+}
+
+/** The goal score on the Overview's score progress card: the active
+ *  plan's goal for the test, else (SAT) the profile's target — the same
+ *  rule as the dashboard's score card. */
+async function loadScoreTarget({ user, supabase }: AuthContext, test: 'sat' | 'act'): Promise<number | null> {
+  const [{ data: plan }, { data: prof }] = await Promise.all([
+    supabase
+      .from('study_plans')
+      .select('goal_score')
+      .eq('student_id', user.id)
+      .eq('status', 'active')
+      .eq('test_type', test)
+      .limit(1)
+      .maybeSingle(),
+    test === 'sat'
+      ? supabase.from('profiles').select('target_sat_score').eq('id', user.id).maybeSingle()
+      : Promise.resolve({ data: null as { target_sat_score: number | null } | null }),
+  ]);
+  return plan?.goal_score ?? prof?.target_sat_score ?? null;
 }
 
 async function loadTestsPanel(

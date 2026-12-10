@@ -16,7 +16,9 @@
 // header and tab bar) there is no page header: the views and the date
 // range sit in one row of switches above the stat strip.
 //
-//   - Overview     — SAT accuracy by domain and difficulty, and the
+//   - Overview     — score progress (student view: official scores and
+//                    practice tests over time, ScoreProgressCard), then
+//                    SAT accuracy by domain and difficulty, and the
 //                    same split for practice vs practice tests
 //   - All skills   — every SAT skill split by difficulty, grouped by
 //                    domain or lowest accuracy first (`?sort=`), with
@@ -61,6 +63,7 @@ import { DifficultyBreakdownTable } from './DifficultyBreakdownTable';
 import type { BreakdownLine } from './DifficultyBreakdownTable';
 import { loadSatActScores } from './load-sat-act-scores';
 import { SatActComparisonCard } from './SatActComparisonCard';
+import { ScoreProgressCard } from './ScoreProgressCard';
 import { WeeklyTrendChart } from './WeeklyTrendChart';
 import { ReviewDailyMap } from './ReviewDailyMap';
 import { MIN_SAMPLE, buildSatBreakdown, skillsByAccuracy } from './stats-breakdown';
@@ -120,6 +123,9 @@ interface Props {
   /** Overrides the Test date tile (the student page passes the date
    *  their countdown uses; the tutor view shows the profile date). */
   testDate?: string | null;
+  /** Single focus only: the goal score drawn on the score progress
+   *  card (the active plan's goal, else the profile's SAT target). */
+  scoreTarget?: number | null;
   /** Rendered inside another page's shell: no <main>, breadcrumb or
    *  page header (h1, eyebrow, subtitle and back link are not shown). */
   embedded?: boolean;
@@ -141,6 +147,7 @@ export async function StudentStatsView({
   subtitle,
   testsPanel,
   testDate,
+  scoreTarget,
   embedded = false,
 }: Props) {
   const tab: StatsTab = requestedTab === TESTS_TAB.id && !testsPanel ? 'overview' : requestedTab;
@@ -179,7 +186,7 @@ export async function StudentStatsView({
       p_week_ago: sevenDaysAgo,
       p_lookback_start: rangeStart ?? EPOCH_ISO,
     }),
-    // Every SAT and ACT score, for the SAT vs ACT card.
+    // Every SAT and ACT score, for the score progress and SAT vs ACT cards.
     focus === 'both' ? Promise.resolve([]) : loadSatActScores(supabase, userId),
   ]);
 
@@ -482,6 +489,16 @@ export async function StudentStatsView({
 
       {tab === 'overview' && (
         <>
+          {/* Scores are all time whatever the range: a score history is
+              short and reads best whole (the card says so). */}
+          {focus !== 'both' && (
+            <ScoreProgressCard
+              records={satActScores}
+              test={focus}
+              target={scoreTarget ?? (focus === 'sat' ? row.target_sat_score : null)}
+              scoresHref={testsPanel ? tabHref(TESTS_TAB.id) : undefined}
+            />
+          )}
           {showSat && (hasSatData ? (
             <>
               <section className={s.card}>

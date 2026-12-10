@@ -39,6 +39,9 @@ export interface ScoreRecord {
   /** Calendar day (yyyy-mm-dd): the test date, or the day a practice
    *  test was finished. */
   date: string;
+  /** Actual completion time (starting time as fallback) for practice rows;
+   *  kept separate from the calendar day used for display. */
+  practiceAt?: string;
   /** "Official SAT", a practice test's or ACT form's name. */
   label: string;
   /** Official scores only: the student entered the row themselves
@@ -50,6 +53,9 @@ export interface ScoreRecord {
   rw: number | null;
   /** ACT only: the two scores behind `rw`. */
   rwParts?: { english: number; reading: number } | null;
+  /** ACT only: each section on its own, for the score progress card
+   *  (./score-progress.ts). Null where the section has no score. */
+  actSections?: { english: number | null; reading: number | null; science: number | null };
 }
 
 export const MEASURES: readonly ConcordanceMeasure[] = ['total', 'math', 'rw'];
