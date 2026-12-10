@@ -144,11 +144,12 @@ const TUTOR_SHOTS: Shot[] = [
     scrollTo: 'top',
   },
   {
-    // "Pinpoint What to Work On": per-skill results further down
-    // the Statistics tab.
+    // "Pinpoint What to Work On": the Statistics tab's All skills
+    // view (every SAT skill by difficulty). A scroll offset on the
+    // overview landed mid-table on domain rows, not skills.
     filename: 'teacher-student-detail-2b.png',
-    path: `/tutor/students/${DEMO_ROSTER_STUDENT_ID}/stats`,
-    scrollTo: 900,
+    path: `/tutor/students/${DEMO_ROSTER_STUDENT_ID}/stats?tab=skills`,
+    scrollTo: 'top',
   },
   {
     // "Track Progress and Share It": the Coverage tab (started,
