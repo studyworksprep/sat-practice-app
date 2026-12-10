@@ -83,7 +83,7 @@ export default async function ActAttemptEntryPage({
 
   if (cur?.status === 'in_progress' && cur.session_id) {
     const result = await enterActSection(supabase, user.id, cur.session_id);
-    if (!result.ok) throw new Error(result.error);
+    if (!result.ok) return <RetryScoring attemptId={attemptId} />;
     if (result.redirectTo !== attemptPath(attemptId)) redirect(result.redirectTo);
     // Expiry advanced the attempt to its intermission on this same URL.
     attempt = await loadOwnActAttempt(supabase, user.id, attemptId);
@@ -94,7 +94,8 @@ export default async function ActAttemptEntryPage({
   }
 
   if (!cur) {
-    await finalizeActAttempt(supabase, attempt, plan);
+    const result = await finalizeActAttempt(supabase, attempt, plan);
+    if (!result.ok) return <RetryScoring attemptId={attemptId} />;
     redirect(attemptResultsPath(attemptId));
   }
 
@@ -134,5 +135,19 @@ export default async function ActAttemptEntryPage({
       startSectionAction={startActSection}
       abandonAction={abandonActPracticeTest}
     />
+  );
+}
+
+function RetryScoring({ attemptId }: { attemptId: string }) {
+  return (
+    <section className="mx-auto max-w-xl space-y-4 py-8">
+      <h1 className="text-2xl font-semibold">Could not finish this ACT test</h1>
+      <p>Your answers are saved. Try again to finish scoring.</p>
+      <form action={attemptPath(attemptId)} method="get">
+        <button type="submit" className="rounded-md border px-4 py-2 font-medium">
+          Try again
+        </button>
+      </form>
+    </section>
   );
 }
