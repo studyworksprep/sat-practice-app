@@ -2682,6 +2682,73 @@ export type Database = {
           },
         ]
       }
+      practice_work_reviews: {
+        Row: {
+          item_id: string
+          item_kind: string
+          reviewed_at: string
+          reviewed_by: string | null
+          student_id: string
+        }
+        Insert: {
+          item_id: string
+          item_kind: string
+          reviewed_at?: string
+          reviewed_by?: string | null
+          student_id: string
+        }
+        Update: {
+          item_id?: string
+          item_kind?: string
+          reviewed_at?: string
+          reviewed_by?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_work_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_work_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_work_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "student_practice_stats"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "practice_work_reviews_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_work_reviews_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_work_reviews_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_practice_stats"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       practice_test_attempts_v2: {
         Row: {
           adaptive_version: string | null
@@ -5880,6 +5947,10 @@ export type Database = {
       }
       set_assignment_reviewed: {
         Args: { p_assignment: string; p_reviewed: boolean; p_student: string }
+        Returns: Json
+      }
+      set_practice_work_reviewed: {
+        Args: { p_item: string; p_kind: string; p_reviewed: boolean }
         Returns: Json
       }
       set_question_techniques: {
