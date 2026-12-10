@@ -181,7 +181,7 @@ needs a controlled vocabulary and student-readable rows.
 | Dynamic detours (upgrade plan §3.2) | Prefer an easier same-technique question over same-skill; when a skill has no tagged lesson, the section foundation is the fallback "step back" offer. |
 | `feature_efficacy` (§3.5) | Scoped tags expand to member skills for pre/post measurement: a section-tagged foundation is measured across the whole section's skills. Technique-level efficacy is a later addition (§8.7). |
 | `/welcome` wizard + Today | A new student's first plan opens with foundations — the digitized version of the owner's first one-on-one sessions. |
-| Tutor roster + student page | **Shipped 2026-09-24.** The roster's Foundations column — "Covered", or "n of N", with a *fewest covered first* sort — counts the section syllabi's published lesson steps a student has done, completed in the app or covered in session alike, and links to the student page's Foundations card. There, grouped "Before Math" / "Before Reading & Writing", each lesson shows where the student stands (not yet · started in the app · completed in the app · covered in session, with who and when) and **Mark covered** records a lesson taught live through `mark_lesson_covered()`; **Undo** withdraws it. Nothing shows until a section syllabus has a published lesson. Loader and pure helpers: `lib/lesson/foundations.ts`. |
+| Tutor roster + student page | **Shipped 2026-09-24.** The roster's Foundations column — "Covered", or "n of N", with a *fewest covered first* sort — counts the section syllabi's published lesson steps a student has done, completed in the app or covered in session alike, and linked to the student page's Foundations card, where **Mark covered** recorded a lesson taught live through `mark_lesson_covered()`. **2026-12: the Foundations card was removed from the student Overview** at the owner's request; the roster column remains as a plain count, and no screen marks a lesson covered now (the RPC and existing marks are untouched). Nothing shows until a section syllabus has a published lesson. Loader and pure helpers: `lib/lesson/foundations.ts`. |
 
 ### 3.3 Deliberate non-changes (guardrails)
 
@@ -358,12 +358,12 @@ into their next plan regeneration — which is exactly right for anyone
 who joined recently and skipped it. Assign this sweep explicitly to
 each co-instructor for their own roster; it's minutes per student.
 
-In the app (since 2026-09-24): Roster → sort by *Foundations (fewest
-covered first)* → open a student → the **Foundations** card → **Mark
-covered** on each lesson delivered live (Undo withdraws a slip). The
-column and the card appear once a section syllabus has a published
-lesson, and they do not wait for the syllabus switch — the sweep is
-meant to happen before it goes on.
+In the app (2026-09-24 to 2026-12-10): Roster → sort by *Foundations
+(fewest covered first)* → open a student → the **Foundations** card →
+**Mark covered** on each lesson delivered live. The card was removed
+from the student Overview on 2026-12-10; the roster column still shows
+the count, and there is currently no screen for marking a lesson
+covered.
 
 ### Step 6 — Watch efficacy and iterate **[in-app]**
 

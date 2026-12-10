@@ -1,6 +1,6 @@
 // Tutor → student → Overview, the tab a student opens on: the five
-// tiles, skills over the last 90 days, work not yet reviewed,
-// Foundations and official tests at a glance. Shell: ./layout.tsx.
+// tiles, assignments (work to review, then open work), the score trend,
+// skills at a glance and Foundations. Shell: ./layout.tsx.
 // Data: ../_load/overview.ts (RLS-scoped; a student the caller can't
 // see 404s).
 

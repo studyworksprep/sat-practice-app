@@ -1,0 +1,401 @@
+/* Tutor → student → Overview: the pieces added in the 2026-12 revamp
+   (tinted snapshot tiles, assignment group headings, the score trend
+   card, skills at a glance). Shared card and row styles stay in
+   ../StudentDetail.module.css. Colors are tokens only: the tile pairs
+   from app/styles/next-tokens.css, as on the student dashboard. */
+
+/* ---------- Snapshot tiles: tinted, with an icon ---------- */
+
+.tintTile {
+  --tint-bg: var(--tile-slate-bg);
+  --tint-fg: var(--tile-slate-fg);
+  background: color-mix(in oklab, var(--tint-bg) 55%, var(--card));
+  border-color: color-mix(in oklab, var(--tint-fg) 16%, transparent);
+  border-top: 3px solid var(--tint-fg);
+}
+.tint_navy   { --tint-bg: var(--tile-navy-bg);   --tint-fg: var(--tile-navy-fg); }
+.tint_gold   { --tint-bg: var(--tile-gold-bg);   --tint-fg: var(--tile-gold-fg); }
+.tint_cyan   { --tint-bg: var(--tile-cyan-bg);   --tint-fg: var(--tile-cyan-fg); }
+.tint_violet { --tint-bg: var(--tile-violet-bg); --tint-fg: var(--tile-violet-fg); }
+.tint_math   { --tint-bg: var(--tile-math-bg);   --tint-fg: var(--tile-math-fg); }
+.tint_slate  { --tint-bg: var(--tile-slate-bg);  --tint-fg: var(--tile-slate-fg); }
+
+.tileHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* ---------- Assignments: group headings ---------- */
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 var(--s2);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--group-fg, var(--fg3));
+}
+.group_review { --group-fg: var(--tile-success-fg); --group-bg: var(--tile-success-bg); }
+.group_open   { --group-fg: var(--tile-math-fg);    --group-bg: var(--tile-math-bg); }
+
+.groupCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--group-bg, var(--color-slate-100));
+  color: var(--group-fg, var(--fg2));
+  font-size: 11px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.groupOverdue {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--tile-danger-bg);
+  color: var(--tile-danger-fg);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+/* ---------- Score trend ---------- */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.stat {
+  --stat-bg: var(--tile-slate-bg);
+  --stat-fg: var(--tile-slate-fg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--stat-bg) 60%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--stat-fg) 16%, transparent);
+  border-left: 3px solid var(--stat-fg);
+}
+.tone_navy   { --stat-bg: var(--tile-navy-bg);   --stat-fg: var(--tile-navy-fg); }
+.tone_math   { --stat-bg: var(--tile-math-bg);   --stat-fg: var(--tile-math-fg); }
+.tone_violet { --stat-bg: var(--tile-violet-bg); --stat-fg: var(--tile-violet-fg); }
+.tone_gold   { --stat-bg: var(--tile-gold-bg);   --stat-fg: var(--tile-gold-fg); }
+
+.statLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fg2);
+}
+.statValue {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.15;
+  color: var(--color-navy-900);
+  font-variant-numeric: tabular-nums;
+}
+.statSub {
+  font-size: 12px;
+  color: var(--fg3);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.change {
+  font-size: 13px;
+  font-weight: 700;
+}
+.up { color: var(--color-success); }
+.down { color: var(--color-danger); }
+
+.kindOfficial, .kindPractice {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.kindOfficial {
+  color: var(--color-navy-900);
+  background: var(--color-app-accent-soft);
+  border: 1px solid var(--color-app-accent-soft);
+}
+.kindPractice {
+  color: var(--fg2);
+  background: var(--card);
+  border: 1px dashed var(--color-slate-300);
+}
+
+.recent { margin-top: var(--s3); }
+.recentTitle {
+  margin: 0 0 var(--s2);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg3);
+}
+.recentList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.recentRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 44px;
+  align-items: center;
+  gap: var(--s3);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-white);
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+}
+.recentLink { transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std); }
+.recentLink:hover { background: var(--color-slate-50); border-color: var(--border-strong); }
+.recentLink:focus-visible { outline: 2px solid var(--color-navy-500); outline-offset: -2px; }
+.recentName { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.recentLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--fg1);
+}
+.recentDate { font-size: 11px; color: var(--fg3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.recentScore {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-navy-900);
+  white-space: nowrap;
+}
+.recentChange {
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The trend card sits in the side column: lay it out by its own width. */
+.trendCard { container-type: inline-size; }
+@container (max-width: 560px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.nextTest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: var(--s3) 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--tile-cyan-bg) 60%, var(--card));
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg1);
+}
+.nextTestLabel {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tile-cyan-fg);
+}
+
+/* ---------- Skills at a glance ---------- */
+
+.skillsSpan {
+  margin: calc(-1 * var(--s2)) 0 var(--s3);
+  font-size: 12px;
+  color: var(--fg3);
+}
+
+.skillGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--s3);
+}
+
+.skillGroup {
+  --group-fg: var(--tile-math-fg);
+  --group-bg: var(--tile-math-bg);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--group-bg) 40%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--group-fg) 14%, transparent);
+}
+.group_math { --group-fg: var(--tile-math-fg); --group-bg: var(--tile-math-bg); }
+.group_rw   { --group-fg: var(--tile-rw-fg);   --group-bg: var(--tile-rw-bg); }
+.group_act  { --group-fg: var(--tile-gold-fg); --group-bg: var(--tile-gold-bg); }
+
+.skillGroupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-bottom: 6px;
+}
+.skillGroupTitle { font-size: 14px; font-weight: 700; color: var(--color-navy-900); }
+.skillGroupPct { font-size: 18px; font-weight: 750; color: var(--group-fg); font-variant-numeric: tabular-nums; }
+
+.domainBars { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.domainBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 34px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.domainName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg2);
+}
+.track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-slate-300) 45%, transparent);
+  overflow: hidden;
+}
+.fill { display: block; height: 100%; border-radius: 999px; }
+.domainPct { text-align: right; font-weight: 600; color: var(--fg1); font-variant-numeric: tabular-nums; }
+
+.low  { --bucket: var(--color-diff-hard-fg); }
+.mid  { --bucket: var(--color-diff-med-fg); }
+.high { --bucket: var(--color-diff-easy-fg); }
+.fill.low, .fill.mid, .fill.high { background: var(--bucket); }
+
+.focus { margin-top: var(--s3); }
+.focusList { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px var(--s2); }
+.focusItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-slate-50);
+  font-size: 13px;
+}
+.focusName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg1); }
+.focusMeta { font-size: 11px; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.focusPct {
+  min-width: 42px;
+  text-align: center;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--bucket, var(--fg2));
+  background: color-mix(in oklab, var(--bucket, var(--color-slate-300)) 12%, var(--card));
+}
+
+.more { margin-top: var(--s3); border-top: 1px solid var(--border); padding-top: var(--s2); }
+.moreSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg1);
+  cursor: pointer;
+  list-style: none;
+}
+.moreSummary::-webkit-details-marker { display: none; }
+.moreSummary::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--dur-fast) var(--ease-std);
+}
+.more[open] > .moreSummary::before { transform: rotate(45deg); }
+.moreSummary:hover { background: var(--color-slate-50); }
+.moreSummary:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: 2px; }
+.moreBody { display: grid; gap: var(--s3); margin-top: var(--s3); }
+
+/* ---------- Recent work: the student's own sets and tests ---------- */
+
+.ownScore {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--tile-gold-bg);
+  color: var(--tile-gold-fg);
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.progressPill {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--tile-math-bg);
+  color: var(--tile-math-fg);
+  border: 1px solid color-mix(in oklab, var(--tile-math-fg) 28%, transparent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.selfStarted {
+  display: inline-flex;
+  align-items: center;
+  min-width: 96px;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px dashed var(--color-slate-300);
+  color: var(--fg2);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recentLink, .moreSummary::before { transition: none; }
+}

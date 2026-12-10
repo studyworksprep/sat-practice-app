@@ -53,7 +53,7 @@ export function AssignmentRow({ a, reportSessionId, studentId, viewerId }: {
   return (
     <li className={itemCls}>
       <Link href={href} className={s.assignmentRow}>
-        <span className={s.assignmentType}>{ASSIGNMENT_TYPE_LABEL[a.assignment_type] ?? 'Assignment'}</span>
+        <span className={s.assignmentType} data-type={a.assignment_type}>{ASSIGNMENT_TYPE_LABEL[a.assignment_type] ?? 'Assignment'}</span>
         {a.test_type === 'act' && <span className={s.actPill}>ACT</span>}
         <span className={s.assignmentTitle}>
           {assignmentTitle(a)}

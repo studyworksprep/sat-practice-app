@@ -256,7 +256,7 @@ function ActiveTable({ students, canEdit, onEdit, showFoundations, nowMs }: {
               {showFoundations && (
                 <td className={s.td}>
                   {st.foundations
-                    ? <FoundationsChip studentId={st.id} summary={st.foundations} />
+                    ? <FoundationsChip summary={st.foundations} />
                     : <span className={s.muted}>—</span>}
                 </td>
               )}
@@ -543,18 +543,19 @@ function ArchivedTable({ students, canEdit }: { students: RosterStudent[]; canEd
   );
 }
 
-function FoundationsChip({ studentId, summary }: { studentId: string; summary: FoundationsSummary }) {
+function FoundationsChip({ summary }: { summary: FoundationsSummary }) {
   const { covered, total } = summary;
   const done = total > 0 && covered >= total;
   const tone = done ? s.foundations_done : covered > 0 ? s.foundations_partial : s.foundations_none;
   return (
-    <Link
-      href={`/tutor/students/${studentId}#foundations`}
+    // A count only: the student page no longer has a Foundations card
+    // to open (removed from the Overview, 2026-12).
+    <span
       className={`${s.planChip} ${tone}`}
-      title={`${covered} of ${total} foundation lesson${total === 1 ? '' : 's'} completed or covered in session — open the student to mark what you covered live`}
+      title={`${covered} of ${total} foundation lesson${total === 1 ? '' : 's'} completed or covered in session`}
     >
       {done ? 'Covered' : `${covered} of ${total}`}
-    </Link>
+    </span>
   );
 }
 

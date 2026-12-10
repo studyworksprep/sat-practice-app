@@ -18,6 +18,9 @@ export type StudentAssignment = {
   act_source_test: string | null;
   lesson: { title: string | null } | null;
   practice_test: { name: string | null } | null;
+  /** SAT practice-test assignments: the test, so a finished attempt can
+   *  be matched to the assignment it completed (./recent-work.ts). */
+  practice_test_id: string | null;
   completed_at: string | null;
   /** When a tutor marked this student's copy reviewed; null = not yet. */
   reviewed_at: string | null;
@@ -47,7 +50,7 @@ export async function loadAssignmentRows(
         completed_at, reviewed_at, reviewed_by,
         assignment:assignments_v2 (
           id, assignment_type, title, due_date, archived_at, deleted_at, created_at,
-          question_ids, test_type, act_source_test,
+          question_ids, test_type, act_source_test, practice_test_id,
           lesson:lessons (title),
           practice_test:practice_tests_v2 (name)
         )

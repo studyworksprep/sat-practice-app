@@ -16,7 +16,7 @@ const TABS: Array<{ label: string; path: string; fingerprint: RegExp }> = [
   { label: 'Practice', path: `${BASE}/practice`, fingerprint: /^Recent practice sessions$/ },
   { label: 'Coverage', path: `${BASE}/coverage`, fingerprint: /^(Coverage & trend|ACT · last 90 days)$/ },
   { label: 'Study plan', path: `${BASE}/plan`, fingerprint: /^(Build or regenerate a draft|Create a plan)$/ },
-  { label: 'Overview', path: BASE, fingerprint: /^Not yet reviewed$/ },
+  { label: 'Overview', path: BASE, fingerprint: /^(SAT|ACT) score trend$/ },
 ];
 
 test('each tab is a route, and the header stays put between them', async ({ page }) => {
@@ -58,7 +58,7 @@ test('old ?tab= links and the retired session page land on the new routes', asyn
   await expect(page).toHaveURL(new RegExp(`${BASE}/tests\\?scale=act$`));
   await page.goto(`/tutor/session/${USERS.student1.id}`);
   await expect(page).toHaveURL(new RegExp(`${BASE}$`));
-  await expect(page.getByRole('heading', { name: 'Not yet reviewed', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(SAT|ACT) score trend$/ })).toBeVisible();
 });
 
 test('a student who is not on the roster 404s on every tab', async ({ page }) => {

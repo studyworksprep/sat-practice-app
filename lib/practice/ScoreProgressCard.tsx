@@ -168,7 +168,7 @@ const X_INSET = 4;
 
 interface Pt { row: ProgressRow; value: number }
 
-function Plot({ points, scale, height, target, title, valueName, compact = false }: {
+function Plot({ points, scale, height, target, title, valueName, compact = false, staff = false }: {
   points: Pt[];
   scale: { min: number; max: number };
   height: number;
@@ -176,6 +176,8 @@ function Plot({ points, scale, height, target, title, valueName, compact = false
   title: string;
   valueName: string;
   compact?: boolean;
+  /** A tutor is looking: hover text says "self-reported", not "you entered it". */
+  staff?: boolean;
 }) {
   const padTop = compact ? 14 : 20;
   const padBottom = 24;
@@ -244,7 +246,7 @@ function Plot({ points, scale, height, target, title, valueName, compact = false
                 </text>
               )}
               <circle cx={`${px}%`} cy={y(pt.value)} r={12} className={s.hit}>
-                <title>{pointTitle(pt, valueName)}</title>
+                <title>{pointTitle(pt, valueName, staff)}</title>
               </circle>
             </g>
           );
@@ -257,9 +259,9 @@ function Plot({ points, scale, height, target, title, valueName, compact = false
   );
 }
 
-function pointTitle(pt: Pt, valueName: string): string {
+function pointTitle(pt: Pt, valueName: string, staff = false): string {
   const source = pt.row.kind === 'official'
-    ? `${pt.row.label}${pt.row.selfReported ? ' (you entered it)' : ''}`
+    ? `${pt.row.label}${pt.row.selfReported ? (staff ? ' (self-reported)' : ' (you entered it)') : ''}`
     : `Practice test (estimate): ${pt.row.label}`;
   return `${valueName} ${pt.value} · ${source} · ${formatDate(pt.row.date)}`;
 }
@@ -304,6 +306,28 @@ function Glyph({ hollow }: { hollow: boolean }) {
       <line x1="1" x2="21" y1="6" y2="6" className={hollow ? s.linePractice : s.lineOfficial} />
       <circle cx="11" cy="6" r="4" className={hollow ? `${s.mk} ${s.mkHollow}` : s.mk} />
     </svg>
+  );
+}
+
+/** The total-over-time chart alone, with its legend, for a summary
+ *  card elsewhere (the tutor's student Overview). `p` comes from
+ *  buildScoreProgress. */
+export function ScoreTrendChart({ p, height = 180, staff = false }: { p: ScoreProgress; height?: number; staff?: boolean }) {
+  const scale = TOTAL_SCALE[p.test];
+  const points = chronologicalPoints(p, (r) => r.total);
+  return (
+    <figure className={`${s.figure} ${p.test === 'sat' ? s.toneSat : s.toneAct}`}>
+      <figcaption className={s.figHead}>
+        <span className={s.figTitle}>{TEST_NAME[p.test]} {scale.label.toLowerCase()} over time</span>
+        <Legend p={p} />
+      </figcaption>
+      {points.length > 0 ? (
+        <Plot points={points} scale={scale} height={height} target={p.target} staff={staff}
+          title={`${TEST_NAME[p.test]} ${scale.label.toLowerCase()} scores over time`} valueName={scale.label} />
+      ) : (
+        <p className={s.note}>No full-length scores yet, so there is no {scale.label.toLowerCase()} to draw.</p>
+      )}
+    </figure>
   );
 }
 
