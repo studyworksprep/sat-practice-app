@@ -101,9 +101,8 @@
   --color-rose-50: #fff1f2;  --color-rose-100: #ffe4e6;
 
   /* ---------- App primary (deep brand cyan) ----------
-     The action color: buttons, links, active states, the student
-     dashboard's next-up card. It is the brand cyan deepened until white
-     text on it passes WCAG AA (4.9:1); the bright --color-brand-cyan is
+     The action color: buttons, links, and active states. The deep cyan
+     gives white text WCAG AA contrast (4.84:1); bright --color-brand-cyan is
      for fills, bars and highlights only, never under text. Navy stays
      the ink for headings and body text (--fg1, --color-navy-*). */
   --color-app-primary:       #0877b8;

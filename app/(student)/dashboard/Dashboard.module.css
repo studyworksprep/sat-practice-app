@@ -697,7 +697,9 @@
   gap: var(--s5);
   padding: 28px;
   border-radius: var(--radius-xl);
-  background: var(--color-app-primary);
+  /* The lighter app primary works for white labels alone, but not
+     after the white tints on the badge, side panel, and hover state. */
+  background: var(--color-app-primary-hover);
   color: var(--color-white);
 }
 
@@ -802,7 +804,7 @@
 .nextUpError {
   margin: 8px 0 0;
   font-size: 13px;
-  color: var(--color-red-200);
+  color: var(--color-red-100);
 }
 
 .nextUpActions button:disabled,
@@ -871,6 +873,9 @@
   justify-content: space-between;
   gap: var(--s2);
 }
+
+/* The shared action link's blue focus ring is for light surfaces. */
+.weekRow a:focus-visible { outline-color: var(--color-white); }
 
 .weekMeta { font-size: 13px; color: var(--color-white); }
 
