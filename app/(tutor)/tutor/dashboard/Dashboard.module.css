@@ -224,11 +224,13 @@
 .searchResult:hover, .searchResult:focus-visible { background: var(--color-slate-50); }
 .searchDetail { display: block; color: var(--fg3); font-size: 12px; margin-top: 3px; overflow-wrap: anywhere; }
 
-/* ---------- Count tiles ---------- */
+/* ---------- Count tiles: tinted, with an icon ----------
+   Same treatment as the student profile's snapshot tiles
+   (students/[studentId]/_tabs/Overview.module.css). */
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--s3);
 }
 
@@ -236,19 +238,76 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 16px 18px;
-  background: var(--card);
+  padding: 14px 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   color: var(--fg1);
   text-decoration: none;
 }
-.tileLink:hover { border-color: var(--border-strong); color: var(--fg1); }
-.tileLabel { font-size: 12px; font-weight: 600; color: var(--fg2); }
-.tileValue { font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--color-navy-900); }
-.tileValue_warn { color: var(--color-diff-med-fg); }
-.tileValue_alert { color: var(--color-diff-hard-fg); }
+
+.tintTile {
+  --tint-bg: var(--tile-slate-bg);
+  --tint-fg: var(--tile-slate-fg);
+  background: color-mix(in oklab, var(--tint-bg) 55%, var(--card));
+  border-color: color-mix(in oklab, var(--tint-fg) 16%, transparent);
+  border-top: 3px solid var(--tint-fg);
+}
+.tint_success { --tint-bg: var(--tile-success-bg); --tint-fg: var(--tile-success-fg); }
+.tint_violet  { --tint-bg: var(--tile-violet-bg);  --tint-fg: var(--tile-violet-fg); }
+.tint_danger  { --tint-bg: var(--tile-danger-bg);  --tint-fg: var(--tile-danger-fg); }
+.tint_amber   { --tint-bg: var(--tile-amber-bg);   --tint-fg: var(--tile-amber-fg); }
+.tint_cyan    { --tint-bg: var(--tile-cyan-bg);    --tint-fg: var(--tile-cyan-fg); }
+.tint_slate   { --tint-bg: var(--tile-slate-bg);   --tint-fg: var(--tile-slate-fg); }
+
+.tileLink {
+  transition: transform var(--dur-fast) var(--ease-std),
+              box-shadow var(--dur-fast) var(--ease-std),
+              border-color var(--dur-fast) var(--ease-std);
+}
+.tileLink:hover {
+  color: var(--fg1);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+  border-color: color-mix(in oklab, var(--tint-fg) 40%, transparent);
+}
+
+.tileHead { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tileLabel { font-size: 13px; font-weight: 600; color: var(--fg2); }
+.tileValue { font-size: 28px; font-weight: 750; line-height: 1.1; color: var(--color-navy-900); font-variant-numeric: tabular-nums; }
+.tileValue_alert { color: var(--tint-fg); }
 .tileOf { font-size: 16px; font-weight: 500; color: var(--fg2); }
+
+.tileMeter {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tint-fg) 14%, var(--card));
+  overflow: hidden;
+}
+.tileMeterFill { display: block; height: 100%; border-radius: 999px; background: var(--tint-fg); }
+
+.tileFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-top: auto;
+}
+.tileSub { font-size: 12px; color: var(--fg3); }
+.tileGo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 3px 8px 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  border: 1px solid color-mix(in oklab, var(--tint-fg) 30%, transparent);
+  color: var(--tint-fg);
+  font-size: 12px;
+  font-weight: 650;
+}
+.tileLink:hover .tileGo { background: var(--tint-fg); color: var(--color-white); border-color: var(--tint-fg); }
 
 /* ---------- Layout ---------- */
 
@@ -287,99 +346,299 @@
 .cardFoot { margin: var(--s3) 0 0; font-size: 13px; color: var(--fg3); }
 .empty { margin: 0; color: var(--fg2); font-size: 14px; line-height: 1.5; }
 
+
+.emptyHero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+}
+.emptyHero > div { flex: 1 1 260px; }
+.emptyHero .cardTitle { margin-bottom: 4px; }
+
 /* ---------- Needs your attention (summary) ---------- */
 
-.problemList { list-style: none; margin: 0; padding: 0; }
+.problemList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+/* Tint vars come from the tint_* classes above; slate when none. */
 .problemRow {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: var(--s3);
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--tint-bg, var(--tile-slate-bg)) 50%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--tint-fg, var(--tile-slate-fg)) 16%, transparent);
+  border-left: 3px solid var(--tint-fg, var(--tile-slate-fg));
+  color: var(--fg1);
+  text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
 }
-.problemRow:first-child { border-top: 0; padding-top: 0; }
-.problemLabel { font-size: 14px; font-weight: 600; color: var(--fg1); }
+a.problemRow:hover { background: color-mix(in oklab, var(--tint-bg, var(--tile-slate-bg)) 85%, var(--card)); color: var(--fg1); }
+.problemRow_zero { background: var(--color-slate-50); border-color: var(--border); border-left-color: var(--tile-success-fg); }
+.problemLabel { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--fg1); }
+.problemRow_zero .problemLabel { color: var(--fg2); font-weight: 500; }
 .problemCount { flex: none; font-size: 13px; color: var(--fg3); white-space: nowrap; }
-.problemValue { font-size: 18px; font-weight: 700; color: var(--color-navy-900); }
-.problemValue_alert { color: var(--color-diff-hard-fg); }
-.problemValue_warn { color: var(--color-diff-med-fg); }
-.problemValue_zero { color: var(--fg3); }
+.problemValue { font-size: 20px; font-weight: 750; color: var(--tint-fg, var(--tile-slate-fg)); font-variant-numeric: tabular-nums; }
+.problemRow_zero .problemValue { color: var(--fg3); }
+.problemGo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 4px 8px 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  border: 1px solid color-mix(in oklab, var(--tint-fg, var(--tile-slate-fg)) 30%, transparent);
+  color: var(--tint-fg, var(--tile-slate-fg));
+  font-size: 12px;
+  font-weight: 650;
+}
+a.problemRow:hover .problemGo { background: var(--tint-fg, var(--tile-slate-fg)); color: var(--color-white); border-color: var(--tint-fg, var(--tile-slate-fg)); }
+
+.allClear {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--tile-success-bg) 60%, var(--card));
+  color: var(--tile-success-fg);
+  font-size: 14px;
+  font-weight: 600;
+}
 
 /* ---------- Recent work ---------- */
 
-.activityFilters { display: flex; gap: 6px; flex-wrap: wrap; }
-.activityFilters button,
-.moreActivity {
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-white);
+/* Filters: a segmented pill control; the pressed chip wears its kind's tint. */
+.activityFilters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-slate-100);
+}
+.activityFilters button {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
   color: var(--fg2);
   font: inherit;
   font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
-.activityFilters button[aria-pressed="true"] { background: var(--color-app-primary); border-color: var(--color-app-primary); color: var(--color-white); }
-.moreActivity { margin-top: var(--s3); }
+.activityFilters button:hover { color: var(--fg1); background: color-mix(in oklab, var(--card) 60%, transparent); }
+.activityFilters button[aria-pressed="true"] { background: var(--color-app-primary); color: var(--color-white); box-shadow: var(--shadow-sm); }
+.activityFilters button[data-kind="assignment"][aria-pressed="true"] { background: var(--tile-violet-fg); }
+.activityFilters button[data-kind="practice"][aria-pressed="true"] { background: var(--tile-math-fg); }
+.activityFilters button[data-kind="test"][aria-pressed="true"] { background: var(--tile-gold-fg); }
 
-.dayGroup + .dayGroup { margin-top: var(--s3); }
+.moreActivity {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-top: var(--s3);
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-white);
+  color: var(--fg1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.moreActivity:hover { background: var(--color-slate-50); }
+
+.dayGroup + .dayGroup { margin-top: var(--s4); }
 .dayLabel {
-  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 var(--s2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-app-primary-ink, var(--color-navy-900));
+}
+.dayCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-cyan-soft, var(--color-slate-100));
+  font-size: 11px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.activityList { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.activityRow {
+  display: flex;
+  align-items: center;
+  gap: 4px var(--s3);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-white);
+  transition: background var(--dur-fast) var(--ease-std);
+}
+.activityRow:hover { background: var(--color-slate-50); }
+.activityBody { flex: 1; min-width: 0; }
+.activityTitle { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.activityStudent { color: var(--color-navy-900); text-decoration: none; font-weight: 700; }
+.activityStudent:hover { text-decoration: underline; }
+.kindPill {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--color-slate-100);
+  color: var(--fg2);
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.kindPill[data-kind="assignment"] { background: var(--tile-violet-bg); color: var(--tile-violet-fg); }
+.kindPill[data-kind="practice"]   { background: var(--tile-math-bg);   color: var(--tile-math-fg); }
+.kindPill[data-kind="test"]       { background: var(--tile-gold-bg);   color: var(--tile-gold-fg); }
+.activityDetail { margin-top: 3px; font-size: 12px; color: var(--fg3); }
+.statusDone { color: var(--tile-success-fg); font-weight: 600; }
+.statusOpen { color: var(--tile-math-fg); font-weight: 600; }
+
+/* Row buttons, as on the student profile: green to look over finished
+   work, blue for work still in progress, navy to open the student. */
+.activityAction {
+  --act-bg: var(--tile-success-bg);
+  --act-fg: var(--tile-success-fg);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 5px 10px 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--act-bg);
+  color: var(--act-fg);
+  border: 1px solid color-mix(in oklab, var(--act-fg) 28%, transparent);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--fg3);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
 }
-.activityList { list-style: none; padding: 0; margin: 0; }
-.activityRow { display: flex; align-items: center; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
-.activityRow:last-child { border-bottom: 0; }
-.activityBody { flex: 1; min-width: 0; }
-.activityTitle { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.activityStudent { color: var(--fg1); text-decoration: none; font-weight: 700; }
-.activityStudent:hover { text-decoration: underline; }
-.kindPill { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--color-slate-100); color: var(--fg2); vertical-align: 1px; }
-.activityDetail { margin-top: 3px; font-size: 12px; color: var(--fg3); }
-.activityAction { flex-shrink: 0; margin-left: 10px; }
+.action_progress { --act-bg: var(--tile-math-bg); --act-fg: var(--tile-math-fg); }
+.action_open     { --act-bg: var(--tile-navy-bg); --act-fg: var(--tile-navy-fg); }
+.activityAction:hover,
+.activityRow:hover .activityAction { background: var(--act-fg); color: var(--color-white); border-color: var(--act-fg); }
 
 /* ---------- Your students ---------- */
 
 .studentsPanel { position: sticky; top: var(--s5); }
-.studentList { list-style: none; margin: 0; padding: 0; }
+.studentList { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .studentRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--s3);
-  padding: 10px 8px;
+  padding: 8px;
   margin: 0 -8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--fg1);
   text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-std);
 }
 .studentRow:hover { background: var(--color-slate-50); color: var(--fg1); }
-.studentMain, .studentScore { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.studentScore { align-items: flex-end; flex: none; }
-.studentName { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.studentMeta { font-size: 12px; color: var(--fg3); }
-.studentScoreValue { font-size: 15px; font-weight: 700; color: var(--color-navy-900); }
+
+.avatar {
+  --av-bg: var(--tile-navy-bg);
+  --av-fg: var(--tile-navy-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--av-bg);
+  color: var(--av-fg);
+  border: 1px solid color-mix(in oklab, var(--av-fg) 20%, transparent);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+.avatar_navy   { --av-bg: var(--tile-navy-bg);   --av-fg: var(--tile-navy-fg); }
+.avatar_cyan   { --av-bg: var(--tile-cyan-bg);   --av-fg: var(--tile-cyan-fg); }
+.avatar_violet { --av-bg: var(--tile-violet-bg); --av-fg: var(--tile-violet-fg); }
+.avatar_gold   { --av-bg: var(--tile-gold-bg);   --av-fg: var(--tile-gold-fg); }
+.avatar_math   { --av-bg: var(--tile-math-bg);   --av-fg: var(--tile-math-fg); }
+.avatar_pink   { --av-bg: var(--tile-pink-bg);   --av-fg: var(--tile-pink-fg); }
+
+.studentMain { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.studentName { font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+.studentMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: var(--fg3); }
+.studentIdle { color: var(--tile-amber-fg); font-weight: 600; }
+.testChip, .flagChip {
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.testChip { background: var(--tile-cyan-bg); color: var(--tile-cyan-fg); }
+.flagChip { background: var(--tile-danger-bg); color: var(--tile-danger-fg); }
+
+.studentScore { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 3px; width: 64px; }
+.studentScoreValue { font-size: 16px; font-weight: 750; line-height: 1.1; color: var(--color-navy-900); font-variant-numeric: tabular-nums; }
+.studentScoreGoal { font-size: 11px; color: var(--fg3); white-space: nowrap; }
+.goalTrack {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-slate-300) 45%, transparent);
+  overflow: hidden;
+}
+.goalFill { display: block; height: 100%; border-radius: 999px; background: var(--tile-gold-fg); }
+.goalMet { background: var(--tile-success-fg); }
 
 .searchResult:focus-visible,
 .activityStudent:focus-visible,
 .studentRow:focus-visible,
 .tileLink:focus-visible,
+.problemRow:focus-visible,
+.activityAction:focus-visible,
 .activityFilters button:focus-visible,
 .moreActivity:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tileLink, .tileLink:hover { transition: none; transform: none; }
+  .problemRow, .activityRow, .activityAction, .studentRow { transition: none; }
+}
 
 @media (max-width: 600px) {
   .container { padding: 16px; }
   .card { padding: 16px; }
   .finder { width: auto; flex: 1 1 100%; }
   .activityRow { flex-wrap: wrap; }
-  .activityBody { flex-basis: 100%; }
-  .activityAction { margin-left: 0; }
+  .activityBody { flex-basis: calc(100% - 48px); }
+  .activityAction { margin-left: 44px; }
+  .tileFoot { flex-wrap: wrap; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .tile { padding: 12px; }
+  .tileValue { font-size: 24px; }
+  .problemRow { flex-wrap: wrap; row-gap: 6px; }
+  .problemLabel { flex-basis: calc(100% - 48px); }
+  .problemCount { margin-left: 44px; margin-right: auto; }
   .studentsPanel { position: static; }
 }
 @media (max-width: 1000px) {

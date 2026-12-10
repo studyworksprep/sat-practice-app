@@ -2,9 +2,9 @@
 //
 //   PageHeader — greeting, "N students · M need you this week", the
 //     student finder and New assignment.
-//   Four count tiles — practiced this week, behind on their plan,
+//   Four tinted count tiles — practiced this week, behind on their plan,
 //     overdue assignments (the sidebar's "late" count), tests in the
-//     next 30 days.
+//     next 30 days ("Tests coming up").
 //   Left: Recent work (the activity feed grouped by day) above Needs
 //     your attention — a summary of how many students have each
 //     problem (lib/tutor/dashboard-attention: plan behind, overdue
@@ -19,6 +19,8 @@ import { requireUser } from '@/lib/api/auth';
 import { loadTutorDashboard } from '@/lib/practice/load-tutor-dashboard';
 import { loadTutorNotifications } from '@/lib/tutor/dashboard-notifications';
 import { buildAttention, buildDashboardTiles, dashboardSummary, summarizeAttention } from '@/lib/tutor/dashboard-attention';
+import { IconTile } from '@/lib/ui/IconTile';
+import { RosterIcon } from '@/lib/ui/icons';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import { RosterFinder } from './RosterFinder';
 import { ActivityFeed } from './ActivityFeed';
@@ -85,12 +87,15 @@ export default async function TutorDashboardPage() {
       <main className={s.container}>
         {notificationBar}
         <PageHeader eyebrow="Teach · Dashboard" title={greeting} description={dashboardSummary(0, 0)} actions={actions} />
-        <section className={s.card}>
-          <p className={s.empty}>
-            You don&apos;t have any students yet.{' '}
-            <Link href="/tutor/roster?invite=1#invite">Invite a student</Link>{' '}from your
-            roster, and they&apos;ll show up here once they join.
-          </p>
+        <section className={`${s.card} ${s.emptyHero}`}>
+          <IconTile icon={RosterIcon} palette="navy" size="lg" />
+          <div>
+            <h2 className={s.cardTitle}>No students yet</h2>
+            <p className={s.empty}>
+              Invite a student from your roster, and they&apos;ll show up here once they join.
+            </p>
+          </div>
+          <Link href="/tutor/roster?invite=1#invite" className={s.btnPrimary}>Invite a student</Link>
         </section>
       </main>
     );
