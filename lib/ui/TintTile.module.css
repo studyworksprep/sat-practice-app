@@ -1,0 +1,82 @@
+/* TintTile — see TintTile.tsx. Tile tokens from next-tokens.css. */
+
+.row { display: grid; gap: var(--s3); }
+
+.tile {
+  --tint-bg: var(--tile-slate-bg);
+  --tint-fg: var(--tile-slate-fg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--tint-bg) 55%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--tint-fg) 16%, transparent);
+  border-top: 3px solid var(--tint-fg);
+  color: var(--fg1);
+  text-decoration: none;
+}
+.tint_navy    { --tint-bg: var(--tile-navy-bg);    --tint-fg: var(--tile-navy-fg); }
+.tint_violet  { --tint-bg: var(--tile-violet-bg);  --tint-fg: var(--tile-violet-fg); }
+.tint_success { --tint-bg: var(--tile-success-bg); --tint-fg: var(--tile-success-fg); }
+.tint_danger  { --tint-bg: var(--tile-danger-bg);  --tint-fg: var(--tile-danger-fg); }
+.tint_amber   { --tint-bg: var(--tile-amber-bg);   --tint-fg: var(--tile-amber-fg); }
+.tint_gold    { --tint-bg: var(--tile-gold-bg);    --tint-fg: var(--tile-gold-fg); }
+.tint_cyan    { --tint-bg: var(--tile-cyan-bg);    --tint-fg: var(--tile-cyan-fg); }
+.tint_slate   { --tint-bg: var(--tile-slate-bg);   --tint-fg: var(--tile-slate-fg); }
+.tint_math    { --tint-bg: var(--tile-math-bg);    --tint-fg: var(--tile-math-fg); }
+.tint_rw      { --tint-bg: var(--tile-rw-bg);      --tint-fg: var(--tile-rw-fg); }
+.tint_pink    { --tint-bg: var(--tile-pink-bg);    --tint-fg: var(--tile-pink-fg); }
+
+.link { transition: transform var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std); }
+.link:hover { color: var(--fg1); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.link:focus-visible { outline: 2px solid var(--tint-fg); outline-offset: 2px; }
+
+.head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.label { font-size: 13px; font-weight: 600; color: var(--fg2); }
+.value {
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--color-navy-900);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.valueTint { color: var(--tint-fg); }
+.of { font-size: 18px; font-weight: 650; color: var(--fg3); }
+.meter {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tint-fg) 14%, var(--card));
+  overflow: hidden;
+}
+.meterFill { display: block; height: 100%; border-radius: 999px; background: var(--tint-fg); }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: auto; }
+.sub { font-size: 12px; color: var(--fg3); }
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 3px 8px 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  border: 1px solid color-mix(in oklab, var(--tint-fg) 30%, transparent);
+  color: var(--tint-fg);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.link:hover .go { background: var(--tint-fg); color: var(--color-white); border-color: var(--tint-fg); }
+
+@media (max-width: 600px) {
+  .tile { padding: 12px; }
+  .value { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .link { transition: none; }
+  .link:hover { transform: none; }
+}

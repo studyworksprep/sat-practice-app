@@ -140,48 +140,7 @@
   gap: var(--s3);
 }
 
-.statTile {
-  --tint-bg: var(--tile-slate-bg);
-  --tint-fg: var(--tile-slate-fg);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--tint-bg) 55%, var(--card));
-  border: 1px solid color-mix(in oklab, var(--tint-fg) 16%, transparent);
-  border-top: 3px solid var(--tint-fg);
-}
-.tint_navy    { --tint-bg: var(--tile-navy-bg);    --tint-fg: var(--tile-navy-fg); }
-.tint_violet  { --tint-bg: var(--tile-violet-bg);  --tint-fg: var(--tile-violet-fg); }
-.tint_success { --tint-bg: var(--tile-success-bg); --tint-fg: var(--tile-success-fg); }
-.tint_danger  { --tint-bg: var(--tile-danger-bg);  --tint-fg: var(--tile-danger-fg); }
-.tint_amber   { --tint-bg: var(--tile-amber-bg);   --tint-fg: var(--tile-amber-fg); }
-.tint_gold    { --tint-bg: var(--tile-gold-bg);    --tint-fg: var(--tile-gold-fg); }
-.tint_cyan    { --tint-bg: var(--tile-cyan-bg);    --tint-fg: var(--tile-cyan-fg); }
-.tint_slate   { --tint-bg: var(--tile-slate-bg);   --tint-fg: var(--tile-slate-fg); }
-
-.statHead { display: flex; align-items: center; gap: 8px; }
-.statLabel { font-size: 13px; font-weight: 600; color: var(--fg2); }
-.statValue {
-  font-size: 28px;
-  font-weight: 750;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  color: var(--color-navy-900);
-  font-variant-numeric: tabular-nums;
-}
-.statValueTint { color: var(--tint-fg); }
 .statOf { font-size: 18px; font-weight: 650; color: var(--fg3); }
-.statMeter {
-  display: block;
-  height: 6px;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--tint-fg) 14%, var(--card));
-  overflow: hidden;
-}
-.statMeterFill { display: block; height: 100%; border-radius: 999px; background: var(--tint-fg); }
-.statSub { font-size: 12px; color: var(--fg3); margin-top: auto; }
 
 /* ---------- Cards ---------- */
 
@@ -405,7 +364,6 @@
   .h1 { font-size: 24px; }
   .heroActions { width: 100%; }
   .statsStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .statValue { font-size: 24px; }
   .qCohort { display: none; }
 }
 

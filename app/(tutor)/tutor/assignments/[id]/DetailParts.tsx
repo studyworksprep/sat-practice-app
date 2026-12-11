@@ -76,40 +76,8 @@ export function DuePill({ model }: { model: DetailModel }) {
   );
 }
 
-export function StatTile({
-  icon,
-  palette,
-  label,
-  value,
-  sub = null,
-  meter = null,
-  emphasis = false,
-}: {
-  icon: IconComponent;
-  palette: Palette;
-  label: string;
-  value: ReactNode;
-  sub?: ReactNode;
-  meter?: number | null;
-  /** Colors the value with the tile's tint (status, warnings). */
-  emphasis?: boolean;
-}) {
-  return (
-    <div className={`${s.statTile} ${s[`tint_${palette}`] ?? ''}`}>
-      <span className={s.statHead}>
-        <IconTile icon={icon} palette={palette} size="sm" />
-        <span className={s.statLabel}>{label}</span>
-      </span>
-      <span className={`${s.statValue} ${emphasis ? s.statValueTint : ''}`}>{value}</span>
-      {meter != null && (
-        <span className={s.statMeter} aria-hidden="true">
-          <span className={s.statMeterFill} style={{ width: `${meter === 0 ? 0 : Math.max(meter, 3)}%` }} />
-        </span>
-      )}
-      {sub && <span className={s.statSub}>{sub}</span>}
-    </div>
-  );
-}
+/** The shared tinted stat tile (lib/ui/TintTile). */
+export { TintTile as StatTile } from '@/lib/ui/TintTile';
 
 export function CardHead({
   icon,
