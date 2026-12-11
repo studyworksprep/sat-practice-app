@@ -19,6 +19,7 @@ import {
 import { ActionLink, ArrowIcon } from '@/lib/ui/ActionLink';
 import { IconTile } from '@/lib/ui/IconTile';
 import { InfoTip } from '@/lib/ui/InfoTip';
+import { StudentAvatar } from '@/lib/ui/StudentAvatar';
 import {
   CalendarIcon, ClipboardCheckIcon, ClockIcon, CorrectIcon, GoalIcon, PracticeIcon,
 } from '@/lib/ui/icons';
@@ -33,9 +34,9 @@ type Palette = 'success' | 'violet' | 'amber' | 'danger' | 'cyan' | 'slate' | 'n
 const PROBLEMS: ReadonlyArray<{
   key: 'planBehind' | 'overdueAssignments' | 'idle'; label: string; icon: Icon; palette: Palette; href: string; action: string;
 }> = [
-  { key: 'planBehind', label: 'Behind on their study plan', icon: GoalIcon, palette: 'violet', href: '/tutor/roster', action: 'Roster' },
+  { key: 'planBehind', label: 'Behind on their study plan', icon: GoalIcon, palette: 'violet', href: '/tutor/roster?focus=behind', action: 'Roster' },
   { key: 'overdueAssignments', label: 'Have overdue assignments', icon: ClipboardCheckIcon, palette: 'danger', href: '/tutor/assignments', action: 'Assignments' },
-  { key: 'idle', label: `No practice in ${IDLE_DAYS}+ days`, icon: ClockIcon, palette: 'amber', href: '/tutor/roster', action: 'Roster' },
+  { key: 'idle', label: `No practice in ${IDLE_DAYS}+ days`, icon: ClockIcon, palette: 'amber', href: '/tutor/roster?focus=idle', action: 'Roster' },
 ];
 
 export function CountTiles({ tiles }: { tiles: DashboardTiles }) {
@@ -58,8 +59,8 @@ export function CountTiles({ tiles }: { tiles: DashboardTiles }) {
         label="Behind on their plan"
         value={tiles.behind}
         alert={tiles.behind > 0}
-        sub={tiles.behind > 0 ? 'Listed first on the roster' : 'Everyone is on pace'}
-        href={tiles.behind > 0 ? '/tutor/roster' : undefined}
+        sub={tiles.behind > 0 ? 'See who on the roster' : 'Everyone is on pace'}
+        href={tiles.behind > 0 ? '/tutor/roster?focus=behind' : undefined}
         action="Roster"
       />
       <Tile
@@ -195,7 +196,7 @@ export function StudentsPanel({ students, nowMs }: { students: StudentSignals[];
           return (
             <li key={st.id}>
               <Link href={`/tutor/students/${st.id}`} prefetch={false} className={s.studentRow}>
-                <span className={`${s.avatar} ${s[`avatar_${avatarTone(st.id)}`]}`} aria-hidden="true">{initials(st.name)}</span>
+                <StudentAvatar id={st.id} name={st.name} />
                 <span className={s.studentMain}>
                   <span className={s.studentName}>{st.name}</span>
                   <span className={s.studentMeta}>
@@ -244,19 +245,6 @@ function scoreToGoalPct(score: number, goal: number): number {
   const floor = 400;
   if (goal <= floor) return 100;
   return Math.max(4, Math.min(100, Math.round(((score - floor) / (goal - floor)) * 100)));
-}
-
-const AVATAR_TONES = ['navy', 'cyan', 'violet', 'gold', 'math', 'pink'] as const;
-function avatarTone(id: string): (typeof AVATAR_TONES)[number] {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
-  return AVATAR_TONES[Math.abs(h) % AVATAR_TONES.length];
-}
-
-function initials(name: string): string {
-  const parts = name.replace(/@.*/, '').split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? '?').slice(0, 2);
-  return letters.toUpperCase();
 }
 
 function studentCount(n: number): string {

@@ -28,6 +28,7 @@ import {
 import { loadStudentSignals } from '@/lib/practice/load-tutor-dashboard';
 import { buildAttention } from '@/lib/tutor/dashboard-attention';
 import { RosterInteractive } from './RosterInteractive';
+import { FOCUS_KEYS } from './roster-focus';
 import { InviteStudents } from './InviteStudents';
 import { rosterAccessBadge } from '@/lib/tutor/roster-access';
 import { PageHeader } from '@/lib/ui/PageHeader';
@@ -274,6 +275,7 @@ export default async function TutorRosterPage(props) {
         canEdit={['teacher', 'manager', 'admin'].includes(profile.role)}
         showFoundations={foundationLessons.length > 0}
         nowMs={nowMs}
+        initialFocus={FOCUS_KEYS.includes(searchParams.focus) ? searchParams.focus : null}
       />
     </main>
   );
