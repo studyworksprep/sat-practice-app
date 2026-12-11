@@ -26,13 +26,18 @@
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
-import type { User } from '@supabase/supabase-js';
 import { createClient, createServiceClient } from '../supabase/server';
 import type { TypedSupabaseClient } from '../supabase/server';
 import type { UserRole } from '@/lib/types/api';
 import { ApiError } from './response';
 import { logger } from './logger';
 import { ACT_AS_ACTOR_HEADER, isUuid } from '@/lib/act-as/core';
+import {
+  SESSION_CHECKED,
+  SESSION_CHECK_HEADER,
+  readSessionUser,
+  type SessionUser,
+} from '../supabase/session-user';
 
 /** The profile shape every server entry point sees. `role` is cast to
  *  the UserRole union exactly once, here at the seam — the DB CHECK
@@ -43,6 +48,8 @@ export interface AuthProfile {
   subscription_exempt: boolean | null;
   first_name: string | null;
   is_demo: boolean;
+  /** When the profile row was created: the signup time. */
+  created_at: string | null;
   testMode?: 'self' | 'tutor' | null;
 }
 
@@ -54,7 +61,10 @@ export interface ActingAs {
 }
 
 export interface AuthContext {
-  user: User;
+  /** What the access token says about the user: id, email, app and
+   *  user metadata. Not the full auth record; see
+   *  lib/supabase/session-user.ts for what to do when that is needed. */
+  user: SessionUser;
   profile: AuthProfile;
   supabase: TypedSupabaseClient;
   /** Null on an ordinary request. */
@@ -71,10 +81,14 @@ export interface ServiceRoleContext extends AuthContext {
 // now it's 2. The cache scope is per-request, so no cross-user leak.
 const getUserAndProfile = cache(async (): Promise<AuthContext> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: userErr,
-  } = await supabase.auth.getUser();
+  const requestHeaders = await headers();
+  // The proxy has already checked this request's session: live for
+  // anything that can write, locally for reads. Checking the token's
+  // signature again here costs no network call. A request the proxy
+  // did not check (its matcher and its file-extension rule let a few
+  // through) still gets the live call. See lib/supabase/session-user.ts.
+  const check = requestHeaders.get(SESSION_CHECK_HEADER) === SESSION_CHECKED ? 'local' : 'live';
+  const { user, error: userErr } = await readSessionUser(supabase, check);
 
   if (userErr) {
     throw new ApiError('Authentication failed', 401);
@@ -89,7 +103,7 @@ const getUserAndProfile = cache(async (): Promise<AuthContext> => {
   // row read; saves a round-trip on every page load.
   const { data: profile, error: profileErr } = await supabase
     .from('profiles')
-    .select('id, role, subscription_exempt, first_name, is_test')
+    .select('id, role, subscription_exempt, first_name, is_test, created_at')
     .eq('id', user.id)
     .maybeSingle();
 
@@ -122,7 +136,7 @@ const getUserAndProfile = cache(async (): Promise<AuthContext> => {
 
   // The proxy sets this header (and strips any inbound copy) when it
   // has swapped a sign-in-as target's session into the request.
-  const actorId = (await headers()).get(ACT_AS_ACTOR_HEADER);
+  const actorId = requestHeaders.get(ACT_AS_ACTOR_HEADER);
   const actingAs: ActingAs | null = isUuid(actorId) ? { actorId } : null;
 
   return {
@@ -136,6 +150,7 @@ const getUserAndProfile = cache(async (): Promise<AuthContext> => {
           subscription_exempt: profile.subscription_exempt ?? null,
           first_name: profile.first_name ?? null,
           is_demo: isDemo,
+          created_at: profile.created_at ?? null,
         }
       : {
           id: user.id,
@@ -143,6 +158,7 @@ const getUserAndProfile = cache(async (): Promise<AuthContext> => {
           subscription_exempt: null,
           first_name: null,
           is_demo: isDemo,
+          created_at: null,
         },
     supabase,
   };
