@@ -62,8 +62,8 @@ npm run validate-lessons
 
 ## Deployment
 
-Vercel (functions pinned to `pdx1`, colocated with the production
-Supabase project in us-west-2). Environment variables are configured
+Vercel (functions pinned to `iad1` in `vercel.json`, colocated with
+the production Supabase project in us-east-1). Environment variables are configured
 in Vercel project settings; see `.env.example` for the client-side
 set. Webhooks: Stripe (`app/api/webhooks/stripe`, signature-verified).
 External integrations authenticate via `x-api-key` against the

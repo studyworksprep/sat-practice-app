@@ -12,6 +12,7 @@ import {
   parseActAsCookie,
 } from '@/lib/act-as/core';
 import { createTimeoutFetch } from './timeout-fetch';
+import { countingFetch, getRequestTiming, logRequestTimingOnce } from '../api/request-timing';
 
 // Server-side Supabase client for use inside route handlers, Server
 // Components, and Server Actions. Async because Next.js 15+ made
@@ -54,7 +55,12 @@ export async function createClient(): Promise<TypedSupabaseClient> {
   // A header that does not open (it takes the cookie's secret and the
   // server key) leaves an empty jar: signed out, never the staff
   // member's own session by mistake.
-  const sealedSession = (await headers()).get(ACT_AS_SESSION_HEADER);
+  const requestHeaders = await headers();
+  // Count this request's Supabase calls and log the total once the
+  // response is out (lib/api/request-timing.ts).
+  const timing = getRequestTiming();
+  logRequestTimingOnce(timing, requestHeaders.get('x-pathname'));
+  const sealedSession = requestHeaders.get(ACT_AS_SESSION_HEADER);
   let actAsJar: SessionCookieJar | null = null;
   if (sealedSession != null) {
     const actAs = parseActAsCookie(cookieStore.get(ACT_AS_COOKIE)?.value);
@@ -67,7 +73,7 @@ export async function createClient(): Promise<TypedSupabaseClient> {
     requiredEnv('NEXT_PUBLIC_SUPABASE_URL'),
     requiredEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
     {
-      global: { fetch: serverFetch },
+      global: { fetch: countingFetch(serverFetch, timing) },
       cookies: {
         getAll() {
           if (!actAsJar) return cookieStore.getAll();
