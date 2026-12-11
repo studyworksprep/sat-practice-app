@@ -244,3 +244,18 @@
 
 /* PageHeader spacing: .page is a plain block, not a gap container. */
 .pageHead { margin-bottom: 20px; }
+
+/* ---------- Visual refresh: subject icons, progress edges ---------- */
+.lessonCard { justify-content: flex-start; border-left: 4px solid transparent; }
+.lessonCard[data-progress="completed"] { border-left-color: var(--tile-success-fg); }
+.lessonCard[data-progress="in_progress"] { border-left-color: var(--tile-amber-fg); }
+.lessonAuthor { margin-left: auto; }
+
+.tiles { margin-bottom: var(--s5); }
+
+/* Phones: badge + duration wrap under the title; author drops below. */
+.lessonCardHeader { flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .lessonCard { flex-wrap: wrap; }
+  .lessonAuthor { margin-left: 0; flex-basis: 100%; padding-left: 52px; }
+}

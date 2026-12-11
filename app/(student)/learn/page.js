@@ -13,6 +13,19 @@ import { estimateLessonMinutes, formatLessonDuration } from '@/lib/lesson/durati
 import { Card } from '@/lib/ui/Card';
 import { LearnFilter } from './LearnFilter';
 import s from './Learn.module.css';
+import { IconTile } from '@/lib/ui/IconTile';
+import { ToneTile, TintTileRow } from '@/lib/ui/TintTile';
+import { CorrectIcon, MathIcon, ReadingWritingIcon, ResourceIcon, TimeSpentIcon } from '@/lib/ui/icons';
+import { SAT_TAXONOMY } from '@/lib/practice/sat-taxonomy';
+
+const SUBJECT_BY_DOMAIN_NAME = new Map(SAT_TAXONOMY.map((d) => [d.name, d.subjectCode]));
+
+// A lesson's subject is the one all its tagged domains share; mixed or
+// untagged lessons fall back to a neutral lesson icon.
+function lessonSubject(topics) {
+  const subjects = new Set(topics.map((t) => SUBJECT_BY_DOMAIN_NAME.get(t.domain_name)).filter(Boolean));
+  return subjects.size === 1 ? [...subjects][0] : null;
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -107,6 +120,22 @@ export default async function StudentLearnPage({ searchParams }) {
         description="Short lessons on each skill. Search, or filter by topic."
       />
 
+      {enriched.length > 0 && (
+        <div className={s.tiles}>
+        <TintTileRow min={180}>
+          <ToneTile icon={ResourceIcon} neutralPalette="success" label="Lessons"
+            value={enriched.length} sub="Published for you" />
+          <ToneTile icon={TimeSpentIcon} neutralPalette="amber" label="In progress"
+            value={enriched.filter((l) => l.progress === 'in_progress').length} sub="Started, not finished" />
+          <ToneTile icon={CorrectIcon} label="Completed"
+            value={enriched.filter((l) => l.progress === 'completed').length}
+            sub={`of ${enriched.length} lessons`}
+            meter={Math.round((100 * enriched.filter((l) => l.progress === 'completed').length) / enriched.length)}
+            tone={enriched.some((l) => l.progress === 'completed') ? 'good' : 'neutral'} />
+        </TintTileRow>
+        </div>
+      )}
+
       <LearnFilter currentQuery={query} currentDomain={domainFilter} domains={domains} />
 
       {filtered.length === 0 ? (
@@ -115,13 +144,20 @@ export default async function StudentLearnPage({ searchParams }) {
         </Card>
       ) : (
         <div className={s.lessonList}>
-          {filtered.map((lesson) => (
+          {filtered.map((lesson) => {
+            const subject = lessonSubject(lesson.topics);
+            return (
             <a
               key={lesson.id}
               href={`/learn/${lesson.id}`}
               className={s.lessonCardLink}
             >
-              <Card className={s.lessonCard}>
+              <Card className={s.lessonCard} data-progress={lesson.progress ?? 'none'}>
+                <IconTile
+                  icon={subject === 'math' ? MathIcon : subject === 'rw' ? ReadingWritingIcon : ResourceIcon}
+                  palette={subject ?? 'success'}
+                  size="md"
+                />
                 <div className={s.lessonCardBody}>
                   <div className={s.lessonCardHeader}>
                     <span className={s.lessonTitle}>{lesson.title}</span>
@@ -158,7 +194,8 @@ export default async function StudentLearnPage({ searchParams }) {
                 )}
               </Card>
             </a>
-          ))}
+            );
+          })}
         </div>
       )}
     </main>
