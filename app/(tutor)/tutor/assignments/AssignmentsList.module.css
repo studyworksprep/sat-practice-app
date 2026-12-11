@@ -208,7 +208,7 @@
   border-left: 4px solid var(--type-fg);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  padding: 14px 18px 14px 16px;
+  padding: 14px 18px 14px 44px;
   text-decoration: none;
   color: inherit;
   transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
@@ -238,10 +238,50 @@
   position: relative;
 }
 
-.archiveBtn {
+/* ---------- Row controls (ListControls.tsx) ----------
+   The checkbox and the buttons sit beside the card's <Link>, over its
+   corners, so clicking them never opens the assignment. */
+
+.rowCheck {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  bottom: 0;
+  display: flex;
+  align-items: flex-start;
+  padding: 16px 8px 0 12px;
+  cursor: pointer;
+  z-index: 1;
+}
+.rowCheck input { width: 17px; height: 17px; margin: 0; accent-color: var(--color-app-primary); cursor: pointer; }
+
+.rowButtons {
   position: absolute;
   top: 12px;
   right: 14px;
+  display: flex;
+  gap: 6px;
+  z-index: 1;
+}
+
+.reviewBtn {
+  background: var(--tile-success-bg);
+  border: 1px solid color-mix(in oklab, var(--tile-success-fg) 30%, transparent);
+  border-radius: var(--radius-pill);
+  color: var(--tile-success-fg);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 4px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.reviewBtn:hover:not(:disabled) { background: var(--tile-success-fg); color: var(--color-white); border-color: var(--tile-success-fg); }
+.reviewBtn:disabled { opacity: 0.6; cursor: wait; }
+.reviewBtn:focus-visible, .archiveBtn:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: 2px; }
+
+.archiveBtn {
   background: var(--card);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
@@ -263,8 +303,62 @@
 }
 .archiveBtn:disabled {
   opacity: 0.5;
-  cursor: not-allowed;
+  cursor: wait;
 }
+.archiveBtn { font-family: inherit; white-space: nowrap; }
+
+/* ---------- List shell: dims while a page loads; the bulk bar ---------- */
+
+.listShell { display: grid; gap: var(--s3); }
+.listShell[aria-busy="true"] .cardList { opacity: 0.55; transition: opacity 120ms var(--ease-std); pointer-events: none; }
+
+.bulkBar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--color-navy-900);
+  color: var(--color-white);
+  box-shadow: var(--shadow-lg, 0 12px 32px color-mix(in srgb, var(--color-slate-900) 25%, transparent));
+}
+.bulkCount { font-weight: 700; font-size: 14px; }
+.bulkSpacer { flex: 1; }
+.bulkLink {
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.85;
+  cursor: pointer;
+}
+.bulkLink:hover { opacity: 1; }
+.bulkBtn, .bulkBtnReview {
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bulkBtn { background: transparent; color: var(--color-white); border: 1px solid color-mix(in srgb, var(--color-white) 45%, transparent); }
+.bulkBtn:hover:not(:disabled) { background: color-mix(in srgb, var(--color-white) 12%, transparent); }
+.bulkBtnReview { background: var(--tile-success-bg); color: var(--tile-success-fg); border: 1px solid var(--tile-success-bg); }
+.bulkBtnReview:hover:not(:disabled) { background: var(--color-white); }
+.bulkBtn:disabled, .bulkBtnReview:disabled { opacity: 0.6; cursor: wait; }
+.bulkBtn:focus-visible, .bulkBtnReview:focus-visible, .bulkLink:focus-visible { outline: 2px solid var(--color-white); outline-offset: 2px; }
+.bulkStatus { font-size: 13px; opacity: 0.85; }
+.bulkOk { font-size: 14px; font-weight: 600; }
+.bulkErr { font-size: 14px; font-weight: 600; color: var(--tile-amber-bg); }
 
 .assignTop {
   display: flex;
@@ -276,7 +370,7 @@
      name pill on the right side of the row slides under the
      button. ~96px covers the widest label ("Restore") plus its
      padding plus the right offset, with a small breathing gap. */
-  padding-right: 96px;
+  padding-right: 230px;
 }
 
 .assignTop > .assignTitle { flex: 1; min-width: 140px; }
@@ -434,4 +528,7 @@
   .statFoot { flex-wrap: wrap; }
   .assignFooter { flex-wrap: wrap; }
   .completionText { white-space: normal; flex: 1 1 100%; }
+  /* Buttons drop under the title on phones instead of crowding it. */
+  .assignTop { padding-right: 0; padding-top: 34px; }
+  .rowButtons { left: 44px; right: auto; }
 }

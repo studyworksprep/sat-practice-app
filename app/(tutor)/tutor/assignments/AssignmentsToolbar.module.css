@@ -113,7 +113,7 @@
 }
 
 .pagerPage {
-  min-width: 90px;
+  min-width: 140px;
   text-align: center;
   font-weight: 500;
   color: var(--fg2);
@@ -132,3 +132,17 @@
   .searchLabel, .sortLabel { flex: 1 1 auto; min-width: 0; }
   .pagerRow { flex-direction: column; align-items: flex-start; }
 }
+
+.spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 2px solid color-mix(in srgb, var(--color-app-primary) 25%, transparent);
+  border-top-color: var(--color-app-primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }

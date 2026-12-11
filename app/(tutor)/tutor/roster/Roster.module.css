@@ -62,7 +62,12 @@
 .focusTile:disabled .focusValue { color: var(--fg3); }
 .focusGo {
   flex-shrink: 0;
-  padding: 3px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border-radius: var(--radius-pill);
   background: var(--card);
   border: 1px solid color-mix(in oklab, var(--tint-fg) 30%, transparent);
@@ -71,7 +76,7 @@
   font-weight: 650;
   white-space: nowrap;
 }
-.focusTile:disabled .focusGo { border-color: var(--border); color: var(--fg3); }
+.focusClear { font-size: 18px; line-height: 1; }
 .focusTile:hover:not(:disabled) .focusGo,
 .focusTileOn .focusGo { background: var(--tint-fg); color: var(--color-white); border-color: var(--tint-fg); }
 
@@ -589,7 +594,6 @@ a.planChip:hover { box-shadow: 0 0 0 1px currentColor inset; }
 @media (max-width: 720px) {
   .focusTiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
   .focusValue { font-size: 22px; }
-  .focusTile:not(.focusTileOn) .focusGo { display: none; }
   .focusLabel { font-size: 12px; }
   .th, .thNum, .thStatus, .thAction,
   .row td {

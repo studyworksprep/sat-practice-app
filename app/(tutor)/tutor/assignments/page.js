@@ -7,8 +7,8 @@ import { ClipboardCheckIcon, CorrectIcon, InboxIcon, LayersIcon, RosterIcon } fr
 import { IconTile } from '@/lib/ui/IconTile';
 import { StudentAvatar } from '@/lib/ui/StudentAvatar';
 import { formatShortDate } from '@/lib/formatters';
-import { ArchiveButton } from './ArchiveButton';
-import { AssignmentsToolbar } from './AssignmentsToolbar';
+import { AssignmentsToolbar, Pager } from './AssignmentsToolbar';
+import { AssignmentListShell, RowControls } from './ListControls';
 import { assignmentArchiveCopy } from './helpers';
 import { loadAssignmentList } from './load-assignment-list';
 import { PageHeader } from '@/lib/ui/PageHeader';
@@ -140,9 +140,8 @@ export default async function TutorAssignmentsPage({ searchParams }) {
         {counts[section] === 0 ? (
           <EmptyCard title={`No ${label.toLowerCase()} assignments.`} />
         ) : (
-          <>
+          <AssignmentListShell key={section} section={section} page={view.page} pageIds={view.items.map((a) => a.id)}>
             <AssignmentsToolbar
-              key={section}
               section={section}
               qKey={qKey}
               sortKey={sortKey}
@@ -153,7 +152,6 @@ export default async function TutorAssignmentsPage({ searchParams }) {
               totalPages={view.totalPages}
               totalCount={view.totalCount}
               visibleCount={view.items.length}
-              anchorId={`${section}-section`}
             />
             {view.items.length === 0 ? (
               <EmptyCard title="No matches." body="Try a different student name or clear the search." />
@@ -162,12 +160,27 @@ export default async function TutorAssignmentsPage({ searchParams }) {
                 {view.items.map((a) => (
                   <li key={a.id} className={s.cardRow}>
                     <AssignmentRow row={a} archived={section === 'archived'} />
-                    <ArchiveButton assignmentId={a.id} archived={section === 'archived'} studentCount={a.studentCount} />
+                    <RowControls
+                      assignmentId={a.id}
+                      studentCount={a.studentCount}
+                      reviewedCount={a.reviewedCount}
+                      title={a.title ?? 'assignment'}
+                    />
                   </li>
                 ))}
               </ul>
             )}
-          </>
+            {view.items.length > 0 && (
+              <Pager
+                section={section}
+                pageKey={pageKey}
+                page={view.page}
+                totalPages={view.totalPages}
+                totalCount={view.totalCount}
+                visibleCount={view.items.length}
+              />
+            )}
+          </AssignmentListShell>
         )}
       </section>
     </main>
