@@ -825,3 +825,16 @@
   font-size: 12px;
   color: var(--color-danger);
 }
+
+/* ---------- Visual refresh: tiles, icon titles, set icons ---------- */
+.tiles { margin-bottom: var(--s4); }
+.sectionTitle { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s3); font-size: 16px; font-weight: 700; color: var(--fg1); }
+.setRow { align-items: center; gap: var(--s3); }
+
+/* Phones: actions take their own row under the set name. */
+.setMeta { flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .setRow { flex-wrap: wrap; }
+  .setMain { flex-basis: calc(100% - 56px); }
+  .setActions { width: 100%; justify-content: flex-end; }
+}

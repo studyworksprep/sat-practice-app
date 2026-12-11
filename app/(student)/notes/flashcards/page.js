@@ -14,6 +14,10 @@ import { NotesNav } from '../NotesNav';
 import { HelpButton } from '../../help/HelpButton';
 import { CreateSetForm } from './CreateSetForm';
 import s from './Flashcards.module.css';
+import { IconTile } from '@/lib/ui/IconTile';
+import { ToneTile, TintTileRow, accuracyPalette } from '@/lib/ui/TintTile';
+import { Button } from '@/lib/ui/Button';
+import { AccuracyIcon, FlashcardsIcon, LayersIcon, PencilIcon } from '@/lib/ui/icons';
 import notesS from '../Notes.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -58,6 +62,9 @@ export default async function FlashcardsLandingPage() {
   });
 
   const totalCards = (cards ?? []).length;
+  const masteredWeight = enrichedSets.reduce((n, set) => n + (set.avgMasteryPct ?? 0) * set.cardCount, 0);
+  const masteryCards = enrichedSets.reduce((n, set) => n + (set.avgMasteryPct != null ? set.cardCount : 0), 0);
+  const overallMastery = masteryCards > 0 ? Math.round(masteredWeight / masteryCards) : null;
 
   return (
     <main className={notesS.page}>
@@ -71,15 +78,22 @@ export default async function FlashcardsLandingPage() {
       />
 
       {totalCards > 0 && (
-        <div className={s.statsStrip}>
-          <Stat label="Sets" value={enrichedSets.length} />
-          <Stat label="Total cards" value={totalCards} />
-        </div>
+        <div className={s.tiles}><TintTileRow>
+          <ToneTile icon={LayersIcon} neutralPalette="violet" label="Sets"
+            value={enrichedSets.length.toLocaleString()} sub="Including your default set" />
+          <ToneTile icon={FlashcardsIcon} neutralPalette="pink" label="Total cards"
+            value={totalCards.toLocaleString()} sub="Across every set" />
+          {overallMastery != null && (
+            <ToneTile icon={AccuracyIcon} label="Average mastery" value={`${overallMastery}%`}
+              meter={overallMastery} sub="Weighted by cards per set"
+              tone={overallMastery >= 80 ? 'good' : overallMastery >= 50 ? 'ok' : 'warn'} />
+          )}
+        </TintTileRow></div>
       )}
 
       <section className={s.setsSection}>
         <div className={s.setsHead}>
-          <span className={s.sectionLabel}>Your sets</span>
+          <h2 className={s.sectionTitle}><IconTile icon={LayersIcon} palette="violet" size="sm" />Your sets</h2>
         </div>
 
         {enrichedSets.length === 0 ? (
@@ -94,6 +108,7 @@ export default async function FlashcardsLandingPage() {
           <ul className={s.setList}>
             {enrichedSets.map((set) => (
               <li key={set.id} className={s.setRow}>
+                <IconTile icon={FlashcardsIcon} palette={set.avgMasteryPct == null ? 'violet' : accuracyPalette(set.avgMasteryPct)} size="md" />
                 <div className={s.setMain}>
                   <div className={s.setNameRow}>
                     <Link href={`/flashcards/${set.id}`} className={s.setName}>
@@ -124,19 +139,9 @@ export default async function FlashcardsLandingPage() {
                   )}
                 </div>
                 <div className={s.setActions}>
-                  <Link
-                    href={`/flashcards/${set.id}`}
-                    className={s.setBtnSecondary}
-                  >
-                    Manage
-                  </Link>
+                  <Button href={`/flashcards/${set.id}`} variant="secondary">Manage</Button>
                   {set.cardCount > 0 && (
-                    <Link
-                      href={`/flashcards/${set.id}/review`}
-                      className={s.setBtnPrimary}
-                    >
-                      Review →
-                    </Link>
+                    <Button href={`/flashcards/${set.id}/review`}>Review</Button>
                   )}
                 </div>
               </li>
@@ -146,7 +151,7 @@ export default async function FlashcardsLandingPage() {
       </section>
 
       <section className={s.createCard}>
-        <div className={s.sectionLabel}>Create a new set</div>
+        <h2 className={s.sectionTitle}><IconTile icon={PencilIcon} palette="gold" size="sm" />Create a new set</h2>
         <CreateSetForm />
       </section>
     </main>
@@ -154,15 +159,6 @@ export default async function FlashcardsLandingPage() {
 }
 
 // ──────────────────────────────────────────────────────────────
-
-function Stat({ label, value }) {
-  return (
-    <div className={s.statTile}>
-      <div className={s.statValue}>{value.toLocaleString()}</div>
-      <div className={s.statLabel}>{label}</div>
-    </div>
-  );
-}
 
 function masteryClass(pct, s) {
   if (pct >= 80) return s.masteryGood;
