@@ -10,14 +10,26 @@ import { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { formatReportTimestamp } from '@/lib/practice/report-dates';
 import { groupRecentWork, type ActivityKind, type DashboardActivity } from '@/lib/tutor/dashboard-activity';
-import { ArrowIcon, actionLinkClass } from '@/lib/ui/ActionLink';
+import { ArrowIcon } from '@/lib/ui/ActionLink';
+import { IconTile } from '@/lib/ui/IconTile';
 import { InfoTip } from '@/lib/ui/InfoTip';
+import { ClipboardCheckIcon, PracticeIcon, TestIcon } from '@/lib/ui/icons';
 import { ReportLink } from './ReportLink';
 import s from './Dashboard.module.css';
 
 const FILTERS = [['all', 'All'], ['assignment', 'Assignments'], ['practice', 'Practice'], ['test', 'Tests']] as const;
 const DAYS_PER_PAGE = 3;
 const KIND_LABEL: Record<ActivityKind, string> = { assignment: 'Assignment', practice: 'Practice', test: 'Test' };
+// Each kind in its own tint, as on the student profile's Recent work.
+const KIND_ICON = { assignment: ClipboardCheckIcon, practice: PracticeIcon, test: TestIcon } as const;
+const KIND_PALETTE = { assignment: 'violet', practice: 'math', test: 'gold' } as const;
+
+/** Finished work to look over gets the green button; work still open, blue. */
+function actionTone(action: string): 'review' | 'progress' | 'open' {
+  if (action === 'View progress') return 'progress';
+  if (action === 'Open student') return 'open';
+  return 'review';
+}
 
 // True only in the browser: the server render can't know the viewer's
 // timezone, so it shows a placeholder instead of day groups that would
@@ -74,6 +86,7 @@ export function ActivityFeed({ activities, students, unavailable = false }: {
               <button
                 type="button"
                 key={value}
+                data-kind={value}
                 aria-pressed={filter === value}
                 onClick={() => { setFilter(value); setDayCount(DAYS_PER_PAGE); }}
               >
@@ -94,26 +107,33 @@ export function ActivityFeed({ activities, students, unavailable = false }: {
         <>
           {shown.map(({ day, rows }) => (
             <div key={day} className={s.dayGroup}>
-              <h3 className={s.dayLabel}>{dayLabel(day)}</h3>
+              <h3 className={s.dayLabel}>
+                {dayLabel(day)}
+                <span className={s.dayCount}>{rows.length}</span>
+              </h3>
               <ul className={s.activityList}>
                 {rows.map((row) => (
                   <li key={row.id} className={s.activityRow}>
+                    <IconTile icon={KIND_ICON[row.kind]} palette={KIND_PALETTE[row.kind]} size="md" />
                     <div className={s.activityBody}>
                       <div className={s.activityTitle}>
                         <Link href={`/tutor/students/${row.studentId}`} prefetch={false} className={s.activityStudent}>
                           {names.get(row.studentId)}
                         </Link>
                         {' · '}{row.title}
-                        {row.kind !== 'practice' && <span className={s.kindPill}>{KIND_LABEL[row.kind]}</span>}
+                        <span className={s.kindPill} data-kind={row.kind}>{KIND_LABEL[row.kind]}</span>
                       </div>
                       <div className={s.activityDetail}>
-                        {row.status} · {row.detail} ·{' '}
+                        <span className={row.status === 'In progress' || row.status.includes('still open') ? s.statusOpen : s.statusDone}>
+                          {row.status}
+                        </span>
+                        {' · '}{row.detail} ·{' '}
                         <time dateTime={row.at} title={formatReportTimestamp(row.at)}>
                           {new Date(row.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
                         </time>
                       </div>
                     </div>
-                    <ReportLink href={row.href} studentId={row.studentId} assignmentType={row.kind} className={actionLinkClass('outline', s.activityAction)}>
+                    <ReportLink href={row.href} studentId={row.studentId} assignmentType={row.kind} className={`${s.activityAction} ${s[`action_${actionTone(row.action)}`]}`}>
                       {row.action}
                       <ArrowIcon />
                     </ReportLink>
