@@ -14,6 +14,8 @@ import type { ActionResult, StudentNoteSummary } from '@/lib/types';
 import type { NotesIndexFacets } from './loaders';
 import { useConfirm } from '@/lib/ui/ConfirmDialog';
 import s from './Notes.module.css';
+import { IconTile } from '@/lib/ui/IconTile';
+import { MathIcon, ReadingWritingIcon } from '@/lib/ui/icons';
 
 interface Props {
   initialNotes: StudentNoteSummary[];
@@ -247,7 +249,10 @@ export function NotesListInteractive({
                   onClick={() => handleSubject(sub.code)}
                   aria-pressed={isSubjectActive}
                 >
-                  <span className={s.facetItemLabel}>
+                  <span className={`${s.facetItemLabel} ${s.facetSubject}`}>
+                    {(sub.code === 'math' || sub.code === 'rw') && (
+                      <IconTile icon={sub.code === 'math' ? MathIcon : ReadingWritingIcon} palette={sub.code} size="sm" />
+                    )}
                     {SUBJECT_LABEL[sub.code] ?? sub.code}
                   </span>
                   <span className={s.facetItemCount}>{sub.count}</span>
@@ -390,7 +395,7 @@ function NoteCard({
   disabled: boolean;
 }) {
   return (
-    <div className={s.noteCard}>
+    <div className={s.noteCard} data-subject={note.subjectCode ?? undefined}>
       <Link
         href={`/notes/${note.id}`}
         style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}
@@ -426,6 +431,9 @@ function NoteCard({
               #{tag}
             </span>
           ))}
+          {(note.skillName || note.domainName) && (
+            <span className={s.miniTopic}>{note.skillName ?? note.domainName}</span>
+          )}
           {note.questionId && (
             <span className={s.miniLink}>linked to a question</span>
           )}

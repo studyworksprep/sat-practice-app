@@ -745,3 +745,23 @@
 
 /* PageHeader spacing: .page is a plain block, not a gap container. */
 .pageHead { margin: 4px 0 20px; }
+
+/* ---------- Visual refresh: icon tabs, subject-tinted note cards ---------- */
+.notesNavTab { display: inline-flex; align-items: center; gap: 8px; }
+.facetSubject { display: inline-flex; align-items: center; gap: 6px; }
+.noteCard { border-left: 4px solid var(--note-accent, var(--border-strong)); }
+.noteCard[data-subject="math"] { --note-accent: var(--tile-math-fg); }
+.noteCard[data-subject="rw"] { --note-accent: var(--tile-rw-fg); }
+.noteCard:hover { border-color: var(--note-accent, var(--border-strong)); }
+.miniTopic {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--tile-slate-bg);
+  color: var(--fg2);
+}
+.noteCard[data-subject="math"] .miniTopic { background: var(--tile-math-bg); color: var(--tile-math-fg); }
+.noteCard[data-subject="rw"] .miniTopic { background: var(--tile-rw-bg); color: var(--tile-rw-fg); }

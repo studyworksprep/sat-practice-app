@@ -59,42 +59,6 @@
 }
 .backLink:hover { color: var(--color-app-accent); }
 
-/* ---------- Stats strip ---------- */
-
-.statsStrip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--s3);
-}
-
-.statTile {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: 14px 16px;
-}
-
-.statValue {
-  font-size: 26px;
-  font-weight: 750;
-  letter-spacing: -0.01em;
-  color: var(--fg1);
-  font-variant-numeric: tabular-nums;
-}
-
-.statLabel {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--fg3);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-top: 2px;
-}
-
-.statGood .statValue { color: var(--color-diff-easy-fg); }
-.statWarn .statValue { color: var(--color-diff-hard-fg); }
-
 /* ---------- Empty state ---------- */
 
 .emptyCard {
@@ -120,22 +84,6 @@
   line-height: 1.55;
   max-width: 520px;
   margin: 0 auto var(--s4);
-}
-
-.emptyCta {
-  display: inline-block;
-  padding: 10px 20px;
-  background: var(--color-app-accent);
-  color: var(--bg-white);
-  border: 1px solid var(--color-app-accent);
-  border-radius: var(--radius-md);
-  font-weight: 700;
-  font-size: 13px;
-  text-decoration: none;
-}
-.emptyCta:hover {
-  background: var(--color-app-accent-hover);
-  border-color: var(--color-app-accent-hover);
 }
 
 /* ---------- Notes list ---------- */
@@ -449,3 +397,9 @@
   line-height: 1.6;
   color: var(--fg1);
 }
+
+/* ---------- Visual refresh: rows accented by the latest answer ---------- */
+.rowWrong { border-left: 4px solid var(--tile-danger-fg); }
+.rowFixed { border-left: 4px solid var(--tile-success-fg); }
+.emptyCard { display: grid; justify-items: center; gap: var(--s2); }
+.tiles { margin-bottom: var(--s4); }
