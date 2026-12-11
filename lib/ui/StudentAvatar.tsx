@@ -21,7 +21,7 @@ export function initialsOf(name: string): string {
 }
 
 export function StudentAvatar({ id, name, size = 'md', className }: {
-  id: string; name: string; size?: 'sm' | 'md'; className?: string;
+  id: string; name: string; size?: 'sm' | 'md' | 'lg'; className?: string;
 }) {
   const cls = [s.avatar, s[`tone_${toneFor(id)}`], s[`size_${size}`], className].filter(Boolean).join(' ');
   return <span className={cls} aria-hidden="true">{initialsOf(name)}</span>;

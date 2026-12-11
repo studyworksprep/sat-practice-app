@@ -23,9 +23,10 @@ import s from './AddMembersPicker.module.css';
  *   assignmentId: string,
  *   eligible: Array<{ id: string, name: string, email?: string|null, role: 'student'|'trainee' }>,
  *   addAction: (prev: any, formData: FormData) => Promise<any>,
+ *   label?: string,
  * }} props
  */
-export function AddMembersPicker({ assignmentId, eligible, addAction }) {
+export function AddMembersPicker({ assignmentId, eligible, addAction, label = '+ Add students or trainees' }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState(() => new Set());
@@ -82,7 +83,7 @@ export function AddMembersPicker({ assignmentId, eligible, addAction }) {
           onClick={handleOpen}
           disabled={eligible.length === 0}
         >
-          + Add students or trainees
+          {label}
         </button>
         {eligible.length === 0 && (
           <span className={s.emptyHint}>

@@ -17,6 +17,7 @@
 }
 .size_sm { width: 28px; height: 28px; font-size: 11px; }
 .size_md { width: 34px; height: 34px; font-size: 12px; }
+.size_lg { width: 52px; height: 52px; font-size: 17px; }
 
 .tone_navy   { --av-bg: var(--tile-navy-bg);   --av-fg: var(--tile-navy-fg); }
 .tone_cyan   { --av-bg: var(--tile-cyan-bg);   --av-fg: var(--tile-cyan-fg); }
