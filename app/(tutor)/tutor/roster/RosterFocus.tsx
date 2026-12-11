@@ -11,6 +11,7 @@
 
 import type { ComponentType } from 'react';
 import { IDLE_DAYS, TEST_SOON_DAYS } from '@/lib/tutor/dashboard-attention';
+import { ArrowIcon } from '@/lib/ui/ActionLink';
 import { IconTile } from '@/lib/ui/IconTile';
 import { CalendarIcon, ClipboardCheckIcon, ClockIcon, EnrolledIcon, GoalIcon } from '@/lib/ui/icons';
 import type { RosterStudent } from './RosterInteractive';
@@ -56,6 +57,7 @@ export function FocusTiles({ students, focus, onFocus, nowMs }: {
             aria-pressed={pressed}
             disabled={n === 0 && !pressed}
             onClick={() => onFocus(pressed ? null : key)}
+            title={pressed ? 'Show everyone again' : `Show only these students`}
             className={[s.focusTile, s[`tint_${palette}`], pressed ? s.focusTileOn : null].filter(Boolean).join(' ')}
           >
             <span className={s.focusHead}>
@@ -64,9 +66,11 @@ export function FocusTiles({ students, focus, onFocus, nowMs }: {
             </span>
             <span className={s.focusFoot}>
               <span className={s.focusValue}>{n}</span>
-              <span className={s.focusGo}>
-                {pressed ? 'Showing · clear' : n === 0 ? 'None' : 'Show them'}
-              </span>
+              {(n > 0 || pressed) && (
+                <span className={s.focusGo} aria-hidden="true">
+                  {pressed ? <span className={s.focusClear}>×</span> : <ArrowIcon />}
+                </span>
+              )}
             </span>
           </button>
         );

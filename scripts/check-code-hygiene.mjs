@@ -32,7 +32,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // route.ts. The Stripe webhook handler was rewritten for the billing
 // hardening work (idempotency + no silent event drops), so it converted
 // as part of a substantial refactor rather than a bare rename.
-const JS_FILE_BASELINE = 298; // 2026-12-06: app/(student)/dashboard/page.js → .tsx.
+const JS_FILE_BASELINE = 296; // 2026-12-11: tutor assignments toolbar → .tsx, ArchiveButton.jsx folded into ListControls.tsx.
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir)) {
