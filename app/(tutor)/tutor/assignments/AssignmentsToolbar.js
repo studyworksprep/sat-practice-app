@@ -20,6 +20,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { SearchIcon } from '@/lib/ui/icons';
 import { PAGE_SIZE } from './helpers';
 import s from './AssignmentsToolbar.module.css';
 
@@ -112,6 +113,7 @@ export function AssignmentsToolbar({
       <div className={s.controlsRow}>
         <label className={s.searchLabel}>
           <span className={s.srOnly}>Search by student name</span>
+          <span className={s.searchIcon} aria-hidden="true"><SearchIcon size={16} /></span>
           <input
             type="search"
             value={q}

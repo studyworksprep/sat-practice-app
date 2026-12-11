@@ -15,13 +15,23 @@
 }
 
 .searchLabel {
+  position: relative;
   flex: 1 1 280px;
   min-width: 220px;
+}
+.searchIcon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--fg3);
+  pointer-events: none;
 }
 
 .search {
   width: 100%;
-  padding: 8px 12px;
+  padding: 8px 12px 8px 34px;
   font: inherit;
   font-size: 14px;
   color: var(--fg1);
@@ -82,17 +92,19 @@
   padding: 6px 12px;
   font: inherit;
   font-size: 13px;
-  font-weight: 500;
-  color: var(--fg1);
+  font-weight: 650;
+  color: var(--color-app-primary);
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--color-app-primary) 35%, transparent);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-std);
 }
 
 .pagerBtn:hover:not(:disabled) {
-  background: var(--color-slate-100);
+  background: var(--color-app-primary);
+  border-color: var(--color-app-primary);
+  color: var(--color-white);
 }
 
 .pagerBtn:disabled {

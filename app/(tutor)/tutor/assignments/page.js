@@ -2,8 +2,10 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
-import { ClipboardCheckIcon, InboxIcon } from '@/lib/ui/icons';
+import { ArrowIcon } from '@/lib/ui/ActionLink';
+import { ClipboardCheckIcon, CorrectIcon, InboxIcon, LayersIcon, RosterIcon } from '@/lib/ui/icons';
 import { IconTile } from '@/lib/ui/IconTile';
+import { StudentAvatar } from '@/lib/ui/StudentAvatar';
 import { formatShortDate } from '@/lib/formatters';
 import { ArchiveButton } from './ArchiveButton';
 import { AssignmentsToolbar } from './AssignmentsToolbar';
@@ -70,11 +72,15 @@ export default async function TutorAssignmentsPage({ searchParams }) {
 
       <div className={s.statsStrip}>
         <StatTile
+          icon={InboxIcon}
+          palette="navy"
           label="Active assignments"
           value={counts.active}
           sub="Awaiting tutor review"
         />
         <StatTile
+          icon={RosterIcon}
+          palette="violet"
           label="Student assignments"
           value={totalAssignments}
           sub={
@@ -84,20 +90,26 @@ export default async function TutorAssignmentsPage({ searchParams }) {
           }
         />
         <StatTile
+          icon={CorrectIcon}
+          palette="success"
           label="Completed"
           value={totalCompletions}
+          meter={totalAssignments > 0 ? Math.round((totalCompletions / totalAssignments) * 100) : null}
           sub={
             totalAssignments === 0
               ? 'No active student assignments'
               : `${Math.round((totalCompletions / totalAssignments) * 100)}% of active student assignments`
           }
-          tone="good"
         />
         <StatTile
+          icon={ClipboardCheckIcon}
+          palette={overdueCount > 0 ? 'danger' : 'slate'}
           label="Overdue"
           value={overdueCount}
-          sub={overdueCount === 0 ? 'Cohort is on schedule' : 'Unfinished work awaiting review'}
-          tone={overdueCount > 0 ? 'warn' : 'neutral'}
+          alert={overdueCount > 0}
+          sub={overdueCount === 0 ? 'Cohort is on schedule' : 'Unfinished work past its due date'}
+          href={overdueCount > 0 ? '/tutor/assignments?section=active&sort=due-soonest' : null}
+          action="Due soonest"
         />
       </div>
 
@@ -108,7 +120,7 @@ export default async function TutorAssignmentsPage({ searchParams }) {
           return (
             <Link key={key} href={`/tutor/assignments?${target}`} prefetch={false} scroll={false}
               aria-current={section === key ? 'page' : undefined}>
-              {item.label} <span>{counts[key]}</span>
+              {item.label} <span className={s.navCount}>{counts[key]}</span>
             </Link>
           );
         })}
@@ -116,7 +128,11 @@ export default async function TutorAssignmentsPage({ searchParams }) {
       <section className={s.section} id={`${section}-section`}>
         <div className={s.sectionHead}>
           <h2 className={s.sectionTitle}>
-            <IconTile icon={section === 'active' ? InboxIcon : ClipboardCheckIcon} palette={section === 'active' ? 'navy' : 'slate'} size="md" />
+            <IconTile
+              icon={section === 'active' ? InboxIcon : section === 'reviewed' ? CorrectIcon : LayersIcon}
+              palette={section === 'active' ? 'navy' : section === 'reviewed' ? 'success' : 'slate'}
+              size="md"
+            />
             {label}
           </h2>
         </div>
@@ -160,14 +176,31 @@ export default async function TutorAssignmentsPage({ searchParams }) {
 
 // ──────────────────────────────────────────────────────────────
 
-function StatTile({ label, value, sub, tone = 'neutral' }) {
-  return (
-    <div className={`${s.statTile} ${s[`statTile_${tone}`] ?? ''}`}>
-      <div className={s.statLabel}>{label}</div>
-      <div className={s.statValue}>{value}</div>
-      {sub && <div className={s.statSub}>{sub}</div>}
-    </div>
+// Tinted tile with an icon, as on the tutor dashboard. With href the
+// tile is a link and wears a small button naming where it goes.
+function StatTile({ icon, palette, label, value, sub, alert = false, meter = null, href = null, action = null }) {
+  const body = (
+    <>
+      <span className={s.statHead}>
+        <IconTile icon={icon} palette={palette} size="sm" />
+        <span className={s.statLabel}>{label}</span>
+      </span>
+      <span className={`${s.statValue} ${alert ? s.statValueAlert : ''}`}>{value}</span>
+      {meter != null && (
+        <span className={s.statMeter} aria-hidden="true">
+          <span className={s.statMeterFill} style={{ width: `${meter}%` }} />
+        </span>
+      )}
+      <span className={s.statFoot}>
+        {sub && <span className={s.statSub}>{sub}</span>}
+        {href && action && <span className={s.statGo}>{action}<ArrowIcon /></span>}
+      </span>
+    </>
   );
+  const cls = `${s.statTile} ${s[`tint_${palette}`] ?? ''} ${href ? s.statTileLink : ''}`;
+  return href
+    ? <Link href={href} prefetch={false} className={cls}>{body}</Link>
+    : <div className={cls}>{body}</div>;
 }
 
 function EmptyCard({ title, body }) {
@@ -235,22 +268,34 @@ function AssignmentRow({ row, archived }) {
     progressText = `${row.completedCount} of ${row.studentCount} students completed · ${row.reviewedCount} reviewed`;
   }
 
+  // Where the row stands, for the colored status and the row's button.
+  const allDone = isSingle ? Boolean(single?.completedAt) : row.studentCount > 0 && row.completedCount === row.studentCount;
+  const started = isSingle ? Boolean(single?.completedAt) || (single?.done ?? 0) > 0 : row.completedCount > 0;
+  const state = allDone ? 'done' : started ? 'progress' : 'new';
+  const actionLabel = isSingle && single?.completedAt
+    ? 'View report'
+    : isSingle ? 'View progress' : 'Open';
+
   return (
     <Link
       href={href}
       className={`${s.assignCard} ${archived ? s.assignCardArchived : ''}`}
+      data-type={row.assignment_type}
     >
       <div className={s.assignTop}>
         <AssignmentTypeBadge type={row.assignment_type} />
         <div className={s.assignTitle}>{title}</div>
+      </div>
+      <div className={s.assignMeta}>
         {isSingle && single ? (
           <span className={s.assignStudent}>
-            <span className={s.assignStudentDot} aria-hidden="true">·</span>
+            <StudentAvatar id={single.studentId} name={single.studentName} size="sm" />
             {single.studentName}
           </span>
         ) : (
           row.studentCount > 1 && (
             <span className={s.assignGroupTag}>
+              <RosterIcon size={14} aria-hidden="true" />
               {row.studentCount} students
             </span>
           )
@@ -260,8 +305,8 @@ function AssignmentRow({ row, archived }) {
             {row.overdue ? 'Overdue' : 'Due'} · {formatShortDate(row.due_date)}
           </span>
         )}
+        {subtitle && <span className={s.assignSub}>{subtitle}</span>}
       </div>
-      {subtitle && <div className={s.assignSub}>{subtitle}</div>}
       {row.reviewedUnfinished && !archived && (
         <div className={s.reviewedUnfinished}>
           {row.studentCount > 1
@@ -269,22 +314,21 @@ function AssignmentRow({ row, archived }) {
             : 'Reviewed but unfinished. Still open for this student until you archive it.'}
         </div>
       )}
-      {archiveCopy.notice && <div className={s.assignSub}>{archiveCopy.notice}</div>}
-      {progressText && (
-        <div className={s.assignFooter}>
-          <span className={s.completionText}>{progressText}</span>
-          {progressPct != null && (
-            <div className={s.completionBar}>
-              <div
-                className={`${s.completionBarFill} ${
-                  isSingle && single?.completedAt ? s.completionBarFillDone : ''
-                }`}
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-          )}
-        </div>
-      )}
+      {archiveCopy.notice && <div className={s.assignNotice}>{archiveCopy.notice}</div>}
+      <div className={s.assignFooter}>
+        {progressText && <span className={`${s.completionText} ${s[`state_${state}`]}`}>{progressText}</span>}
+        {progressPct != null ? (
+          <div className={s.completionBar}>
+            <div
+              className={`${s.completionBarFill} ${allDone ? s.completionBarFillDone : ''}`}
+              style={{ width: `${progressPct > 0 ? Math.max(progressPct, 3) : 0}%` }}
+            />
+          </div>
+        ) : <span className={s.footerSpacer} />}
+        <span className={`${s.rowAction} ${s[`rowAction_${state}`]}`}>
+          {actionLabel}<ArrowIcon />
+        </span>
+      </div>
     </Link>
   );
 }
