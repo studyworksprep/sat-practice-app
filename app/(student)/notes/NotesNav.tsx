@@ -12,6 +12,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import s from './Notes.module.css';
+import { IconTile } from '@/lib/ui/IconTile';
+import { BookOpenIcon, LayersIcon, NotesIcon } from '@/lib/ui/icons';
 
 interface Tab {
   href: string;
@@ -23,12 +25,15 @@ interface Tab {
    *  own; the prefix branch is what makes /notes/[id] keep the
    *  Notes tab active. */
   matchPrefix?: string;
+  icon: typeof NotesIcon;
+  /** Same palettes as the Review hub's material cards. */
+  palette: 'cyan' | 'amber' | 'violet';
 }
 
 const TABS: Tab[] = [
-  { href: '/notes',            label: 'Notes',      matchPrefix: '/notes' },
-  { href: '/notes/error-log',  label: 'Error Log',  matchPrefix: '/notes/error-log' },
-  { href: '/notes/flashcards', label: 'Flashcards', matchPrefix: '/notes/flashcards' },
+  { href: '/notes',            label: 'Notes',      matchPrefix: '/notes',            icon: BookOpenIcon, palette: 'cyan' },
+  { href: '/notes/error-log',  label: 'Error Log',  matchPrefix: '/notes/error-log',  icon: NotesIcon,    palette: 'amber' },
+  { href: '/notes/flashcards', label: 'Flashcards', matchPrefix: '/notes/flashcards', icon: LayersIcon,   palette: 'violet' },
 ];
 
 export function NotesNav() {
@@ -58,6 +63,7 @@ export function NotesNav() {
                 className={active ? `${s.notesNavTab} ${s.notesNavTabActive}` : s.notesNavTab}
                 aria-current={active ? 'page' : undefined}
               >
+                <IconTile icon={t.icon} palette={t.palette} size="sm" />
                 {t.label}
               </Link>
             </li>

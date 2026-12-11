@@ -17,6 +17,10 @@ import { SafeHtml } from '@/lib/ui/SafeHtml';
 import { NotesNav } from '../NotesNav';
 import { HelpButton } from '../../help/HelpButton';
 import s from './ErrorLog.module.css';
+import { ToneTile, TintTileRow } from '@/lib/ui/TintTile';
+import { Button } from '@/lib/ui/Button';
+import { IconTile } from '@/lib/ui/IconTile';
+import { CorrectIcon, IncorrectIcon, NotesIcon } from '@/lib/ui/icons';
 import notesS from '../Notes.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -67,32 +71,30 @@ export default async function StudentErrorLogManagePage() {
       />
 
       {totalNotes > 0 && (
-        <div className={s.statsStrip}>
-          <Stat label="Notes recorded" value={totalNotes} />
-          <Stat
-            label="Latest answer wrong"
-            value={wrongLatestCount}
-            tone={wrongLatestCount > 0 ? 'warn' : 'neutral'}
-          />
-          <Stat
-            label="Latest answer correct"
-            value={fixedCount}
-            tone={fixedCount > 0 ? 'good' : 'neutral'}
-          />
-        </div>
+        <div className={s.tiles}><TintTileRow>
+          <ToneTile icon={NotesIcon} neutralPalette="amber" label="Notes recorded"
+            value={totalNotes.toLocaleString()} sub="One per question you missed" />
+          <ToneTile icon={IncorrectIcon} label="Latest answer wrong"
+            value={wrongLatestCount.toLocaleString()}
+            sub={wrongLatestCount > 0 ? 'Worth another try' : 'None still wrong'}
+            tone={wrongLatestCount > 0 ? 'warn' : 'neutral'} />
+          <ToneTile icon={CorrectIcon} label="Latest answer correct"
+            value={fixedCount.toLocaleString()}
+            sub={fixedCount > 0 ? 'Fixed since your note' : 'Retry one to see it here'}
+            tone={fixedCount > 0 ? 'good' : 'neutral'} />
+        </TintTileRow></div>
       )}
 
       {totalNotes === 0 ? (
         <div className={s.emptyCard}>
+          <IconTile icon={NotesIcon} palette="amber" size="lg" />
           <h2 className={s.emptyH2}>No error notes yet.</h2>
           <p className={s.emptyBody}>
             After you submit an answer in a practice session, click
             the <strong>Error log</strong> button on the question to
             jot down what tripped you up. Your notes show up here.
           </p>
-          <Link href="/practice/start" className={s.emptyCta}>
-            Start a practice session →
-          </Link>
+          <Button href="/practice/start">Start a practice session</Button>
         </div>
       ) : (
         <ul className={s.list}>
@@ -109,7 +111,7 @@ export default async function StudentErrorLogManagePage() {
 
 function ErrorRow({ r }) {
   return (
-    <li className={s.row}>
+    <li className={`${s.row} ${r.lastIsCorrect === true ? s.rowFixed : r.lastIsCorrect === false ? s.rowWrong : ''}`}>
       <div className={s.rowHeader}>
         <div className={s.rowMeta}>
           {r.externalId && <span className={s.rowCode}>{r.externalId}</span>}
@@ -239,20 +241,6 @@ function QuestionPreview({ preview }) {
           />
         </div>
       )}
-    </div>
-  );
-}
-
-function Stat({ label, value, tone = 'neutral' }) {
-  const cls = [
-    s.statTile,
-    tone === 'good' ? s.statGood : null,
-    tone === 'warn' ? s.statWarn : null,
-  ].filter(Boolean).join(' ');
-  return (
-    <div className={cls}>
-      <div className={s.statValue}>{value.toLocaleString()}</div>
-      <div className={s.statLabel}>{label}</div>
     </div>
   );
 }

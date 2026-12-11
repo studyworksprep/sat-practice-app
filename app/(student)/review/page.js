@@ -42,7 +42,7 @@ import {
   resolveActQuestionMetaForReview,
 } from '@/lib/practice/weak-queue-act';
 import { StudyCountdown } from '@/lib/practice/StudyCountdown';
-import { BookOpenIcon, LayersIcon, NotesIcon, SparklesIcon, TargetIcon } from '@/lib/ui/icons';
+import { BookOpenIcon, LayersIcon, NotesIcon, ReviewIcon, SparklesIcon, TargetIcon } from '@/lib/ui/icons';
 import { IconTile } from '@/lib/ui/IconTile';
 import {
   getDueReviewItems,
@@ -224,7 +224,9 @@ export default async function StudentReviewPage() {
 
       <section className={s.materialsSection}>
         <div className={s.materialsHeader}>
-          <h2 className={s.materialsTitle}>Review materials</h2>
+          <h2 className={s.materialsTitle}>
+            <IconTile icon={ReviewIcon} palette="navy" size="sm" />Review materials
+          </h2>
           <p className={s.materialsHint}>
             Re-read your saved notes, error log, and flashcards.
           </p>

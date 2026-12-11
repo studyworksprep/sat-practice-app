@@ -360,6 +360,9 @@
 }
 
 .materialsTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   font-size: 18px;
   font-weight: 700;
   margin: 0;
