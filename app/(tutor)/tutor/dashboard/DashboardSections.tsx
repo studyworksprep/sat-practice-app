@@ -6,7 +6,7 @@
 // Visuals follow the 2026-12 student-profile revamp: tinted tiles with
 // an IconTile, colored rows, buttons instead of text links.
 
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import Link from 'next/link';
 import { formatRelativeShort } from '@/lib/formatters';
 import {
@@ -174,7 +174,13 @@ export function AttentionSummaryCard({ summary }: { summary: AttentionSummary })
   );
 }
 
-export function StudentsPanel({ students, nowMs }: { students: StudentSignals[]; nowMs: number }) {
+export function StudentsPanel({ students, nowMs, finder = null }: {
+  students: StudentSignals[];
+  nowMs: number;
+  /** The student finder, which searches the whole roster. It sits with
+   *  the student list it belongs to, not with the page's actions. */
+  finder?: ReactNode;
+}) {
   // Most recently active first; never-active students last, by name.
   const ordered = [...students].sort((a, b) =>
     (b.lastActiveAt ?? '').localeCompare(a.lastActiveAt ?? '') || a.name.localeCompare(b.name));
@@ -185,6 +191,7 @@ export function StudentsPanel({ students, nowMs }: { students: StudentSignals[];
         <h2 id="students-heading" className={s.cardTitle}>Your students</h2>
         <ActionLink href="/tutor/roster">Roster</ActionLink>
       </div>
+      {finder && <div className={s.panelFinder}>{finder}</div>}
       <ul className={s.studentList}>
         {shown.map((st) => {
           const test = upcomingTest(st.testDate, nowMs);
