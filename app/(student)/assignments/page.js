@@ -17,6 +17,10 @@
 // Server-rendered end-to-end: one data pass in loadAssignmentsData,
 // all downstream shapes are flat view-models.
 
+import { ToneTile } from '@/lib/ui/TintTile';
+import { AccuracyIcon, CalendarIcon, ClipboardCheckIcon, CorrectIcon, InboxIcon, StreakIcon } from '@/lib/ui/icons';
+import { IconTile } from '@/lib/ui/IconTile';
+import { ArrowIcon } from '@/lib/ui/ActionLink';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireUser } from '@/lib/api/auth';
@@ -57,7 +61,7 @@ export default async function StudentAssignmentsPage() {
 
       <section className={s.section}>
         <div className={s.sectionHead}>
-          <h2 className={s.sectionTitle}>Pending</h2>
+          <h2 className={s.sectionTitle}><IconTile icon={InboxIcon} palette="navy" size="md" />Pending</h2>
           <span className={s.sectionCount}>
             {pending.length} open
           </span>
@@ -80,7 +84,7 @@ export default async function StudentAssignmentsPage() {
 
       <section className={s.section}>
         <div className={s.sectionHead}>
-          <h2 className={s.sectionTitle}>Completed</h2>
+          <h2 className={s.sectionTitle}><IconTile icon={CorrectIcon} palette="success" size="md" />Completed</h2>
           <span className={s.sectionCount}>
             {completed.length} finished
           </span>
@@ -116,7 +120,7 @@ export default async function StudentAssignmentsPage() {
 function StatsStrip({ stats }) {
   return (
     <div className={s.statsStrip}>
-      <StatTile
+      <ToneTile icon={ClipboardCheckIcon}
         label="Completion rate"
         value={stats.completionRate == null
           ? '—'
@@ -124,7 +128,7 @@ function StatsStrip({ stats }) {
         sub={`${stats.completed} of ${stats.total} assigned`}
         tone="neutral"
       />
-      <StatTile
+      <ToneTile icon={AccuracyIcon}
         label="Accuracy"
         value={stats.accuracy == null
           ? '—'
@@ -134,7 +138,7 @@ function StatsStrip({ stats }) {
           : `Across ${stats.attempted.toLocaleString()} attempts`}
         tone={toneFromPct(stats.accuracy)}
       />
-      <StatTile
+      <ToneTile icon={StreakIcon}
         label="This week"
         value={stats.finishedThisWeek}
         sub={stats.finishedThisWeek === 0
@@ -142,7 +146,7 @@ function StatsStrip({ stats }) {
           : encouragement(stats.finishedThisWeek)}
         tone={stats.finishedThisWeek >= 3 ? 'good' : 'neutral'}
       />
-      <StatTile
+      <ToneTile icon={CalendarIcon}
         label="Overdue"
         value={stats.overdue}
         sub={stats.overdue === 0
@@ -152,16 +156,6 @@ function StatsStrip({ stats }) {
             : `${stats.overdue} past their due date`}
         tone={stats.overdue > 0 ? 'warn' : 'neutral'}
       />
-    </div>
-  );
-}
-
-function StatTile({ label, value, sub, tone = 'neutral' }) {
-  return (
-    <div className={`${s.statTile} ${s[`statTile_${tone}`] ?? ''}`}>
-      <div className={s.statLabel}>{label}</div>
-      <div className={s.statValue}>{value}</div>
-      {sub && <div className={s.statSub}>{sub}</div>}
     </div>
   );
 }
@@ -194,7 +188,7 @@ function PendingCard({ row }) {
       : null;
 
   return (
-    <Link href={`/assignments/${row.id}`} className={s.pendingCard}>
+    <Link href={`/assignments/${row.id}`} className={`${s.pendingCard} ${row.isOverdue ? s.pendingLate : ''}`} data-type={row.assignment_type}>
       <div className={s.cardTop}>
         <AssignmentTypeBadge type={row.assignment_type} />
         <div className={s.cardTitle}>{title}</div>
@@ -221,6 +215,10 @@ function PendingCard({ row }) {
           />
         </div>
       )}
+      <span className={s.startPill}>
+        {pct != null && row.done_count > 0 ? 'Continue' : 'Start'}
+        <ArrowIcon />
+      </span>
     </Link>
   );
 }
@@ -273,7 +271,8 @@ function CompletedCard({ row }) {
         <div className={s.completedNote}>Lesson completed</div>
       )}
       <div className={s.completedFooter}>
-        {isReport ? 'View report →' : 'View assignment →'}
+        {isReport ? 'View report' : 'View assignment'}
+        <ArrowIcon />
       </div>
     </Link>
   );

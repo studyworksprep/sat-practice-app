@@ -1,0 +1,141 @@
+/* Student → one assignment (/assignments/[id]). Tile tokens from
+   next-tokens.css; same vocabulary as the tutor assignment page. */
+
+.container {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--s5) var(--s5) var(--s7);
+  display: grid;
+  gap: var(--s4);
+  font-family: var(--font-sans);
+  color: var(--fg1);
+}
+.container > :first-child { justify-self: start; }
+
+.hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in oklab, var(--tile-navy-bg) 70%, var(--card)) 0%, var(--card) 70%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.heroText { display: grid; gap: 4px; min-width: 0; }
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-gold-700);
+}
+.h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-navy-900);
+}
+.metaRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.duePill, .donePill {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--tile-navy-bg);
+  color: var(--tile-navy-fg);
+}
+.dueWhen { font-weight: 600; opacity: 0.85; }
+.dueSoon { background: var(--tile-gold-bg); color: var(--tile-gold-fg); }
+.dueLate { background: var(--tile-danger-bg); color: var(--tile-danger-fg); }
+.dueDone, .donePill { background: var(--tile-success-bg); color: var(--tile-success-fg); }
+.note {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--tile-gold-fg);
+  background: color-mix(in oklab, var(--color-slate-50) 70%, transparent);
+  color: var(--fg2);
+  font-size: 14px;
+  white-space: pre-line;
+}
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.card {
+  display: grid;
+  gap: var(--s3);
+  padding: 18px 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.launchCard { border-top: 3px solid var(--tile-amber-fg); }
+.lessonCard { border-top-color: var(--tile-success-fg); }
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-navy-900);
+}
+.cardHint { margin: 0; font-size: 14px; color: var(--fg2); }
+.count {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-slate-100);
+  color: var(--fg2);
+  font-size: 12px;
+  font-weight: 700;
+}
+.empty { color: var(--fg3); }
+
+.qList { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.qRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-slate-50);
+}
+.qMark {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--color-slate-100);
+  color: var(--fg2);
+  font-size: 12px;
+  font-weight: 700;
+}
+.qCorrect { background: color-mix(in oklab, var(--tile-success-bg) 60%, var(--card)); }
+.qCorrect .qMark { background: var(--tile-success-fg); color: var(--color-white); }
+.qWrong { background: color-mix(in oklab, var(--tile-danger-bg) 60%, var(--card)); }
+.qWrong .qMark { background: var(--tile-danger-fg); color: var(--color-white); }
+.qInfo { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.qDomain { font-size: 14px; font-weight: 600; }
+.qSkill { font-size: 13px; color: var(--fg3); }
+.qDiff {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  color: var(--color-white);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .container { padding: var(--s4) var(--s3) var(--s6); }
+  .hero { padding: 16px; }
+  .h1 { font-size: 23px; }
+}
