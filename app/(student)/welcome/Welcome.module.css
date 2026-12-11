@@ -47,16 +47,6 @@
 .welcomeLead { color: var(--fg2); font-size: 1rem; line-height: 1.55; margin: 0 0 var(--s4); max-width: 48ch; }
 .welcomeSteps { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; gap: var(--s3); }
 .welcomeStep { display: flex; gap: var(--s3); align-items: flex-start; }
-.welcomeStepNum {
-  flex: 0 0 auto;
-  width: 30px; height: 30px;
-  border-radius: 50%;
-  background: var(--color-app-highlight-soft);
-  color: var(--color-gold-700);
-  font-weight: 700;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 0.85rem;
-}
 .welcomeStepTitle { font-weight: 600; color: var(--fg1); }
 .welcomeStepSub { color: var(--fg2); font-size: 0.88rem; line-height: 1.45; }
 
@@ -98,8 +88,6 @@
 .primaryBtn:hover, .primaryBtnLink:hover { opacity: 0.9; }
 .primaryBtn:disabled { opacity: 0.55; cursor: default; }
 .navRow { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); margin-top: var(--s3); }
-.backLink { color: var(--fg3); font-size: 0.85rem; text-decoration: none; }
-.backLink:hover { color: var(--color-app-accent); text-decoration: underline; }
 .skipLink { color: var(--fg3); font-size: 0.85rem; }
 .inlineLink { color: var(--color-app-accent); text-decoration: underline; }
 .error { color: var(--color-diff-hard-fg); font-size: 0.85rem; margin: 0; }
@@ -228,3 +216,8 @@
   .welcomeCard .welcomeLead { margin-bottom: var(--s4); }
   .welcomeTitle { font-size: 2.4rem; }
 }
+
+/* ── Visual refresh: icon tiles on each step ── */
+.questionIcon { margin-bottom: var(--s3); }
+.titleRow { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s2); }
+.titleRow .question { margin: 0; }

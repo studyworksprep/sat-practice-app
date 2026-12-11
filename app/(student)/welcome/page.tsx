@@ -11,7 +11,9 @@
 // jumps ahead. The ladder itself is pure (lib/plan/intake.ts) and
 // unit-tested.
 
+import type { ComponentType } from 'react';
 import Link from 'next/link';
+import type { TintPalette } from '@/lib/ui/TintTile';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { hasAssignedTutor } from '@/lib/api/hasAssignedTutor';
@@ -54,6 +56,18 @@ import {
   ActivateFirstPlanButton,
   SetAsideLink,
 } from './WelcomeInteractive';
+import { IconTile } from '@/lib/ui/IconTile';
+import { BackLink } from '@/lib/ui/ActionLink';
+import {
+  AccuracyIcon,
+  CalendarIcon,
+  FilterIcon,
+  GoalIcon,
+  ProgressIcon,
+  SparklesIcon,
+  TimeSpentIcon,
+  TrendIcon,
+} from '@/lib/ui/icons';
 import s from './Welcome.module.css';
 
 import { isSectionFocus, storedSectionFocus } from '@/lib/plan/section-focus';
@@ -64,6 +78,17 @@ type PageProps = { searchParams: Promise<Record<string, string | undefined>> };
 
 // One question per screen: the question, and at most one short line
 // under it. The reassurance lives in the option copy, not in paragraphs.
+const QUESTION_ICON: Partial<Record<WizardStep, { icon: ComponentType<{ size?: number }>; palette: TintPalette }>> = {
+  target: { icon: GoalIcon, palette: 'gold' },
+  test_date: { icon: CalendarIcon, palette: 'cyan' },
+  prep: { icon: TrendIcon, palette: 'navy' },
+  intent: { icon: SparklesIcon, palette: 'violet' },
+  targets: { icon: FilterIcon, palette: 'pink' },
+  hours: { icon: TimeSpentIcon, palette: 'amber' },
+  days: { icon: CalendarIcon, palette: 'cyan' },
+  assess: { icon: AccuracyIcon, palette: 'success' },
+};
+
 const QUESTION_COPY: Partial<Record<WizardStep, { title: string; sub?: string }>> = {
   target: { title: 'What score are you aiming for?', sub: 'A stretch goal is fine — you can change it later.' },
   test_date: { title: 'When are you taking the SAT?', sub: "Not registered yet? Pick the date you're planning on." },
@@ -192,6 +217,7 @@ export default async function WelcomePage({ searchParams }: PageProps) {
     };
   });
   const copy = QUESTION_COPY[step];
+  const qIcon = QUESTION_ICON[step];
 
   return (
     <div className={s.page}>
@@ -225,21 +251,21 @@ export default async function WelcomePage({ searchParams }: PageProps) {
             </div>
             <ol className={s.welcomeSteps}>
               <li className={s.welcomeStep}>
-                <span className={s.welcomeStepNum}>1</span>
+                <IconTile icon={GoalIcon} palette="gold" size="md" />
                 <div>
                   <div className={s.welcomeStepTitle}>Tell us where you&rsquo;re headed</div>
                   <div className={s.welcomeStepSub}>Your target score, test date, and how much prep you&rsquo;ve done.</div>
                 </div>
               </li>
               <li className={s.welcomeStep}>
-                <span className={s.welcomeStepNum}>2</span>
+                <IconTile icon={CalendarIcon} palette="cyan" size="md" />
                 <div>
                   <div className={s.welcomeStepTitle}>Tell us when you can study</div>
                   <div className={s.welcomeStepSub}>Hours a week and which days — the plan fits around your life.</div>
                 </div>
               </li>
               <li className={s.welcomeStep}>
-                <span className={s.welcomeStepNum}>3</span>
+                <IconTile icon={ProgressIcon} palette="success" size="md" />
                 <div>
                   <div className={s.welcomeStepTitle}>See your plan and start</div>
                   <div className={s.welcomeStepSub}>About two minutes. Everything can be changed later.</div>
@@ -252,6 +278,7 @@ export default async function WelcomePage({ searchParams }: PageProps) {
         {isQuestion && copy && (
           <section className={`${s.card} ${s.questionCard} ${step === 'assess' || step === 'targets' ? s.questionCardWide : ''}`}>
             <div className={s.questionHead}>
+              {qIcon && <IconTile icon={qIcon.icon} palette={qIcon.palette} size="lg" className={s.questionIcon} />}
               <h1 className={s.question}>{copy.title}</h1>
               {copy.sub && <p className={s.questionSub}>{copy.sub}</p>}
             </div>
@@ -288,7 +315,7 @@ export default async function WelcomePage({ searchParams }: PageProps) {
             </div>
 
             <div className={s.navRow}>
-              <Link href={welcomeStepHref(prevStep ?? 'welcome', section)} className={s.backLink}>← Back</Link>
+              <BackLink href={welcomeStepHref(prevStep ?? 'welcome', section)}>Back</BackLink>
               {showSetAside && <SetAsideLink action={setAsideAction} />}
             </div>
           </section>
@@ -296,6 +323,7 @@ export default async function WelcomePage({ searchParams }: PageProps) {
 
         {step === 'build' && (
           <section className={s.card}>
+            <IconTile icon={SparklesIcon} palette="violet" size="lg" className={s.questionIcon} />
             <h1 className={s.question}>Ready when you are</h1>
             <p className={s.questionSub}>
               Target <strong>{goal}</strong> · test on <strong>{testDate}</strong> · about{' '}
@@ -308,7 +336,10 @@ export default async function WelcomePage({ searchParams }: PageProps) {
 
         {step === 'preview' && draft && (
           <section className={`${s.card} ${s.reviewCard}`}>
-            <h1 className={s.question}>Here&rsquo;s your plan</h1>
+            <div className={s.titleRow}>
+              <IconTile icon={ProgressIcon} palette="success" size="md" />
+              <h1 className={s.question}>Here&rsquo;s your plan</h1>
+            </div>
             <p className={s.questionSub}>Open any week to see what&rsquo;s in it, then start whenever you&rsquo;re ready.</p>
             <PlanOverview
               goalScore={draft.goal_score ?? goal}
