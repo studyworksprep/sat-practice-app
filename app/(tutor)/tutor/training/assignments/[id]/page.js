@@ -8,6 +8,8 @@
 // manager creating a Trainee assignment lands here on the
 // teacher's side.
 
+import { ToneTile } from '@/lib/ui/TintTile';
+import { AccuracyIcon, ClipboardCheckIcon, ProgressIcon } from '@/lib/ui/icons';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { BackLink } from '@/lib/ui/ActionLink';
@@ -192,13 +194,13 @@ function QuestionsView({ assignmentId, rows, completed }) {
   return (
     <>
       <div className={s.statsStrip}>
-        <StatTile label="Progress" value={`${doneCount} / ${total}`} />
-        <StatTile
+        <ToneTile icon={ProgressIcon} label="Progress" value={`${doneCount} / ${total}`} />
+        <ToneTile icon={AccuracyIcon}
           label="Accuracy"
           value={accuracyPct == null ? '—' : `${accuracyPct}%`}
           tone={accuracyPct == null ? 'neutral' : accuracyPct >= 80 ? 'good' : accuracyPct >= 50 ? 'ok' : 'warn'}
         />
-        <StatTile
+        <ToneTile icon={ClipboardCheckIcon}
           label="Status"
           value={completed ? 'Completed' : doneCount === 0 ? 'Not started' : 'In progress'}
           tone={completed ? 'good' : 'neutral'}
@@ -297,15 +299,6 @@ function LessonView({ assignment }) {
         </div>
       )}
     </section>
-  );
-}
-
-function StatTile({ label, value, tone = 'neutral' }) {
-  return (
-    <div className={`${s.statTile} ${s[`statTile_${tone}`] ?? ''}`}>
-      <div className={s.statLabel}>{label}</div>
-      <div className={s.statValue}>{value}</div>
-    </div>
   );
 }
 

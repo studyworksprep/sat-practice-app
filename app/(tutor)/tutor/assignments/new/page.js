@@ -25,6 +25,7 @@ import { deleteAssignmentTemplate } from './template-actions';
 import { NewAssignmentInteractive } from './NewAssignmentInteractive';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import styles from './NewAssignmentInteractive.module.css';
+import { BackLink } from '@/lib/ui/ActionLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -276,9 +277,7 @@ export default async function NewAssignmentPage({ searchParams }) {
 
   return (
     <main className={styles.container}>
-      <a href="/tutor/assignments" className={styles.breadcrumb}>
-        ← Your assignments
-      </a>
+      <BackLink href="/tutor/assignments">Assignments</BackLink>
       <PageHeader
         eyebrow="Assign · New"
         title="New assignment"

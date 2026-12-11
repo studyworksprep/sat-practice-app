@@ -12,8 +12,11 @@ import Link from 'next/link';
 import { requireUser } from '@/lib/api/auth';
 import { formatRelativeShort } from '@/lib/formatters';
 import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
-import { GoalIcon, InboxIcon } from '@/lib/ui/icons';
+import { AccuracyIcon, GoalIcon, InboxIcon, ProgressIcon, RosterIcon, StreakIcon } from '@/lib/ui/icons';
 import { IconTile } from '@/lib/ui/IconTile';
+import { TintTile, TintTileRow, OfValue, accuracyPalette } from '@/lib/ui/TintTile';
+import { BackLink } from '@/lib/ui/ActionLink';
+import { StudentAvatar } from '@/lib/ui/StudentAvatar';
 import { RosterFinder } from '../../dashboard/RosterFinder';
 import { ActAsButton } from '@/lib/act-as/ActAsButton';
 import { canActAs } from '@/lib/act-as/server';
@@ -289,13 +292,14 @@ export default async function ManagerTeacherDetailPage({ params }) {
 
   return (
     <main className={s.container}>
-      <Link href="/tutor/teachers" className={s.breadcrumb}>
-        ← All teachers
-      </Link>
+      <BackLink href="/tutor/teachers">All teachers</BackLink>
 
       <header className={s.header}>
         <div className={s.eyebrow}>Manager · Teacher</div>
-        <h1 className={s.h1}>{teacherName}</h1>
+        <div className={s.headerName}>
+          <StudentAvatar id={teacher.id} name={teacherName} size="lg" />
+          <h1 className={s.h1}>{teacherName}</h1>
+        </div>
         {teacher.email && <div className={s.sub}>{teacher.email}</div>}
         {/* Sign in as: a manager for a tutor on their team, an admin
             for anyone (the database's can_act_as decides). */}
@@ -310,20 +314,24 @@ export default async function ManagerTeacherDetailPage({ params }) {
         )}
       </header>
 
-      <div className={s.statsStrip}>
-        <StatTile label="Students" value={students.length} />
-        <StatTile
+      <TintTileRow>
+        <TintTile icon={RosterIcon} palette="navy" label="Students" value={students.length} />
+        <TintTile
+          icon={StreakIcon}
+          palette={activeThisWeek > 0 ? 'success' : 'slate'}
           label="Active this week"
-          value={activeThisWeek}
+          value={<OfValue value={activeThisWeek} of={students.length} />}
+          meter={students.length > 0 ? Math.round((activeThisWeek / students.length) * 100) : null}
           sub={
             students.length === 0
-              ? '—'
+              ? 'No students yet'
               : `${Math.round((activeThisWeek / students.length) * 100)}% of roster`
           }
-          tone={activeThisWeek > 0 ? 'good' : 'neutral'}
         />
-        <StatTile label="Attempts · 7d" value={weekAttempts.toLocaleString()} />
-        <StatTile
+        <TintTile icon={ProgressIcon} palette="cyan" label="Attempts · 7d" value={weekAttempts.toLocaleString()} />
+        <TintTile
+          icon={AccuracyIcon}
+          palette={accuracyPalette(teamAccuracy)}
           label="Cohort accuracy"
           value={teamAccuracy == null ? '—' : `${teamAccuracy}%`}
           sub={
@@ -331,9 +339,9 @@ export default async function ManagerTeacherDetailPage({ params }) {
               ? 'No attempts yet'
               : `${totalAttempts.toLocaleString()} attempts total`
           }
-          tone={accuracyTone(teamAccuracy)}
+          emphasis={teamAccuracy != null}
         />
-      </div>
+      </TintTileRow>
 
       {students.length > 0 && <RosterFinder students={students} />}
 
@@ -582,22 +590,6 @@ export default async function ManagerTeacherDetailPage({ params }) {
 
 // ──────────────────────────────────────────────────────────────
 
-function StatTile({ label, value, sub, tone = 'neutral' }) {
-  return (
-    <div className={`${s.statTile} ${s[`statTile_${tone}`] ?? ''}`}>
-      <div className={s.statLabel}>{label}</div>
-      <div className={s.statValue}>{value}</div>
-      {sub && <div className={s.statSub}>{sub}</div>}
-    </div>
-  );
-}
-
-function accuracyTone(pct) {
-  if (pct == null) return 'neutral';
-  if (pct >= 80) return 'good';
-  if (pct >= 50) return 'ok';
-  return 'warn';
-}
 
 // "Apr 28, 3:42 PM" — used for the practice-sessions panel where
 // formatRelativeShort would collapse two same-day sessions to the

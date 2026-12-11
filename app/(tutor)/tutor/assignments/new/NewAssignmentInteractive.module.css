@@ -822,3 +822,27 @@
 .summaryMissing { margin: 0; font-size: 13px; color: var(--color-diff-med-fg); }
 .summary .submitButton { width: 100%; min-height: 48px; }
 .saveTemplate { display: grid; gap: 6px; }
+
+/* ---------- Visual refresh (2026-12): colored steps, tinted summary ---------- */
+
+.container > a:first-child { justify-self: start; }
+
+/* Each step gets its own tile color on the number and the top edge. */
+.step { --step-fg: var(--tile-navy-fg); --step-bg: var(--tile-navy-bg); border-top: 3px solid var(--step-fg); }
+.steps > .step:nth-child(2) { --step-fg: var(--tile-violet-fg); --step-bg: var(--tile-violet-bg); }
+.steps > .step:nth-child(3) { --step-fg: var(--tile-cyan-fg);   --step-bg: var(--tile-cyan-bg); }
+.steps > .step:nth-child(4) { --step-fg: var(--tile-gold-fg);   --step-bg: var(--tile-gold-bg); }
+.steps > .step:nth-child(5) { --step-fg: var(--tile-success-fg); --step-bg: var(--tile-success-bg); }
+.stepNum { background: var(--step-fg); box-shadow: 0 0 0 4px var(--step-bg); }
+
+.domainHeader {
+  border-radius: var(--radius-md);
+  background: var(--color-slate-50);
+  border-left: 3px solid var(--tile-navy-fg);
+}
+
+.summary {
+  background: linear-gradient(160deg, color-mix(in oklab, var(--tile-navy-bg) 75%, var(--card)) 0%, var(--card) 60%);
+  border-top: 3px solid var(--tile-navy-fg);
+}
+.summaryTitle { color: var(--tile-navy-fg); }

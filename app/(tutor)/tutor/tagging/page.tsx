@@ -3,6 +3,9 @@
 // Manager + admin. The place a co-instructor picks a unit to tag;
 // admins also arrive here from the Curriculum pages.
 
+import { IconTile } from '@/lib/ui/IconTile';
+import { TintTile, TintTileRow, OfValue } from '@/lib/ui/TintTile';
+import { LayersIcon, MarkedIcon, MathIcon, ReadingWritingIcon, SparklesIcon } from '@/lib/ui/icons';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
@@ -122,15 +125,37 @@ export default async function TaggingIndexPage() {
           </>
         }
       />
-      <p className={s.sub}>
-        <strong>{grandTagged.toLocaleString()}</strong> of {grandTotal.toLocaleString()} questions tagged ·{' '}
-        {(techniques ?? []).length} technique{(techniques ?? []).length === 1 ? '' : 's'} in the catalog
-        {profile.role === 'admin' ? (
-          <>
-            {' '}· <Link href="/admin/techniques">Techniques</Link> · <Link href="/admin/curriculum">Curriculum</Link>
-          </>
-        ) : null}
-      </p>
+      <TintTileRow>
+        <TintTile
+          icon={MarkedIcon}
+          palette={grandTotal > 0 && grandTagged === grandTotal ? 'success' : 'navy'}
+          label="Questions tagged"
+          value={<OfValue value={grandTagged.toLocaleString()} of={grandTotal.toLocaleString()} />}
+          meter={grandTotal > 0 ? Math.round((grandTagged / grandTotal) * 100) : null}
+          sub={grandTotal > 0 ? `${Math.round((grandTagged / grandTotal) * 100)}% done` : 'No questions yet'}
+        />
+        <TintTile
+          icon={LayersIcon}
+          palette="violet"
+          label="Units fully tagged"
+          value={<OfValue value={units.filter((u) => u.total > 0 && u.tagged === u.total).length} of={units.length} />}
+          sub="Across Math and Reading & Writing"
+        />
+        <TintTile
+          icon={SparklesIcon}
+          palette="gold"
+          label="Techniques"
+          value={(techniques ?? []).length}
+          sub="In the catalog"
+          href={profile.role === 'admin' ? '/admin/techniques' : null}
+          action={profile.role === 'admin' ? 'Manage' : null}
+        />
+      </TintTileRow>
+      {profile.role === 'admin' && (
+        <p className={s.sub}>
+          Admin: <Link href="/admin/techniques">Techniques</Link> · <Link href="/admin/curriculum">Curriculum</Link>
+        </p>
+      )}
 
       {(techniques ?? []).length === 0 && (
         <p className={s.help}>
@@ -141,7 +166,10 @@ export default async function TaggingIndexPage() {
 
       {sections.map((section) => (
         <section key={section.name} className={s.section}>
-          <h2>{section.name}</h2>
+          <h2 className={s.sectionTitle}>
+            <IconTile icon={section.name === 'Math' ? MathIcon : ReadingWritingIcon} palette={section.name === 'Math' ? 'math' : 'rw'} size="md" />
+            {section.name}
+          </h2>
           <Table style={{ fontSize: '0.88rem' }}>
             <thead>
               <tr>

@@ -72,3 +72,7 @@
   .layout { grid-template-columns: 1fr; }
   .panel { position: static; }
 }
+
+/* ---------- Visual refresh (2026-12) ---------- */
+.sectionTitle { display: flex; align-items: center; gap: 10px; }
+.fill { background: var(--tile-navy-fg); }

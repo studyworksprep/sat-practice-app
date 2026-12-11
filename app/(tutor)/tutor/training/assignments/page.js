@@ -12,6 +12,8 @@
 // click uses /tutor/training/practice/review/[sessionId] so
 // reports stay inside the training tree.
 
+import { ToneTile } from '@/lib/ui/TintTile';
+import { AccuracyIcon, CalendarIcon, ClipboardCheckIcon, StreakIcon } from '@/lib/ui/icons';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireUser } from '@/lib/api/auth';
@@ -93,12 +95,12 @@ export default async function TutorTrainingAssignmentsPage() {
 function StatsStrip({ stats }) {
   return (
     <div className={s.statsStrip}>
-      <StatTile
+      <ToneTile icon={ClipboardCheckIcon}
         label="Completion rate"
         value={stats.completionRate == null ? '—' : `${Math.round(stats.completionRate * 100)}%`}
         sub={`${stats.completed} of ${stats.total} assigned`}
       />
-      <StatTile
+      <ToneTile icon={AccuracyIcon}
         label="Accuracy"
         value={stats.accuracy == null ? '—' : `${Math.round(stats.accuracy * 100)}%`}
         sub={
@@ -108,7 +110,7 @@ function StatsStrip({ stats }) {
         }
         tone={accTone(stats.accuracy)}
       />
-      <StatTile
+      <ToneTile icon={StreakIcon}
         label="This week"
         value={stats.finishedThisWeek}
         sub={
@@ -118,7 +120,7 @@ function StatsStrip({ stats }) {
         }
         tone={stats.finishedThisWeek >= 3 ? 'good' : 'neutral'}
       />
-      <StatTile
+      <ToneTile icon={CalendarIcon}
         label="Overdue"
         value={stats.overdue}
         sub={
@@ -128,16 +130,6 @@ function StatsStrip({ stats }) {
         }
         tone={stats.overdue > 0 ? 'warn' : 'neutral'}
       />
-    </div>
-  );
-}
-
-function StatTile({ label, value, sub, tone = 'neutral' }) {
-  return (
-    <div className={`${s.statTile} ${s[`statTile_${tone}`] ?? ''}`}>
-      <div className={s.statLabel}>{label}</div>
-      <div className={s.statValue}>{value}</div>
-      {sub && <div className={s.statSub}>{sub}</div>}
     </div>
   );
 }

@@ -18,7 +18,6 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { Button } from '@/lib/ui/Button';
 import { QuestionRenderer } from '@/lib/ui/QuestionRenderer';
 import { FloatingCalculator } from '@/lib/ui/FloatingCalculator';
@@ -35,6 +34,9 @@ import { subjectFromDomainCode } from './DomainBreakdownCard';
 import { PresenterMode } from './PresenterMode';
 import { QuestionMapGrid } from './QuestionMapGrid';
 import { ReportHero } from './ReportHero';
+import { IncorrectIcon, ProgressIcon, QuestionBankIcon, RosterIcon, ScoreIcon } from '@/lib/ui/icons';
+import { IconTile } from '@/lib/ui/IconTile';
+import { BackLink } from '@/lib/ui/ActionLink';
 import { SkillBreakdownCard } from './SkillBreakdownCard';
 import s from './GroupAssignmentReport.module.css';
 
@@ -128,7 +130,7 @@ export function GroupAssignmentReport({
   return (
     <main className={s.container}>
       {backHref && (
-        <Link href={backHref} className={s.breadcrumb}>← Back to assignment</Link>
+        <BackLink href={backHref}>Back to assignment</BackLink>
       )}
 
       <header className={s.header}>
@@ -158,6 +160,8 @@ export function GroupAssignmentReport({
       <ReportHero
         primary={{
           label: 'Cohort accuracy',
+          tone: accuracyPct == null ? 'neutral' : accuracyPct >= 75 ? 'good' : accuracyPct >= 50 ? 'ok' : 'bad',
+          meter: accuracyPct,
           value: accuracyPct == null ? '—' : `${accuracyPct}%`,
           sub: metrics.cohortDone === 0
             ? 'No attempts yet'
@@ -166,6 +170,7 @@ export function GroupAssignmentReport({
         tiles={[
           {
             label: 'Students',
+            icon: RosterIcon,
             value: `${metrics.completedCount} / ${metrics.totalStudents}`,
             sub: metrics.totalStudents === 0
               ? 'No students enrolled'
@@ -175,6 +180,7 @@ export function GroupAssignmentReport({
           },
           {
             label: 'Questions w/ a wrong answer',
+            icon: IncorrectIcon,
             value: `${metrics.wrongQuestionCount} / ${metrics.totalQuestions}`,
             sub:
               metrics.wrongQuestionCount === 0
@@ -193,6 +199,7 @@ export function GroupAssignmentReport({
           },
           {
             label: 'Total attempts',
+            icon: ProgressIcon,
             value: String(metrics.cohortDone),
             sub:
               metrics.totalQuestions * metrics.totalStudents === 0
@@ -210,7 +217,7 @@ export function GroupAssignmentReport({
            strip doesn't sprawl. */}
       {weakSkills.length > 0 && (
         <section className={s.weakCard}>
-          <div className={s.weakLabel}>Group weak spots</div>
+          <div className={s.weakLabel}><IconTile icon={IncorrectIcon} palette="danger" size="sm" />Group weak spots</div>
           <div className={s.weakRow}>
             {weakSkills.map((sk) => (
               <span key={sk.name} className={s.weakPill}>
@@ -249,7 +256,7 @@ export function GroupAssignmentReport({
       {(metrics.byScoreBand ?? []).length > 0 && (
         <section className={s.card}>
           <div className={s.cardHead}>
-            <h2 className={s.h2}>By score band</h2>
+            <h2 className={s.h2}><IconTile icon={ScoreIcon} palette="violet" size="md" />By score band</h2>
           </div>
           <div className={s.diffRow}>
             {metrics.byScoreBand
@@ -277,7 +284,7 @@ export function GroupAssignmentReport({
         <section className={`${s.card} ${s.reviewMapCard}`}>
           <div className={s.cardHead}>
             <div className={s.cardHeadMain}>
-              <h2 className={s.h2}>Question map</h2>
+              <h2 className={s.h2}><IconTile icon={QuestionBankIcon} palette="navy" size="md" />Question map</h2>
               <p className={s.cardHint}>
                 Red = at least one student got this wrong.
                 Green = every attempter got it right.

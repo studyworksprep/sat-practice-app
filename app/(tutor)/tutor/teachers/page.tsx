@@ -14,6 +14,11 @@
 // Role gated to manager + admin. RLS scopes every read: the manager
 // sees only their own team's teachers, students and assignments.
 
+import { TintTile, TintTileRow, OfValue } from '@/lib/ui/TintTile';
+import { CalendarIcon, GoalIcon, NotificationIcon, RosterIcon, TutorIcon } from '@/lib/ui/icons';
+import { IconTile } from '@/lib/ui/IconTile';
+import { StudentAvatar } from '@/lib/ui/StudentAvatar';
+import { ActionLink } from '@/lib/ui/ActionLink';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireUser } from '@/lib/api/auth';
@@ -183,17 +188,28 @@ export default async function TutorTeachersPage() {
     <main className={s.container}>
       {header}
 
-      <section aria-label="Team this week" className={s.statsStrip}>
-        <Tile label="Teachers" value={totals.teachers} />
-        <Tile label="Students practiced" value={totals.practiced} of={totals.students} />
-        <Tile label="Plans behind" value={totals.behind} tone={totals.behind > 0 ? 'warn' : undefined} />
-        <Tile label="Overdue assignments" value={totals.overdue} tone={totals.overdue > 0 ? 'alert' : undefined} />
+      <section aria-label="Team this week">
+        <TintTileRow>
+          <TintTile icon={TutorIcon} palette="navy" label="Teachers" value={totals.teachers}
+            sub={flagged.length > 0 ? `${flagged.length} worth a check-in` : 'Nobody stands out this week'} />
+          <TintTile icon={RosterIcon} palette="success" label="Students practiced" value={<OfValue value={totals.practiced} of={totals.students} />}
+            meter={totals.students > 0 ? Math.round((totals.practiced / totals.students) * 100) : null}
+            sub="This week" />
+          <TintTile icon={GoalIcon} palette={totals.behind > 0 ? 'amber' : 'slate'} label="Plans behind" value={totals.behind}
+            sub={totals.behind > 0 ? 'Students behind their study plan' : 'Every plan is on pace'} emphasis={totals.behind > 0} />
+          <TintTile icon={CalendarIcon} palette={totals.overdue > 0 ? 'danger' : 'slate'} label="Overdue assignments" value={totals.overdue}
+            sub={totals.overdue > 0 ? 'Across every roster' : 'Nothing overdue'} emphasis={totals.overdue > 0} />
+        </TintTileRow>
       </section>
 
       <TeamTable rows={rows} />
 
       <section className={s.checkCard} aria-labelledby="checkin-heading">
-        <h2 id="checkin-heading" className={s.checkTitle}>Worth a check-in</h2>
+        <h2 id="checkin-heading" className={s.checkTitle}>
+          <IconTile icon={NotificationIcon} palette={flagged.length > 0 ? 'amber' : 'success'} size="md" />
+          Worth a check-in
+          {flagged.length > 0 && <span className={s.checkCount}>{flagged.length}</span>}
+        </h2>
         {flagged.length === 0 ? (
           <p className={s.checkEmpty}>
             Nobody stands out this week: every roster is mostly practicing and no one has more than a handful of overdue assignments.
@@ -202,8 +218,9 @@ export default async function TutorTeachersPage() {
           <ul className={s.checkList}>
             {flagged.map((r) => (
               <li key={r.id} className={s.checkRow}>
+                <StudentAvatar id={r.id} name={r.name} />
                 <p className={s.checkText}><strong>{r.name}</strong> — {r.note}</p>
-                <Link href={`/tutor/teachers/${r.id}`} className={s.checkBtn}>Open their roster</Link>
+                <ActionLink href={`/tutor/teachers/${r.id}`} variant="outline">Open their roster</ActionLink>
               </li>
             ))}
           </ul>
@@ -221,16 +238,4 @@ function adherenceDetail(a: { onTrack: number; ahead: number; notStarted: number
     a.noPlan > 0 ? `${a.noPlan} no plan` : null,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(' · ') : null;
-}
-
-function Tile({ label, value, of, tone }: { label: string; value: number; of?: number; tone?: 'warn' | 'alert' }) {
-  return (
-    <div className={s.statTile}>
-      <div className={s.statLabel}>{label}</div>
-      <div className={[s.statValue, tone === 'warn' ? s.statWarn : tone === 'alert' ? s.statAlert : null].filter(Boolean).join(' ')}>
-        {value}
-        {of != null && <span className={s.statOf}> of {of}</span>}
-      </div>
-    </div>
-  );
 }

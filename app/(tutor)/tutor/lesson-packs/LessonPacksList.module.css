@@ -198,3 +198,12 @@
   font-size: 13px;
   color: var(--fg3);
 }
+
+/* ---------- Visual refresh (2026-12) ---------- */
+.packCard { border-left: 4px solid var(--tile-violet-fg); }
+.packCount {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--tile-violet-bg);
+  color: var(--tile-violet-fg);
+}

@@ -88,3 +88,48 @@ export function TintTileRow({ children, min = 200 }: { children: ReactNode; min?
     </div>
   );
 }
+
+export type Tone = 'good' | 'ok' | 'warn' | 'bad' | 'neutral';
+const TONE_PALETTE: Record<Tone, TintPalette> = {
+  good: 'success', ok: 'amber', warn: 'danger', bad: 'danger', neutral: 'navy',
+};
+
+/** TintTile driven by the older good / ok / warn / neutral tone
+ *  vocabulary many pages already compute. A toned tile colors its
+ *  value; a neutral one uses `neutralPalette`. */
+export function ToneTile({
+  icon,
+  label,
+  value,
+  sub = null,
+  tone = 'neutral',
+  neutralPalette = 'navy',
+  meter = null,
+  href = null,
+  action = null,
+}: {
+  icon: ComponentType<{ size?: number; className?: string }>;
+  label: ReactNode;
+  value: ReactNode;
+  sub?: ReactNode;
+  tone?: Tone | null;
+  neutralPalette?: TintPalette;
+  meter?: number | null;
+  href?: string | null;
+  action?: string | null;
+}) {
+  const t = tone ?? 'neutral';
+  return (
+    <TintTile
+      icon={icon}
+      palette={t === 'neutral' ? neutralPalette : TONE_PALETTE[t]}
+      label={label}
+      value={value}
+      sub={sub}
+      meter={meter}
+      emphasis={t !== 'neutral'}
+      href={href}
+      action={action}
+    />
+  );
+}

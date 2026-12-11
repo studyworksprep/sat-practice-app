@@ -45,6 +45,9 @@ import { SkillBreakdownCard } from './SkillBreakdownCard';
 import { ActBreakdownCards } from './ActBreakdownCards';
 import { ActScoreSummary } from '@/lib/practice-test/ActScoreSummary';
 import { ReportHero } from './ReportHero';
+import { CalendarIcon, IncorrectIcon, QuestionBankIcon, ScoreIcon, TimeSpentIcon } from '@/lib/ui/icons';
+import { IconTile } from '@/lib/ui/IconTile';
+import { BackLink } from '@/lib/ui/ActionLink';
 import { formatDuration } from './format-duration';
 import { formatDate } from '@/lib/formatters';
 import { formatReportTimestamp, REPORT_TIME_ZONE } from './report-dates';
@@ -179,11 +182,11 @@ export function AssignmentReport({
   return (
     <main className={s.container}>
       {backHref && (
-        <Link href={backHref} className={s.breadcrumb}>{backLabel}</Link>
+        <BackLink href={backHref}>{String(backLabel).replace(/^←\s*/, '')}</BackLink>
       )}
 
       {sessionMeta.scoreReportHref && sessionMeta.scoreReportHref !== backHref && (
-        <Link className={s.breadcrumb} href={sessionMeta.scoreReportHref}>← Back to ACT score report</Link>
+        <BackLink href={sessionMeta.scoreReportHref}>Back to ACT score report</BackLink>
       )}
       <header className={s.header}>
         <div className={s.headerMain}>
@@ -265,6 +268,8 @@ export function AssignmentReport({
         <ReportHero
         primary={{
           label: 'Accuracy',
+          tone: accuracyTone(accuracyPct),
+          meter: accuracyPct,
           value: accuracyPct == null ? '—' : `${accuracyPct}%`,
           sub: accuracyPct == null
             ? 'No attempts yet'
@@ -277,6 +282,7 @@ export function AssignmentReport({
         tiles={[
           {
             label: 'Questions',
+            icon: QuestionBankIcon,
             value: `${metrics.attempted} / ${metrics.total}`,
             sub: metrics.attempted < metrics.total
               ? `${metrics.total - metrics.attempted} unanswered`
@@ -284,12 +290,14 @@ export function AssignmentReport({
           },
           {
             label: 'Wrong answers',
+            icon: IncorrectIcon,
             value: String(metrics.attempted - metrics.correct),
             sub: accuracyBand(accuracyPct),
             tone: accuracyPct == null ? 'neutral' : accuracyTone(accuracyPct),
           },
           {
             label: 'Time',
+            icon: TimeSpentIcon,
             value: formatDuration(totalMs) || '—',
             sub: measuredCount > 0
               ? `Median ${formatDuration(medianMs)} per question`
@@ -304,7 +312,7 @@ export function AssignmentReport({
         <section className={s.card}>
           <div className={s.cardHead}>
             <div className={s.cardHeadMain}>
-              <h2 className={s.h2}>Daily distribution</h2>
+              <h2 className={s.h2}><IconTile icon={CalendarIcon} palette="cyan" size="md" />Daily distribution</h2>
               <p className={s.cardHint}>
                 One bar per day from the assignment&apos;s issue
                 date through today. Bar height shows attempt
@@ -322,7 +330,7 @@ export function AssignmentReport({
       {/* ---------- Weak spots + by-domain breakdown ---------- */}
       {!sessionMeta.actTestReport && weakSkills.length > 0 && (
         <section className={s.weakCard}>
-          <div className={s.weakLabel}>Weak spots</div>
+          <div className={s.weakLabel}><IconTile icon={IncorrectIcon} palette="danger" size="sm" />Weak spots</div>
           <div className={s.weakRow}>
             {weakSkills.map((sk) => (
               <span key={sk.name} className={s.weakPill}>
@@ -362,7 +370,7 @@ export function AssignmentReport({
       {metrics.byScoreBand.length > 0 && (
         <section className={s.card}>
           <div className={s.cardHead}>
-            <h2 className={s.h2}>By score band</h2>
+            <h2 className={s.h2}><IconTile icon={ScoreIcon} palette="violet" size="md" />By score band</h2>
           </div>
           <div className={s.diffRow}>
             {metrics.byScoreBand
@@ -406,7 +414,7 @@ export function AssignmentReport({
         <section className={s.card}>
           <div className={s.cardHead}>
             <div className={s.cardHeadMain}>
-              <h2 className={s.h2}>Pacing</h2>
+              <h2 className={s.h2}><IconTile icon={TimeSpentIcon} palette="gold" size="md" />Pacing</h2>
               <p className={s.cardHint}>
                 One segment per question, sized by the time spent on
                 it and colored by the result. Hover for the
@@ -473,7 +481,7 @@ export function AssignmentReport({
         <section className={`${s.card} ${s.reviewMapCard}`}>
           <div className={s.cardHead}>
             <div className={s.cardHeadMain}>
-              <h2 className={s.h2}>{questionPreview ? 'Questions' : 'Per-question review'}</h2>
+              <h2 className={s.h2}><IconTile icon={QuestionBankIcon} palette="navy" size="md" />{questionPreview ? 'Questions' : 'Per-question review'}</h2>
               <p className={s.cardHint}>
                 Every question, color-coded by difficulty with a
                 corner mark for status. Click any cell to open the
