@@ -30,6 +30,14 @@ import { PageHeader } from '@/lib/ui/PageHeader';
 import { QuestionSearch as QuestionSearchJs } from './QuestionSearch';
 import type { PracticeSuggestion, SuggestionOrder } from './practice-suggestions';
 import s from './StartInteractive.module.css';
+import { IconTile } from '@/lib/ui/IconTile';
+import {
+  ClipboardCheckIcon, FilterIcon, IncorrectIcon, MathIcon, PracticeIcon, QuestionBankIcon,
+  ReadingWritingIcon, SparklesIcon, TestIcon, TrendIcon,
+} from '@/lib/ui/icons';
+
+const SUGGESTION_ICON = { 'most-missed': IncorrectIcon, 'not-tried': QuestionBankIcon, 'warm-up': TrendIcon } as const;
+const SUGGESTION_PALETTE = { 'most-missed': 'danger', 'not-tried': 'math', 'warm-up': 'success' } as const;
 
 // QuestionSearch.jsx is untyped; its `listTagsAction = null` default
 // infers as `null`. Normalize the props once, here at the seam.
@@ -273,8 +281,8 @@ export function StartInteractive({
       />
 
       {resumeInfo && (
-        <section className={s.resumeBar} aria-label="Open session">
-          <span className={s.resumeDot} aria-hidden="true" />
+        <section className={`${s.resumeBar} ${s.resumeSession}`} aria-label="Open session">
+          <IconTile icon={PracticeIcon} palette="gold" size="md" />
           <p className={s.resumeText}>
             <strong>You have an open session</strong>
             {' · '}at question {Math.min(resumeInfo.position + 1, resumeInfo.total)} of {resumeInfo.total}
@@ -289,8 +297,8 @@ export function StartInteractive({
       )}
 
       {resumeTest && (
-        <section className={s.resumeBar} aria-label="Test in progress">
-          <span className={`${s.resumeDot} ${s.resumeDotTest}`} aria-hidden="true" />
+        <section className={`${s.resumeBar} ${s.resumeTest}`} aria-label="Test in progress">
+          <IconTile icon={TestIcon} palette="cyan" size="md" />
           <p className={s.resumeText}>
             <strong>Test in progress</strong>{' · '}{resumeTest.testName}
           </p>
@@ -302,7 +310,9 @@ export function StartInteractive({
 
       {suggestions.length > 0 && (
         <section aria-labelledby="practice-suggestions" className={s.suggestions}>
-          <h2 id="practice-suggestions" className={s.sectionHeading}>Suggested for you</h2>
+          <h2 id="practice-suggestions" className={s.sectionHeading}>
+            <IconTile icon={SparklesIcon} palette="gold" size="sm" />Suggested for you
+          </h2>
           <div className={s.suggestionGrid}>
             {suggestions.map((sug) => {
               const applied = isApplied(sug);
@@ -311,11 +321,15 @@ export function StartInteractive({
                   key={sug.id}
                   type="button"
                   className={applied ? `${s.suggestion} ${s.suggestionOn}` : s.suggestion}
+                  data-kind={sug.id}
                   aria-pressed={applied}
                   onClick={() => applySuggestion(sug)}
                 >
-                  <span className={`${s.suggestionKicker} ${s[`kicker_${sug.id}`] ?? ''}`}>
-                    {sug.kicker}
+                  <span className={s.suggestionHead}>
+                    <IconTile icon={SUGGESTION_ICON[sug.id] ?? SparklesIcon} palette={SUGGESTION_PALETTE[sug.id] ?? 'gold'} size="sm" />
+                    <span className={`${s.suggestionKicker} ${s[`kicker_${sug.id}`] ?? ''}`}>
+                      {sug.kicker}
+                    </span>
                   </span>
                   <span className={s.suggestionTitle}>{sug.title}</span>
                   <span className={s.suggestionDetail}>{sug.detail}</span>
@@ -329,6 +343,7 @@ export function StartInteractive({
       <form onSubmit={onSubmit} className={s.builder}>
         <section className={`${s.card} ${s.filters}`} aria-labelledby="practice-filters">
           <h2 id="practice-filters" className={s.sectionHeading}>
+            <IconTile icon={FilterIcon} palette="navy" size="sm" />
             {suggestions.length > 0 ? 'Or choose your own' : 'Choose what to practice'}
           </h2>
 
@@ -429,7 +444,9 @@ export function StartInteractive({
         </section>
 
         <aside ref={summaryRef} className={`${s.card} ${s.summary}`} aria-labelledby="practice-summary">
-          <h2 id="practice-summary" className={s.sectionHeading}>Your set</h2>
+          <h2 id="practice-summary" className={s.sectionHeading}>
+            <IconTile icon={ClipboardCheckIcon} palette="violet" size="sm" />Your set
+          </h2>
 
           <dl className={s.summaryList}>
             <div className={s.summaryRow}>
@@ -590,7 +607,10 @@ function DomainColumn({
   const rowClass = variant === 'math' ? s.domainRowMath : s.domainRowRw;
   return (
     <div>
-      <div className={s.filterSectionLabel}>{title}</div>
+      <div className={`${s.filterSectionLabel} ${s.filterSectionIcon}`}>
+        <IconTile icon={variant === 'math' ? MathIcon : ReadingWritingIcon} palette={variant} size="sm" />
+        {title}
+      </div>
       <div className={s.domainGroup}>
         {domains.length === 0 && <p className={s.skillsEmpty}>No domains.</p>}
         {domains.map((d) => {
