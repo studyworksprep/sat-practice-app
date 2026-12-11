@@ -384,14 +384,6 @@
   border-radius: var(--radius-lg);
 }
 
-.resumeDot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--color-gold-500);
-}
-.resumeDotTest { background: var(--color-brand-cyan-dark); }
 
 .resumeText {
   flex: 1 1 240px;
@@ -612,3 +604,15 @@
 @media (max-width: 900px) {
   .summary { position: static; }
 }
+
+/* ---------- Visual refresh: tinted resume bars, icon titles ---------- */
+.resumeSession { background: var(--tile-gold-bg); border-color: var(--tile-gold-fg); border-left-width: 4px; }
+.resumeTest { background: var(--tile-cyan-bg); border-color: var(--tile-cyan-fg); border-left-width: 4px; }
+.sectionHeading { display: flex; align-items: center; gap: var(--s2); }
+.filterSectionIcon { display: flex; align-items: center; gap: var(--s2); }
+.suggestion { border-top: 3px solid var(--suggest-fg, var(--border)); background: linear-gradient(180deg, var(--suggest-bg, var(--bg-white)) 0%, var(--bg-white) 70%); }
+.suggestion[data-kind="most-missed"] { --suggest-fg: var(--tile-danger-fg); --suggest-bg: var(--tile-danger-bg); }
+.suggestion[data-kind="not-tried"] { --suggest-fg: var(--tile-math-fg); --suggest-bg: var(--tile-math-bg); }
+.suggestion[data-kind="warm-up"] { --suggest-fg: var(--tile-success-fg); --suggest-bg: var(--tile-success-bg); }
+.suggestion:hover { border-top-color: var(--suggest-fg, var(--color-slate-400)); }
+.suggestionHead { display: flex; align-items: center; gap: var(--s2); }

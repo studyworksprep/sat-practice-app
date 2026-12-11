@@ -31,6 +31,8 @@ import type { FormEvent, ReactNode } from 'react';
 import { HelpButton } from '@/app/(student)/help/HelpButton';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import s from './StartInteractive.module.css';
+import { IconTile } from '@/lib/ui/IconTile';
+import { ClipboardCheckIcon, FilterIcon, PracticeIcon } from '@/lib/ui/icons';
 
 const MIN_SIZE = 1;
 const MAX_SIZE = 50;
@@ -206,8 +208,8 @@ export function StartInteractiveAct({
       />
 
       {resumeInfo && (
-        <section className={s.resumeBar} aria-label="Open session">
-          <span className={s.resumeDot} aria-hidden="true" />
+        <section className={`${s.resumeBar} ${s.resumeSession}`} aria-label="Open session">
+          <IconTile icon={PracticeIcon} palette="gold" size="md" />
           <p className={s.resumeText}>
             <strong>You have an open session</strong>
             {' · '}at question {Math.min(resumeInfo.position + 1, resumeInfo.total)} of {resumeInfo.total}
@@ -223,7 +225,9 @@ export function StartInteractiveAct({
 
       <form onSubmit={onSubmit} className={s.builder}>
         <section className={`${s.card} ${s.filters}`} aria-labelledby="practice-filters">
-          <h2 id="practice-filters" className={s.sectionHeading}>Choose what to practice</h2>
+          <h2 id="practice-filters" className={s.sectionHeading}>
+            <IconTile icon={FilterIcon} palette="navy" size="sm" />Choose what to practice
+          </h2>
 
           <div className={s.filterDomainCols}>
             {sections.map((sec) => (
@@ -274,7 +278,9 @@ export function StartInteractiveAct({
         </section>
 
         <aside className={`${s.card} ${s.summary}`} aria-labelledby="practice-summary">
-          <h2 id="practice-summary" className={s.sectionHeading}>Your set</h2>
+          <h2 id="practice-summary" className={s.sectionHeading}>
+            <IconTile icon={ClipboardCheckIcon} palette="violet" size="sm" />Your set
+          </h2>
 
           <dl className={s.summaryList}>
             <div className={s.summaryRow}>

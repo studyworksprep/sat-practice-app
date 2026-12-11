@@ -45,6 +45,9 @@ import type { HistoryAttempt, HistoryRow, HistorySession } from '@/lib/practice/
 import { SessionLifecycleButtons } from '../../review/SessionLifecycleButtons';
 import { TopicSelect } from './TopicSelect';
 import s from './page.module.css';
+import { IconTile } from '@/lib/ui/IconTile';
+import { ToneTile, TintTileRow } from '@/lib/ui/TintTile';
+import { AccuracyIcon, CalendarIcon, CorrectIcon, PracticeIcon, StreakIcon } from '@/lib/ui/icons';
 
 export const dynamic = 'force-dynamic';
 
@@ -172,10 +175,8 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
   const doneCorrect = allRows.filter((r) => r.completed).reduce((n, r) => n + r.correct, 0);
   const doneAccuracy = doneAttempted > 0 ? Math.round((doneCorrect / doneAttempted) * 100) : null;
   const week = weekCount ?? 0;
-  const description = [
-    `${week} session${week === 1 ? '' : 's'} this week`,
-    doneAccuracy == null ? null : `${doneAccuracy}% correct across finished sessions`,
-  ].filter(Boolean).join(' · ');
+  // The week and accuracy numbers live in the tiles below the header.
+  const description = 'Every practice set you have started, newest first.';
 
   // Links keep the other filters.
   const keep: Record<string, string> = {};
@@ -210,6 +211,20 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
         }
         actions={<Link href={startHref} className={s.primaryBtn}>New practice set</Link>}
       />
+
+      {allRows.length > 0 && (
+        <TintTileRow min={180}>
+          <ToneTile icon={StreakIcon} neutralPalette="cyan" label="This week"
+            value={week} sub={week === 1 ? 'session started' : 'sessions started'} />
+          <ToneTile icon={AccuracyIcon} label="Accuracy"
+            value={doneAccuracy == null ? '—' : `${doneAccuracy}%`}
+            sub={doneAccuracy == null ? 'Finish a session to see it' : `${doneCorrect} of ${doneAttempted} across finished sessions`}
+            tone={doneAccuracy == null ? 'neutral' : doneAccuracy >= 80 ? 'good' : doneAccuracy >= 50 ? 'ok' : 'warn'} />
+          <ToneTile icon={PracticeIcon} neutralPalette="gold" label="In progress"
+            value={openCount ?? 0} sub={(openCount ?? 0) === 0 ? 'Nothing left open' : 'Resume or submit below'}
+            href={(openCount ?? 0) > 0 && status !== 'open' ? href({ status: 'open' }) : null} action="Show" />
+        </TintTileRow>
+      )}
 
       {(allRows.length > 0 || status !== 'all' || topic) && (
         <div className={s.filters}>
@@ -253,7 +268,9 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
         <>
           {openRows.length > 0 && (
             <section className={s.block} aria-labelledby="history-open">
-              <h2 id="history-open" className={s.blockTitle}>Still open</h2>
+              <h2 id="history-open" className={s.blockTitle}>
+                <IconTile icon={PracticeIcon} palette="gold" size="sm" />Still open
+              </h2>
               <OpenList rows={openRows.slice(0, OPEN_VISIBLE)} now={now} />
               {openRows.length > OPEN_VISIBLE && (
                 <details className={s.openFold}>
@@ -271,7 +288,10 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
           {dayGroups.map((g, i) => {
             const summary = (
               <>
-                <span className={s.dayHeading}>{g.heading}</span>
+                <span className={s.dayHeading}>
+                  <IconTile icon={i === 0 ? CorrectIcon : CalendarIcon} palette={i === 0 ? 'success' : 'slate'} size="sm" />
+                  {g.heading}
+                </span>
                 <span className={s.dayMeta}>
                   {g.rows.length} finished · {g.correct} of {g.attempted} correct
                 </span>
@@ -337,7 +357,7 @@ function OpenList({ rows, now }: { rows: HistoryRow[]; now: Date }) {
     <ul className={s.list}>
       {rows.map((r) => (
         <li key={r.id} className={`${s.row} ${s.rowOpen}`}>
-          <span className={s.openDot} aria-hidden="true" />
+          <IconTile icon={PracticeIcon} palette="gold" size="sm" />
           <div className={s.rowMain}>
             <div className={s.rowTitle}>
               {r.label.title} · {questionCount(r.total)}
