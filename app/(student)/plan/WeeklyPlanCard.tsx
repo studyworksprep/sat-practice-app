@@ -8,16 +8,18 @@ import {
 } from '@/lib/ui/icons';
 import { startPlanTask } from '../dashboard/task-actions';
 import { ViewWeek } from './PlanInteractive';
+import { IconTile } from '@/lib/ui/IconTile';
+import type { TintPalette } from '@/lib/ui/TintTile';
 import s from './Plan.module.css';
 
-const activities = {
-  lesson: { name: 'lesson', icon: BookOpenIcon },
-  drill: { name: 'drill', icon: PracticeIcon },
-  review: { name: 'review', icon: ReviewIcon },
-  practice_set: { name: 'practice', icon: QuestionBankIcon },
-  full_test: { name: 'test', icon: TestIcon },
-  vocab: { name: 'vocabulary', icon: NotesIcon },
-  flashcards: { name: 'flashcards', icon: FlashcardsIcon },
+const activities: Record<string, { name: string; icon: typeof BookOpenIcon; palette: TintPalette }> = {
+  lesson: { name: 'lesson', icon: BookOpenIcon, palette: 'success' },
+  drill: { name: 'drill', icon: PracticeIcon, palette: 'cyan' },
+  review: { name: 'review', icon: ReviewIcon, palette: 'danger' },
+  practice_set: { name: 'practice', icon: QuestionBankIcon, palette: 'violet' },
+  full_test: { name: 'test', icon: TestIcon, palette: 'amber' },
+  vocab: { name: 'vocabulary', icon: NotesIcon, palette: 'gold' },
+  flashcards: { name: 'flashcards', icon: FlashcardsIcon, palette: 'pink' },
 };
 
 type Task = TodayTaskRow & { byline?: string; resumeProgress?: string };
@@ -58,8 +60,9 @@ export function WeeklyPlanCard({ week, phase, weekClosed, weekTasks, next, today
   const date = next?.scheduledDate;
   const early = !!(date && date > today && !next?.resumeHref);
   const assigned = typeof next?.payload.assignment_id === 'string';
-  const activity = next && (activities[next.taskType] ?? { name: 'task', icon: ClipboardCheckIcon });
+  const activity = next && (activities[next.taskType] ?? { name: 'task', icon: ClipboardCheckIcon, palette: 'navy' as TintPalette });
   const Icon = assigned ? ClipboardCheckIcon : activity?.icon ?? (finished && !skipped ? CorrectIcon : NotesIcon);
+  const palette: TintPalette = assigned ? 'navy' : activity?.palette ?? (finished && !skipped ? 'success' : 'slate');
   const status = next?.resumeHref ? 'In progress' : early ? 'Next scheduled' : date && date < today ? 'Catch up' : 'Up next';
   const dateLabel = date === today ? 'Due today' : date && formatDate(date, { weekday: 'short' });
   const meta = next ? [
@@ -79,7 +82,7 @@ export function WeeklyPlanCard({ week, phase, weekClosed, weekTasks, next, today
     </header>
     <WeeklyProgress week={week} tasks={weekTasks} />
     <div className={s.taskRow}>
-      <span className={s.activityIcon} aria-hidden="true"><Icon size={22} /></span>
+      <IconTile icon={Icon} palette={palette} size="lg" />
       <div className={s.taskText}>
         <span className={s.taskState}>{next ? status : 'Plan status'}</span>
         <strong>{next ? planTaskTitle(next.taskType, next.payload)

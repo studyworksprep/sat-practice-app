@@ -29,6 +29,8 @@ import {
   type SectionKey,
 } from './score-progress';
 import s from './ScoreProgressCard.module.css';
+import { IconTile } from '@/lib/ui/IconTile';
+import { ScoreIcon } from '@/lib/ui/icons';
 
 const TEST_NAME: Record<ConcordanceTest, string> = { sat: 'SAT', act: 'ACT' };
 
@@ -54,7 +56,7 @@ export function ScoreProgressCard({ records, test, target, scoresHref }: {
     <section className={`${s.card} ${tone}`} aria-labelledby="score-progress-title">
       <div className={s.head}>
         <div>
-          <h2 id="score-progress-title" className={s.title}>Score progress</h2>
+          <h2 id="score-progress-title" className={s.title}><IconTile icon={ScoreIcon} palette="gold" size="sm" />Score progress</h2>
           <p className={s.sub}>
             Every official {name} score and {name} practice test, all time. Official scores are what
             colleges see; practice tests are estimates of where you&apos;d score.

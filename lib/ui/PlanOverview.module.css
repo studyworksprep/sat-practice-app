@@ -211,7 +211,11 @@
 .phaseTabs button:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: -4px; }
 .tabPurpose { color: var(--fg2); font-size: .78rem; font-weight: 400; line-height: 1.25; }
 @media (max-width: 560px) {
-  .phaseTabs button { flex: 1 1 0; font-size: .86rem; overflow-wrap: anywhere; }
+  /* Phase names never break mid-word: the strip scrolls sideways
+     instead, and the one-line purposes give way to the names. */
+  .phaseTabs { overflow-x: auto; scrollbar-width: none; }
+  .phaseTabs button { flex: 0 0 auto; font-size: .86rem; white-space: nowrap; margin-bottom: 0; }
+  .phaseTabs .tabPurpose { display: none; }
 }
 .panelMeta { margin: var(--s3) 0; font-size: .8rem; font-weight: 600; color: var(--fg2); }
 .panelSummary { margin: 0 0 var(--s3); color: var(--fg2); font-size: .9rem; line-height: 1.5; }
