@@ -32,12 +32,17 @@ import { satisfiesActAssignmentScope, actAssignmentScopeLabel } from '@/lib/prac
 //                     assignment-creation flow doesn't have to
 //                     special-case its absence.
 
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { belongsToActSession } from '@/lib/practice-test/act-report';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
-import { formatDate, isPastDueDate } from '@/lib/formatters';
+import { formatDate, isPastDueDate, parseLocalOrIso } from '@/lib/formatters';
+import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
+import { BackLink } from '@/lib/ui/ActionLink';
+import { IconTile } from '@/lib/ui/IconTile';
+import { TintTile, TintTileRow, OfValue, accuracyPalette } from '@/lib/ui/TintTile';
+import { AccuracyIcon, LayersIcon, ProgressIcon, QuestionBankIcon, ResourceIcon, TestIcon } from '@/lib/ui/icons';
+import s from './StudentAssignment.module.css';
 import { Button } from '@/lib/ui/Button';
 import { sectionLabel } from '@/lib/practice/act-taxonomy';
 import { startAssignmentActTest, startAssignmentPractice } from './actions';
@@ -233,67 +238,88 @@ export default async function AssignmentDetailPage({ params }) {
     enrolled.completed_at == null &&
     isPastDueDate(assignment.due_date);
 
-  return (
-    <main style={{ maxWidth: 800, margin: '2rem auto', padding: '0 1.5rem', fontFamily: 'system-ui, sans-serif' }}>
-      <Link
-        href="/assignments"
-        style={{ color: 'var(--color-gray-600)', textDecoration: 'none', fontSize: '0.875rem' }}
-      >
-        ← All assignments
-      </Link>
+  const dueDays = assignment.due_date ? daysUntil(assignment.due_date) : null;
+  const typeIcon = TYPE_ICON[assignment.assignment_type] ?? QuestionBankIcon;
+  const typePalette = TYPE_PALETTE[assignment.assignment_type] ?? 'violet';
 
-      <header style={{ marginTop: '1rem' }}>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.25rem' }}>
-          {title}
-        </h1>
-        {assignment.description && (
-          <p style={{ color: 'var(--color-gray-600)', marginTop: 0 }}>{assignment.description}</p>
-        )}
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.875rem', color: 'var(--color-gray-500)', marginTop: '0.5rem' }}>
-          {teacherName && <span>Assigned by {teacherName}</span>}
-          {assignment.due_date && (
-            <span style={{ color: isOverdue ? 'var(--color-red-700)' : undefined }}>
-              Due {formatDate(assignment.due_date)}{isOverdue ? ' (overdue)' : ''}
-            </span>
-          )}
-          {enrolled.completed_at && (
-            <span style={{ color: 'var(--color-green-700)', fontWeight: 600 }}>
-              Completed {formatDate(enrolled.completed_at)}
-            </span>
-          )}
+  return (
+    <main className={s.container}>
+      <BackLink href="/assignments">All assignments</BackLink>
+
+      <header className={s.hero}>
+        <IconTile icon={typeIcon} palette={typePalette} size="lg" />
+        <div className={s.heroText}>
+          <div className={s.eyebrow}>{teacherName ? `Assigned by ${teacherName}` : 'Assignment'}</div>
+          <h1 className={s.h1}>{title}</h1>
+          <div className={s.metaRow}>
+            <AssignmentTypeBadge type={assignment.assignment_type} />
+            {assignment.due_date && (
+              <span className={`${s.duePill} ${enrolled.completed_at ? s.dueDone : isOverdue ? s.dueLate : dueDays != null && dueDays <= 2 ? s.dueSoon : ''}`}>
+                {isOverdue ? 'Overdue' : 'Due'} {formatDate(assignment.due_date)}
+                {!enrolled.completed_at && dueDays != null && <span className={s.dueWhen}> · {relativeDays(dueDays)}</span>}
+              </span>
+            )}
+            {enrolled.completed_at && (
+              <span className={s.donePill}>✓ Completed {formatDate(enrolled.completed_at)}</span>
+            )}
+          </div>
+          {assignment.description && <p className={s.note}>{assignment.description}</p>}
         </div>
       </header>
 
-      <section style={{ marginTop: '1.5rem' }}>
-        {(assignment.assignment_type === 'questions'
-          || assignment.assignment_type === 'lesson_pack') && (
-          <QuestionsView
-            assignment={assignment}
-            rows={questionRows ?? []}
-            completed={enrolled.completed_at != null}
-            latestSessionId={latestSession?.id ?? null}
-            testType={assignment.test_type === 'act' ? 'act' : 'sat'}
-          />
-        )}
-        {assignment.assignment_type === 'practice_test' && (
-          <PracticeTestView assignment={assignment} actResultsHref={actResultsHref} defaultTimeMultiplier={defaultTimeMultiplier} />
-        )}
-        {assignment.assignment_type === 'lesson' && (
-          <LessonView assignment={assignment} completed={Boolean(enrolled.completed_at)} />
-        )}
-      </section>
+      {(assignment.assignment_type === 'questions'
+        || assignment.assignment_type === 'lesson_pack') && (
+        <QuestionsView
+          assignment={assignment}
+          rows={questionRows ?? []}
+          completed={enrolled.completed_at != null}
+          latestSessionId={latestSession?.id ?? null}
+          testType={assignment.test_type === 'act' ? 'act' : 'sat'}
+        />
+      )}
+      {assignment.assignment_type === 'practice_test' && (
+        <PracticeTestView assignment={assignment} actResultsHref={actResultsHref} defaultTimeMultiplier={defaultTimeMultiplier} />
+      )}
+      {assignment.assignment_type === 'lesson' && (
+        <LessonView assignment={assignment} completed={Boolean(enrolled.completed_at)} />
+      )}
     </main>
   );
 }
 
+const TYPE_ICON = {
+  questions: QuestionBankIcon,
+  lesson_pack: LayersIcon,
+  lesson: ResourceIcon,
+  practice_test: TestIcon,
+};
+const TYPE_PALETTE = { questions: 'violet', lesson_pack: 'success', lesson: 'success', practice_test: 'amber' };
+
+function daysUntil(dateStr) {
+  const due = parseLocalOrIso(dateStr);
+  const now = new Date();
+  const dueDay = Date.UTC(due.getFullYear(), due.getMonth(), due.getDate());
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((dueDay - today) / 86_400_000);
+}
+
+function relativeDays(days) {
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days > 1) return `in ${days} days`;
+  if (days === -1) return '1 day ago';
+  return `${-days} days ago`;
+}
+
 function QuestionsView({ assignment, rows, completed, latestSessionId, testType = 'sat' }) {
   if (rows.length === 0) {
-    return <p style={{ color: 'var(--color-gray-500)' }}>This assignment has no questions.</p>;
+    return <p className={s.empty}>This assignment has no questions.</p>;
   }
 
   const doneCount = rows.filter((r) => r.is_done).length;
   const correctCount = rows.filter((r) => r.is_done && r.is_correct).length;
   const total = rows.length;
+  const accuracyPct = doneCount > 0 ? Math.round((correctCount / doneCount) * 100) : null;
 
   // Once the assignment has been submitted at least once, the
   // primary CTA flips to "View report" and "Redo" sits next to
@@ -310,62 +336,67 @@ function QuestionsView({ assignment, rows, completed, latestSessionId, testType 
 
   return (
     <>
-      <section style={{
-        display: 'flex', gap: '1.5rem', alignItems: 'center', flexWrap: 'wrap',
-        padding: '1rem', background: 'var(--color-gray-50)', border: '1px solid var(--color-gray-200)', borderRadius: 8,
-      }}>
-        <Stat label="Progress" value={`${doneCount} / ${total}`} />
-        {doneCount > 0 && (
-          <Stat label="Accuracy" value={`${Math.round((correctCount / doneCount) * 100)}%`} />
-        )}
-        <div style={{ flex: 1 }} />
-        {completed && latestSessionId && (
-          <Button href={`/practice/review/${latestSessionId}`}>
-            View report
-          </Button>
-        )}
+      <TintTileRow>
+        <TintTile
+          icon={ProgressIcon}
+          palette={completed ? 'success' : 'navy'}
+          label="Progress"
+          value={<OfValue value={doneCount} of={total} />}
+          meter={Math.round((doneCount / total) * 100)}
+          sub={completed ? 'Submitted' : doneCount === 0 ? 'Not started yet' : `${total - doneCount} to go`}
+        />
+        <TintTile
+          icon={AccuracyIcon}
+          palette={accuracyPalette(accuracyPct)}
+          label="Accuracy"
+          value={accuracyPct == null ? '—' : `${accuracyPct}%`}
+          sub={accuracyPct == null ? 'Answer a question to see it' : `${correctCount} of ${doneCount} correct`}
+          emphasis={accuracyPct != null}
+        />
+      </TintTileRow>
+
+      <div className={s.actions}>
         <StartAssignmentButton
           assignmentId={assignment.id}
           label={startLabel}
           disabled={false}
           startAction={startAssignmentPractice}
         />
-      </section>
+        {completed && latestSessionId && (
+          <Button href={`/practice/review/${latestSessionId}`} variant="secondary">
+            View report
+          </Button>
+        )}
+      </div>
 
-      <ul style={{ listStyle: 'none', padding: 0, margin: '1rem 0 0 0', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-        {rows.map((r) => (
-          <li key={r.question_id} style={{
-            display: 'flex', alignItems: 'center', gap: '0.75rem',
-            padding: '0.5rem 0.75rem', borderRadius: 6,
-            background: r.is_done ? (r.is_correct ? 'var(--color-emerald-50)' : 'var(--color-red-50)') : 'transparent',
-          }}>
-            <span style={{
-              width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '0.75rem', fontWeight: 700, flexShrink: 0,
-              background: r.is_done ? (r.is_correct ? 'var(--color-emerald-500)' : 'var(--color-red-500)') : 'var(--color-gray-200)',
-              color: r.is_done ? 'var(--color-white)' : 'var(--color-gray-500)',
-            }}>
-              {r.is_done ? (r.is_correct ? '✓' : '✗') : r.ordinal}
-            </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>{r.domain_name ?? 'Question'}</span>
-              {r.skill_name && (
-                <span style={{ color: 'var(--color-gray-500)', fontSize: '0.8rem', marginLeft: '0.5rem' }}>
-                  {r.skill_name}
+      <section className={s.card}>
+        <h2 className={s.cardTitle}>
+          <IconTile icon={QuestionBankIcon} palette="violet" size="md" />
+          Questions
+          <span className={s.count}>{total}</span>
+        </h2>
+        <ol className={s.qList}>
+          {rows.map((r) => {
+            const tone = r.is_done ? (r.is_correct ? s.qCorrect : s.qWrong) : '';
+            return (
+              <li key={r.question_id} className={`${s.qRow} ${tone}`}>
+                <span className={s.qMark}>
+                  {r.is_done ? (r.is_correct ? '✓' : '✗') : r.ordinal}
                 </span>
-              )}
-            </div>
-            {r.difficulty != null && (
-              <span style={{
-                fontSize: '0.7rem', padding: '0.1rem 0.4rem', borderRadius: 999,
-                background: difficultyColor(r.difficulty, testType), color: 'white',
-              }}>
-                {difficultyLabel(r.difficulty, testType)}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
+                <div className={s.qInfo}>
+                  <span className={s.qDomain}>{r.domain_name ?? 'Question'}</span>
+                  {r.skill_name && <span className={s.qSkill}>{r.skill_name}</span>}
+                </div>
+                {r.difficulty != null && (
+                  <span className={s.qDiff} style={{ background: difficultyColor(r.difficulty, testType) }}>
+                    {difficultyLabel(r.difficulty, testType)}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
     </>
   );
 }
@@ -377,20 +408,15 @@ function PracticeTestView({ assignment, actResultsHref = null, defaultTimeMultip
   // latest completed attempt of the form since the assignment.
   if (assignment.test_type === 'act') {
     return (
-      <section style={{
-        padding: '1.5rem', border: '1px solid var(--color-gray-200)', borderRadius: 8,
-        display: 'flex', flexDirection: 'column', gap: '0.75rem',
-      }}>
-        <h2 style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600 }}>
+      <section className={`${s.card} ${s.launchCard}`}>
+        <h2 className={s.cardTitle}>
+          <IconTile icon={TestIcon} palette="amber" size="md" />
           {assignment.act_source_test ? actTestAssignmentTitle(assignment.act_source_test, assignment.title) : assignment.title ?? 'ACT practice test'}
         </h2>
-        <div style={{ fontSize: '0.875rem', color: 'var(--color-gray-500)' }}>
+        <p className={s.cardHint}>
           ACT practice test · {actAssignmentScopeLabel(assignment.filter_criteria?.sections)} · official time limits.
-        </div>
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          {actResultsHref && (
-            <Button href={actResultsHref}>View results</Button>
-          )}
+        </p>
+        <div className={s.actions}>
           <StartAssignmentButton
             assignmentId={assignment.id}
             label={actResultsHref ? 'Take it again' : 'Start practice test'}
@@ -398,6 +424,9 @@ function PracticeTestView({ assignment, actResultsHref = null, defaultTimeMultip
             defaultTimeMultiplier={defaultTimeMultiplier}
             startAction={startAssignmentActTest}
           />
+          {actResultsHref && (
+            <Button href={actResultsHref} variant="secondary">View results</Button>
+          )}
         </div>
       </section>
     );
@@ -413,27 +442,17 @@ function PracticeTestView({ assignment, actResultsHref = null, defaultTimeMultip
     : `/practice/test/${assignment.practice_test_id}`;
 
   return (
-    <section style={{
-      padding: '1.5rem', border: '1px solid var(--color-gray-200)', borderRadius: 8,
-      display: 'flex', flexDirection: 'column', gap: '0.75rem',
-    }}>
-      <h2 style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600 }}>
+    <section className={`${s.card} ${s.launchCard}`}>
+      <h2 className={s.cardTitle}>
+        <IconTile icon={TestIcon} palette="amber" size="md" />
         {pt?.name ?? 'Practice Test'}
       </h2>
-      {pt?.code && (
-        <div style={{ fontSize: '0.875rem', color: 'var(--color-gray-500)' }}>Code: {pt.code}</div>
-      )}
-      {sections && sections !== 'both' && (
-        <div style={{ fontSize: '0.875rem', color: 'var(--color-gray-500)' }}>
-          Section: {sections.toUpperCase()} only
-        </div>
-      )}
-      <Button
-        href={launchHref}
-        style={{ alignSelf: 'flex-start' }}
-      >
-        Launch practice test
-      </Button>
+      <p className={s.cardHint}>
+        {[pt?.code ? `Code ${pt.code}` : null, sections && sections !== 'both' ? `${sections.toUpperCase()} section only` : 'Full test'].filter(Boolean).join(' · ')}
+      </p>
+      <div className={s.actions}>
+        <Button href={launchHref}>Launch practice test</Button>
+      </div>
     </section>
   );
 }
@@ -441,37 +460,23 @@ function PracticeTestView({ assignment, actResultsHref = null, defaultTimeMultip
 function LessonView({ assignment, completed }) {
   const lesson = assignment.lesson;
   return (
-    <section style={{
-      padding: '1.5rem', border: '1px solid var(--color-gray-200)', borderRadius: 8,
-      display: 'flex', flexDirection: 'column', gap: '0.75rem',
-    }}>
-      <h2 style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600 }}>
+    <section className={`${s.card} ${s.launchCard} ${s.lessonCard}`}>
+      <h2 className={s.cardTitle}>
+        <IconTile icon={ResourceIcon} palette="success" size="md" />
         {lesson?.title ?? 'Lesson'}
       </h2>
-      {lesson?.description && (
-        <p style={{ color: 'var(--color-gray-600)', margin: 0 }}>{lesson.description}</p>
-      )}
-      {completed && assignment.lesson_id && (
-        <Button href={`/learn/${assignment.lesson_id}/report`} style={{ alignSelf: 'flex-start' }}>View report</Button>
-      )}
+      {lesson?.description && <p className={s.cardHint}>{lesson.description}</p>}
       {assignment.lesson_id && (
-        <Button
-          href={`/learn/${assignment.lesson_id}`}
-          style={{ alignSelf: 'flex-start' }}
-        >
-          Open lesson
-        </Button>
+        <div className={s.actions}>
+          <Button href={`/learn/${assignment.lesson_id}`}>
+            {completed ? 'Open lesson again' : 'Open lesson'}
+          </Button>
+          {completed && (
+            <Button href={`/learn/${assignment.lesson_id}/report`} variant="secondary">View report</Button>
+          )}
+        </div>
       )}
     </section>
-  );
-}
-
-function Stat({ label, value }) {
-  return (
-    <div>
-      <div style={{ fontSize: '0.75rem', color: 'var(--color-gray-500)' }}>{label}</div>
-      <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{value}</div>
-    </div>
   );
 }
 

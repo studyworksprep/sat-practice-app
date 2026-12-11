@@ -427,3 +427,58 @@
   min-width: 84px;
   text-align: right;
 }
+
+/* ---------- Visual refresh (2026-12): icon titles, typed cards, buttons ---------- */
+.sectionTitle { display: flex; align-items: center; gap: 10px; }
+
+.pendingCard {
+  --type-fg: var(--tile-violet-fg);
+  position: relative;
+  border-left: 4px solid var(--type-fg);
+  padding-bottom: 52px;
+}
+.pendingCard[data-type='lesson'],
+.pendingCard[data-type='lesson_pack'] { --type-fg: var(--color-emerald-700); }
+.pendingCard[data-type='practice_test'] { --type-fg: var(--color-orange-700); }
+.pendingLate { background: color-mix(in oklab, var(--tile-danger-bg) 25%, var(--card)); }
+.progressBar { background: var(--type-fg, var(--color-app-accent)); }
+
+.startPill {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-app-primary);
+  color: var(--color-white);
+  font-size: 13px;
+  font-weight: 700;
+}
+.pendingCard:hover .startPill { background: var(--color-app-primary-hover); }
+
+.completedFooter {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  margin-top: auto;
+  padding: 5px 10px 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--color-app-primary) 35%, transparent);
+  color: var(--color-app-primary);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+
+/* Phone: two stat tiles per row; the card title takes its own line
+   under the type badge and due date instead of squeezing between. */
+@media (max-width: 560px) {
+  .statsStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cardTop { flex-wrap: wrap; row-gap: var(--s2); }
+  .cardTop > .cardTitle { order: 3; flex-basis: 100%; }
+  .cardTop > .dueOn, .cardTop > .dueOverdue { margin-left: auto; }
+}

@@ -1,3 +1,5 @@
+import { ToneTile } from '@/lib/ui/TintTile';
+import { GoalIcon, ScoreIcon, TestIcon, TrendIcon } from '@/lib/ui/icons';
 import { resolveTestType } from '@/lib/practice/test-type-server';
 import { assessActQuestions } from '@/lib/practice/act-format-detection';
 import { loadActFormQuestions } from '@/lib/practice/load-act-form-questions';
@@ -276,7 +278,7 @@ function StatsStrip({ stats }) {
 
   return (
     <div className={s.statsStrip}>
-      <StatTile
+      <ToneTile icon={TestIcon}
         label="Tests taken"
         value={stats.taken}
         sub={stats.taken === 0
@@ -286,7 +288,7 @@ function StatsStrip({ stats }) {
             : 'Full-length practice'}
         tone="neutral"
       />
-      <StatTile
+      <ToneTile icon={ScoreIcon}
         label="Latest composite"
         value={stats.latestComposite == null
           ? '—'
@@ -300,7 +302,7 @@ function StatsStrip({ stats }) {
               : `↓ ${Math.abs(stats.delta)} from previous`}
         tone={trendTone}
       />
-      <StatTile
+      <ToneTile icon={GoalIcon}
         label="Best composite"
         value={stats.bestComposite == null
           ? '—'
@@ -308,7 +310,7 @@ function StatsStrip({ stats }) {
         sub={stats.bestSub ?? 'Your personal best'}
         tone="neutral"
       />
-      <StatTile
+      <ToneTile icon={TrendIcon}
         label="Trend"
         value={stats.delta == null
           ? '—'
@@ -326,16 +328,6 @@ function StatsStrip({ stats }) {
               : 'Flat — push for a new personal best'}
         tone={trendTone}
       />
-    </div>
-  );
-}
-
-function StatTile({ label, value, sub, tone }) {
-  return (
-    <div className={`${s.statTile} ${s[`statTile_${tone}`] ?? ''}`}>
-      <div className={s.statLabel}>{label}</div>
-      <div className={s.statValue}>{value}</div>
-      {sub && <div className={s.statSub}>{sub}</div>}
     </div>
   );
 }
