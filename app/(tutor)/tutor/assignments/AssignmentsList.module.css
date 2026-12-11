@@ -52,7 +52,7 @@
   color: var(--color-app-accent);
 }
 
-/* ---------- Stats strip ---------- */
+/* ---------- Stats strip: tinted tiles, as on the tutor dashboard ---------- */
 
 .statsStrip {
   display: grid;
@@ -61,37 +61,67 @@
 }
 
 .statTile {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: 16px 18px;
+  --tint-bg: var(--tile-slate-bg);
+  --tint-fg: var(--tile-slate-fg);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--tint-bg) 55%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--tint-fg) 16%, transparent);
+  border-top: 3px solid var(--tint-fg);
+  color: var(--fg1);
+  text-decoration: none;
 }
+.tint_navy    { --tint-bg: var(--tile-navy-bg);    --tint-fg: var(--tile-navy-fg); }
+.tint_violet  { --tint-bg: var(--tile-violet-bg);  --tint-fg: var(--tile-violet-fg); }
+.tint_success { --tint-bg: var(--tile-success-bg); --tint-fg: var(--tile-success-fg); }
+.tint_danger  { --tint-bg: var(--tile-danger-bg);  --tint-fg: var(--tile-danger-fg); }
+.tint_slate   { --tint-bg: var(--tile-slate-bg);   --tint-fg: var(--tile-slate-fg); }
 
-.statLabel {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--fg3);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.statTileLink {
+  transition: transform var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
 }
+.statTileLink:hover { color: var(--fg1); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.statTileLink:focus-visible { outline: 2px solid var(--tint-fg); outline-offset: 2px; }
 
+.statHead { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.statLabel { font-size: 13px; font-weight: 600; color: var(--fg2); }
 .statValue {
   font-size: 28px;
   font-weight: 750;
+  line-height: 1.1;
   letter-spacing: -0.01em;
-  color: var(--fg1);
+  color: var(--color-navy-900);
   font-variant-numeric: tabular-nums;
 }
-
-.statSub { font-size: 11px; color: var(--fg3); margin-top: 2px; }
-
-.statTile_good   .statValue { color: var(--color-diff-easy-fg); }
-.statTile_warn   .statValue { color: var(--color-diff-hard-fg); }
-.statTile_neutral .statValue { color: var(--fg1); }
+.statValueAlert { color: var(--tint-fg); }
+.statMeter {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tint-fg) 14%, var(--card));
+  overflow: hidden;
+}
+.statMeterFill { display: block; height: 100%; border-radius: 999px; background: var(--tint-fg); }
+.statFoot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: auto; }
+.statSub { font-size: 12px; color: var(--fg3); }
+.statGo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 3px 8px 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  border: 1px solid color-mix(in oklab, var(--tint-fg) 30%, transparent);
+  color: var(--tint-fg);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.statTileLink:hover .statGo { background: var(--tint-fg); color: var(--color-white); border-color: var(--tint-fg); }
 
 /* ---------- Section ---------- */
 
@@ -121,23 +151,42 @@
   color: var(--fg3);
 }
 
-.sectionNav { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* Active / Reviewed / Archived — a segmented pill, as on the dashboard. */
+.sectionNav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-slate-100);
+}
 .sectionNav a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 8px 0 14px;
+  border-radius: var(--radius-pill);
   color: var(--fg2);
-  background: var(--card);
   font-size: 14px;
   font-weight: 650;
   text-decoration: none;
 }
-.sectionNav a:hover { border-color: var(--color-app-accent); }
-.sectionNav a[aria-current="page"] { background: var(--color-app-primary); color: white; }
-.sectionNav span { font-variant-numeric: tabular-nums; }
+.sectionNav a:hover { color: var(--fg1); }
+.sectionNav a:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: 2px; }
+.sectionNav a[aria-current="page"] { background: var(--color-app-primary); color: var(--color-white); box-shadow: var(--shadow-sm); }
+.navCount {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--fg2);
+  font-size: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.sectionNav a[aria-current="page"] .navCount { background: color-mix(in srgb, var(--color-white) 22%, transparent); color: var(--color-white); }
 
 /* ---------- Cards ---------- */
 
@@ -150,23 +199,32 @@
 }
 
 .assignCard {
+  --type-fg: var(--tile-slate-fg);
   display: flex;
   flex-direction: column;
   gap: 8px;
   background: var(--card);
   border: 1px solid var(--border);
+  border-left: 4px solid var(--type-fg);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  padding: 14px 18px;
+  padding: 14px 18px 14px 16px;
   text-decoration: none;
   color: inherit;
-  transition: all var(--dur-fast) var(--ease-std);
+  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
 }
+/* The left edge carries the type's color, matching AssignmentTypeBadge. */
+.assignCard[data-type="questions"]     { --type-fg: var(--tile-violet-fg); }
+.assignCard[data-type="lesson"],
+.assignCard[data-type="lesson_pack"]   { --type-fg: var(--color-emerald-700); }
+.assignCard[data-type="practice_test"] { --type-fg: var(--color-orange-700); }
 .assignCard:hover {
-  border-color: var(--color-app-accent);
+  border-color: var(--border-strong);
+  border-left-color: var(--type-fg);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--color-gray-800) 7%, transparent);
   color: inherit;
 }
+.assignCard:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: 2px; }
 
 .assignCardArchived {
   background: var(--color-slate-50);
@@ -182,15 +240,15 @@
 
 .archiveBtn {
   position: absolute;
-  top: 10px;
-  right: 12px;
+  top: 12px;
+  right: 14px;
   background: var(--card);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-pill);
   color: var(--fg2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 4px 12px;
   cursor: pointer;
   transition:
     background var(--dur-fast) var(--ease-std),
@@ -225,42 +283,43 @@
 
 .assignTitle {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--fg1);
   min-width: 0;
+}
+
+.assignMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--s3);
 }
 
 .assignStudent {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--color-app-accent);
+  font-weight: 650;
+  color: var(--color-navy-900);
   white-space: nowrap;
-  flex-shrink: 0;
 }
-
-.assignStudentDot { color: var(--fg3); font-weight: 400; }
 
 .assignGroupTag {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--fg3);
-  background: var(--color-slate-100);
-  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--tile-navy-fg);
+  background: var(--tile-navy-bg);
+  padding: 3px 10px;
   border-radius: var(--radius-pill);
   white-space: nowrap;
-  flex-shrink: 0;
 }
 
-.assignSub {
-  font-size: 13px;
-  color: var(--fg2);
-  margin-top: -2px;
-}
+.assignSub { font-size: 13px; color: var(--fg3); }
+.assignNotice { font-size: 12px; color: var(--fg3); }
 
 .reviewedUnfinished {
   font-size: 12px;
@@ -277,10 +336,40 @@
 
 .completionText {
   font-size: 12px;
+  font-weight: 600;
   color: var(--fg3);
   white-space: nowrap;
   flex-shrink: 0;
 }
+.state_done { color: var(--tile-success-fg); }
+.state_progress { color: var(--tile-math-fg); }
+.state_new { color: var(--fg3); }
+.footerSpacer { flex: 1; }
+
+/* The row's button, as on the student profile: green for a finished
+   report, blue for work in progress, navy for a group to open. */
+.rowAction {
+  --act-bg: var(--tile-navy-bg);
+  --act-fg: var(--tile-navy-fg);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 4px 10px 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--act-bg);
+  color: var(--act-fg);
+  border: 1px solid color-mix(in oklab, var(--act-fg) 28%, transparent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.rowAction_done     { --act-bg: var(--tile-success-bg); --act-fg: var(--tile-success-fg); }
+.rowAction_progress { --act-bg: var(--tile-math-bg);    --act-fg: var(--tile-math-fg); }
+.assignCard:hover .rowAction { background: var(--act-fg); color: var(--color-white); border-color: var(--act-fg); }
 .completionText strong {
   color: var(--fg1);
   font-weight: 700;
@@ -289,6 +378,7 @@
 
 .completionBar {
   flex: 1;
+  min-width: 60px;
   height: 6px;
   background: var(--color-slate-100);
   border-radius: 999px;
@@ -296,21 +386,21 @@
 }
 .completionBarFill {
   height: 100%;
-  background: var(--color-app-accent);
+  background: var(--tile-math-fg);
   border-radius: 999px;
 }
-.completionBarFillDone { background: var(--color-diff-easy-fg); }
+.completionBarFillDone { background: var(--tile-success-fg); }
 
 .dueOn,
 .dueOverdue {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
 }
-.dueOn { color: var(--fg3); }
-.dueOverdue { color: var(--color-diff-hard-fg); }
+.dueOn { background: var(--tile-cyan-bg); color: var(--tile-cyan-fg); }
+.dueOverdue { background: var(--tile-danger-bg); color: var(--tile-danger-fg); }
 
 /* ---------- Empty state ---------- */
 
@@ -330,3 +420,18 @@
 }
 
 .emptyBody { font-size: 13px; color: var(--fg3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .statTileLink, .assignCard, .rowAction { transition: none; }
+  .statTileLink:hover { transform: none; }
+}
+
+@media (max-width: 600px) {
+  .container { padding: var(--s4); }
+  .statsStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .statTile { padding: 12px; }
+  .statValue { font-size: 24px; }
+  .statFoot { flex-wrap: wrap; }
+  .assignFooter { flex-wrap: wrap; }
+  .completionText { white-space: normal; flex: 1 1 100%; }
+}
