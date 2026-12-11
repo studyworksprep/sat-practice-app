@@ -362,3 +362,15 @@
 }
 
 .emptyBody { font-size: 13px; color: var(--fg3); }
+
+/* ---------- Visual refresh (2026-12): header card ---------- */
+.container > a:first-child { justify-self: start; }
+.header {
+  padding: 20px 22px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in oklab, var(--tile-navy-bg) 70%, var(--card)) 0%, var(--card) 70%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.headerName { display: flex; align-items: center; gap: 14px; }
+.headerName .h1, .headerName h1 { margin: 0; }

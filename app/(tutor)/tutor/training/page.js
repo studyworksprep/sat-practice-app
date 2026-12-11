@@ -9,6 +9,8 @@
 // them under the explicit "Train" context so a teacher's own
 // stats never bleed into their /tutor/* presentation surface.
 
+import { ToneTile } from '@/lib/ui/TintTile';
+import { AccuracyIcon, QuestionBankIcon, ReviewIcon, StreakIcon } from '@/lib/ui/icons';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ActionLink } from '@/lib/ui/ActionLink';
@@ -361,21 +363,23 @@ export default async function TutorTrainingDashboardPage() {
       </section>
 
       <section className={s.statsRow}>
-        <StatTile label="Questions attempted" value={total.toLocaleString()} />
-        <StatTile
+        <ToneTile icon={QuestionBankIcon} label="Questions attempted" value={total.toLocaleString()} />
+        <ToneTile icon={AccuracyIcon}
           label="Accuracy"
           value={accuracy == null ? '—' : `${accuracy}%`}
           tone={accTone(accuracy)}
         />
-        <StatTile label="This week" value={(weekAttempts ?? 0).toLocaleString()} />
-        <StatTile
+        <ToneTile icon={StreakIcon} label="This week" value={(weekAttempts ?? 0).toLocaleString()} />
+        <ToneTile icon={ReviewIcon}
           label="Weak queue"
           value={weakQueue.length}
           sub={
             weakQueue.length === 0
               ? 'Nothing to drill yet'
-              : 'Drill them in Review →'
+              : 'Questions to drill'
           }
+          href={weakQueue.length > 0 ? '/tutor/training/review' : null}
+          action="Review"
           tone={weakQueue.length > 0 ? 'warn' : 'neutral'}
         />
       </section>
@@ -497,17 +501,6 @@ export default async function TutorTrainingDashboardPage() {
 }
 
 // ──────────────────────────────────────────────────────────────
-
-function StatTile({ label, value, sub, tone = 'neutral' }) {
-  const cls = `${s.statCard} ${s[`statCard_${tone}`] ?? ''}`;
-  return (
-    <div className={cls}>
-      <div className={s.statValue}>{value}</div>
-      <div className={s.statLabel}>{label}</div>
-      {sub && <div className={s.statSub}>{sub}</div>}
-    </div>
-  );
-}
 
 function kindLabel(kind) {
   if (kind === 'assignment') return 'Assignment';

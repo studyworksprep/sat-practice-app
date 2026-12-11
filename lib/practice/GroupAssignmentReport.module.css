@@ -405,3 +405,36 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ---------- Visual refresh (2026-12): header card, icon titles ---------- */
+
+.container > a:first-child { justify-self: start; }
+
+.header {
+  padding: 20px 22px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in oklab, var(--tile-navy-bg) 70%, var(--card)) 0%, var(--card) 70%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  align-items: center;
+}
+
+.h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.weakCard {
+  background: color-mix(in oklab, var(--tile-danger-bg) 30%, var(--card));
+  border-color: color-mix(in oklab, var(--tile-danger-fg) 18%, transparent);
+}
+.weakLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tile-danger-fg);
+}
+
+/* One subject only: let its breakdown card use the full row. */
+.cardRow:has(> :only-child) { grid-template-columns: 1fr; }

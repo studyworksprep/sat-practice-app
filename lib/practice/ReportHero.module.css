@@ -1,7 +1,6 @@
 /* =============================================================
    Shared hero block for assignment / practice-session reports.
-   Visual rhythm matches TestResultsInteractive (compositeCard +
-   sectionTile pair) so all three report surfaces read the same.
+   Tinted with the tile tokens the tutor dashboard uses.
 ============================================================= */
 
 .wrap {
@@ -10,34 +9,32 @@
   gap: var(--s3);
 }
 
-/* ---------- Hero card (mirrors TestResults compositeCard) ---------- */
+.tint_navy    { --tint-bg: var(--tile-navy-bg);    --tint-fg: var(--tile-navy-fg); }
+.tint_success { --tint-bg: var(--tile-success-bg); --tint-fg: var(--tile-success-fg); }
+.tint_amber   { --tint-bg: var(--tile-amber-bg);   --tint-fg: var(--tile-amber-fg); }
+.tint_danger  { --tint-bg: var(--tile-danger-bg);  --tint-fg: var(--tile-danger-fg); }
+
+/* ---------- Hero card ---------- */
 
 .hero {
-  background: linear-gradient(135deg, var(--color-white) 0%, var(--color-paper-50) 100%);
-  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 28px;
   border-radius: 14px;
-  padding: 28px 32px;
-  position: relative;
-  overflow: hidden;
+  background: linear-gradient(120deg, color-mix(in oklab, var(--tint-bg) 80%, var(--card)) 0%, var(--card) 75%);
+  border: 1px solid color-mix(in oklab, var(--tint-fg) 22%, transparent);
+  border-left: 5px solid var(--tint-fg);
   box-shadow: var(--shadow-sm);
 }
-.hero::before {
-  content: "";
-  position: absolute;
-  left: 32px; top: 26px;
-  width: 40px; height: 3px;
-  background: var(--color-gold-500);
-  border-radius: 2px;
-}
+.heroBody { flex: 1; min-width: 0; display: grid; gap: 6px; }
 
 .heroLabel {
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--fg3);
-  margin-bottom: var(--s3);
-  margin-top: var(--s3);
+  color: var(--tint-fg);
 }
 
 .heroValueRow {
@@ -48,18 +45,27 @@
 }
 
 .heroValue {
-  font-size: 56px;
+  font-size: 52px;
   font-weight: 750;
   line-height: 1;
   letter-spacing: -0.02em;
-  color: var(--fg1);
+  color: var(--color-navy-900, var(--fg1));
   font-variant-numeric: tabular-nums;
 }
 
 .heroSub {
-  font-size: 13px;
-  color: var(--fg3);
+  font-size: 14px;
+  color: var(--fg2);
 }
+
+.heroMeter {
+  max-width: 420px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tint-fg) 14%, var(--card));
+  overflow: hidden;
+}
+.heroMeter span { display: block; height: 100%; border-radius: 999px; background: var(--tint-fg); }
 
 /* ---------- Supporting tile row ---------- */
 
@@ -70,39 +76,37 @@
 }
 
 .tile {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--tint-bg) 55%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--tint-fg) 16%, transparent);
+  border-top: 3px solid var(--tint-fg);
 }
 
-.tileLabel {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--fg3);
-}
+.tileHead { display: flex; align-items: center; gap: 8px; }
+.tileLabel { font-size: 13px; font-weight: 600; color: var(--fg2); }
 
 .tileValue {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 1.1;
   letter-spacing: -0.01em;
-  color: var(--fg1);
+  color: var(--color-navy-900, var(--fg1));
   font-variant-numeric: tabular-nums;
 }
+/* A toned tile (good / ok / bad) colors its number too. */
+.tileToned .tileValue { color: var(--tint-fg); }
 
 .tileSub {
   font-size: 12px;
   color: var(--fg3);
 }
 
-/* Tone modifiers for the headline number on a tile (e.g. an
-   accuracy mini-tile that should glow green when high). */
-.toneGood .tileValue { color: var(--color-emerald-700); }
-.toneOk   .tileValue { color: var(--color-amber-700); }
-.toneBad  .tileValue { color: var(--color-red-700); }
+@media (max-width: 600px) {
+  .hero { padding: 18px; gap: 14px; }
+  .heroValue { font-size: 40px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

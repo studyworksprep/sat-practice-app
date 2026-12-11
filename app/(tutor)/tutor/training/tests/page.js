@@ -11,6 +11,8 @@
 // owns the hub framing and the launch entry, the rest of the
 // per-test flow is shared infra.
 
+import { ToneTile } from '@/lib/ui/TintTile';
+import { GoalIcon, ScoreIcon, TestIcon, TrendIcon } from '@/lib/ui/icons';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ActionLink, ArrowIcon, actionLinkClass } from '@/lib/ui/ActionLink';
@@ -195,12 +197,12 @@ function StatsStrip({ stats }) {
     : 'neutral';
   return (
     <div className={s.statsStrip}>
-      <StatTile
+      <ToneTile icon={TestIcon}
         label="Tests taken"
         value={stats.taken}
         sub={stats.taken === 0 ? 'First one is waiting for you' : 'Full-length practice'}
       />
-      <StatTile
+      <ToneTile icon={ScoreIcon}
         label="Latest composite"
         value={stats.latestComposite == null ? '—' : stats.latestComposite.toLocaleString()}
         sub={
@@ -211,7 +213,7 @@ function StatsStrip({ stats }) {
         }
         tone={trendTone}
       />
-      <StatTile
+      <ToneTile icon={GoalIcon}
         label="Best composite"
         value={stats.bestComposite == null ? '—' : stats.bestComposite.toLocaleString()}
         sub={
@@ -220,7 +222,7 @@ function StatsStrip({ stats }) {
             : 'Your personal best'
         }
       />
-      <StatTile
+      <ToneTile icon={TrendIcon}
         label="Trend"
         value={
           stats.delta == null ? '—'
@@ -236,16 +238,6 @@ function StatsStrip({ stats }) {
         }
         tone={trendTone}
       />
-    </div>
-  );
-}
-
-function StatTile({ label, value, sub, tone = 'neutral' }) {
-  return (
-    <div className={`${s.statTile} ${s[`statTile_${tone}`] ?? ''}`}>
-      <div className={s.statLabel}>{label}</div>
-      <div className={s.statValue}>{value}</div>
-      {sub && <div className={s.statSub}>{sub}</div>}
     </div>
   );
 }

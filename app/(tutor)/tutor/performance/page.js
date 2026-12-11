@@ -23,7 +23,10 @@ import {
   StandardEnglishIcon,
   MathIcon,
   ReadingWritingIcon,
+  RosterIcon,
+  CalendarIcon,
 } from '@/lib/ui/icons';
+import { TintTile, TintTileRow } from '@/lib/ui/TintTile';
 import { IconTile } from '@/lib/ui/IconTile';
 import { loadRosterPerformance, sortSkills } from './loader';
 import { PerformanceSortToolbar } from './PerformanceSortToolbar';
@@ -77,6 +80,8 @@ export default async function TutorPerformancePage({ searchParams }) {
     return (a.domain_name ?? '').localeCompare(b.domain_name ?? '');
   });
 
+  const weakSkillCount = sortedSkills.filter((sk) => sk.accuracy < 0.6).length;
+
   return (
     <main className={s.container}>
       <PageHeader
@@ -85,22 +90,44 @@ export default async function TutorPerformancePage({ searchParams }) {
         description={`Where your roster is strongest and weakest, last ${data.windowDays} days of practice.`}
       />
 
-      <div className={s.statsStrip}>
-        <StatTile
+      <TintTileRow>
+        <TintTile
+          icon={RosterIcon}
+          palette="navy"
           label="Students in roster"
           value={data.rosterSize}
+          meter={data.rosterSize > 0 ? Math.round((data.studentsWithActivity / data.rosterSize) * 100) : null}
           sub={
             data.studentsWithActivity === 0
               ? 'No practice activity yet'
               : `${data.studentsWithActivity} active in window`
           }
+          href="/tutor/roster"
+          action="Roster"
         />
-        <StatTile
+        <TintTile
+          icon={CalendarIcon}
+          palette="violet"
           label="Lookback window"
           value={`${data.windowDays}d`}
           sub="Practice attempts only"
         />
-      </div>
+        <TintTile
+          icon={ProgressIcon}
+          palette="cyan"
+          label="Attempts in window"
+          value={data.totalAttempts.toLocaleString()}
+          sub={data.rosterSize > 0 ? `${Math.round(data.totalAttempts / Math.max(1, data.studentsWithActivity))} per active student` : 'No students yet'}
+        />
+        <TintTile
+          icon={PerformanceIcon}
+          palette={weakSkillCount > 0 ? 'danger' : 'success'}
+          label="Skills under 60%"
+          value={weakSkillCount}
+          sub={sortedSkills.length === 0 ? 'Not enough activity yet' : `of ${sortedSkills.length} skills with activity`}
+          emphasis={weakSkillCount > 0}
+        />
+      </TintTileRow>
 
       {/* Cohort progress — weekly trend over the lookback window
           plus the per-student starting / final / impact summary
@@ -254,22 +281,6 @@ function SkillTile({ skill }) {
           : delta === 0
             ? '± 0 4-wk'
             : `${delta > 0 ? '▲ +' : '▼ '}${delta} 4-wk`}
-      </div>
-    </div>
-  );
-}
-
-function StatTile({ label, value, sub, spark, delta }) {
-  return (
-    <div className={s.statTile}>
-      <div className={s.statLabel}>{label}</div>
-      <div className={s.statValueRow}>
-        <div className={s.statValue}>{value}</div>
-        {spark}
-      </div>
-      <div className={s.statSubRow}>
-        {sub && <div className={s.statSub}>{sub}</div>}
-        {delta}
       </div>
     </div>
   );

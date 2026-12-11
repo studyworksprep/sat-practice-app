@@ -1,3 +1,5 @@
+import { IconTile } from '@/lib/ui/IconTile';
+import { LayersIcon, PencilIcon, ResourceIcon } from '@/lib/ui/icons';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { isOutsideTeacher, requireUser } from '@/lib/api/auth';
@@ -93,7 +95,7 @@ export default async function TutorLessonsPage({
       <section className={s.section}>
         <div className={s.sectionHead}>
           <div>
-            <h2>My drafts</h2>
+            <h2><IconTile icon={PencilIcon} palette="gold" size="md" />My drafts{revisionRows.length > 0 && <span className={s.count}>{revisionRows.length}</span>}</h2>
             <p>Private to you and admins; submitted work becomes read-only during review.</p>
           </div>
         </div>
@@ -124,7 +126,7 @@ export default async function TutorLessonsPage({
       <section className={s.section}>
         <div className={s.sectionHead}>
           <div>
-            <h2>Published lessons</h2>
+            <h2><IconTile icon={ResourceIcon} palette="success" size="md" />Published lessons<span className={s.count}>{lessonRows.length}</span></h2>
             <p>
               {visibleLessons.length === lessonRows.length
                 ? `${lessonRows.length} ${lessonRows.length === 1 ? 'lesson' : 'lessons'} available to students.`
@@ -149,6 +151,7 @@ export default async function TutorLessonsPage({
               const active = activeByBase.get(lesson.id);
               return (
                 <article key={lesson.id} className={s.lessonRow}>
+                  <IconTile icon={lesson.kind === 'foundation' ? LayersIcon : ResourceIcon} palette={lesson.kind === 'foundation' ? 'gold' : 'cyan'} size="md" />
                   <div className={s.lessonBody}>
                     <div className={s.cardTop}>
                       <strong>{lesson.title}</strong>

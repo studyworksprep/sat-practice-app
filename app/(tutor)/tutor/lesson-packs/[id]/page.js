@@ -18,7 +18,7 @@
 // state; subsequent searches go through the searchQuestions server
 // action.
 
-import Link from 'next/link';
+import { BackLink } from '@/lib/ui/ActionLink';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { LessonPackBuilder } from './LessonPackBuilder';
@@ -149,7 +149,7 @@ export default async function LessonPackBuilderPage({ params }) {
   return (
     <main className={s.container}>
       <nav className={s.breadcrumb}>
-        <Link href="/tutor/lesson-packs">← Lesson packs</Link>
+        <BackLink href="/tutor/lesson-packs">Lesson packs</BackLink>
       </nav>
 
       <LessonPackBuilder

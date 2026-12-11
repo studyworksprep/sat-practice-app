@@ -129,12 +129,21 @@
   padding: 18px 20px;
   background: var(--card);
   border: 1px solid var(--border);
+  border-top: 3px solid var(--tile-amber-fg);
   border-radius: var(--radius-lg);
 }
-.checkTitle { margin: 0; font-size: 16px; font-weight: 700; color: var(--color-navy-900); }
+.checkTitle { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 16px; font-weight: 700; color: var(--color-navy-900); }
+.checkCount {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--tile-amber-bg);
+  color: var(--tile-amber-fg);
+  font-size: 12px;
+  font-weight: 700;
+}
 .checkEmpty { margin: 0; font-size: 14px; color: var(--fg2); }
 .checkList { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
-.checkRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.checkRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: var(--radius-md); background: color-mix(in oklab, var(--tile-amber-bg) 35%, var(--card)); }
 .checkText { flex: 1 1 320px; margin: 0; font-size: 14px; line-height: 1.5; }
 .checkBtn {
   display: inline-flex;

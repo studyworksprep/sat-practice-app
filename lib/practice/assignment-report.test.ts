@@ -148,6 +148,10 @@ async function loadAssignmentReport() {
       if (path === 'react') return `import { ${names} } from ${JSON.stringify(reactUrl)};`;
       if (path === './report-dates') return `import { ${names} } from ${JSON.stringify(datesUrl)};`;
       if (path === '@/lib/formatters') return `import { ${names} } from ${JSON.stringify(new URL('../formatters.js', import.meta.url).href)};`;
+      // BackLink renders a plain anchor so the test can count back links.
+      if (path === '@/lib/ui/ActionLink') return names.split(',').map((name: string) => name.trim() === 'BackLink'
+        ? 'const BackLink = ({ href, children }) => React.createElement(\'a\', { href }, children);'
+        : `const ${name.trim()} = () => null;`).join('\n');
       return names.split(',').map((name: string) => `const ${name.trim()} = () => null;`).join('\n');
     })
     .replace(/import Link from 'next\/link';/, "const Link = 'a';")
@@ -175,9 +179,9 @@ test('ACT section report renders one back link per destination', async () => {
     }));
     return Array.from(html.matchAll(/<a href="([^"]+)">(.*?)<\/a>/g), match => [match[1], match[2]]);
   }
-  const reportLabel = '← Back to ACT score report';
-  assert.deepEqual(backLinks(report, reportLabel), [[report, reportLabel]]);
-  assert.deepEqual(backLinks(profile, '← Back to profile'), [[profile, '← Back to profile'], [report, reportLabel]]);
+  const reportLabel = 'Back to ACT score report';
+  assert.deepEqual(backLinks(report, `← ${reportLabel}`), [[report, reportLabel]]);
+  assert.deepEqual(backLinks(profile, '← Back to profile'), [[profile, 'Back to profile'], [report, reportLabel]]);
 });
 
 test('report renders separate lifecycle dates and first-answer time in Eastern even on a UTC server', async () => {
