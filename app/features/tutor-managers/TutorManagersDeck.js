@@ -1,10 +1,10 @@
 'use client';
 
 import FeatureSlideshow, {
+  PricingSection,
   SlideHero,
   SlideScreenshot,
   SlideFeatures,
-  SlideFeatureRundown,
   SlideTieredPricing,
 } from '@/components/FeatureSlideshow';
 import { SlideResults } from '@/components/SlideResults';
@@ -60,6 +60,8 @@ const slides = [
         ctaText="See the Manager Tools"
         onCtaClick="next"
         next={next}
+        image="/screenshots/manager-team-roster.png"
+        imageAlt="The manager view: every tutor on your team in one place"
       />
     ),
   },
@@ -72,16 +74,6 @@ const slides = [
           <>Gains came in both sections: a typical <strong>+{satResults.medianMathGain}</strong> in Math and <strong>+{satResults.medianReadingWritingGain}</strong> in Reading &amp; Writing.</>,
           'Training your team on the same tools means every tutor reads a score report and picks what to work on next the same way.',
         ]}
-      />
-    ),
-  },
-  {
-    content: (
-      <SlideScreenshot
-        src="/screenshots/manager-team-roster.png"
-        alt="Manager team dashboard"
-        title="Every Tutor&rsquo;s Training at a Glance"
-        description="The manager dashboard shows every tutor on your team in one place: how far along they are in training, how they're doing in each area of the SAT, and how much of the assigned practice they've done. At a glance, you'll see who's ready for their first student, who's still working through the material, and who needs more coaching."
       />
     ),
   },
@@ -130,54 +122,22 @@ const slides = [
       />
     ),
   },
-  {
-    content: (
-      <SlideFeatureRundown
-        title="Every Tool Studyworks Gives Tutor Managers"
-        subtitle="A complete rundown of what's included with a Studyworks manager account."
-        sections={[
-          {
-            label: 'Assign & Train',
-            items: [
-              { title: 'Assign practice questions', desc: 'Send targeted question sets to any tutor from your dashboard.' },
-              { title: 'Assign full-length practice tests', desc: 'Have new tutors take the same tests their students will take.' },
-              { title: 'Tutor training profiles', desc: 'Each tutor practices in their own profile, kept separate from student data.' },
-              { title: 'Review the hard questions', desc: 'Flag any question to go over in a training session.' },
-            ],
-          },
-          {
-            label: 'Track Strengths & Weaknesses',
-            items: [
-              { title: 'Mastery for each tutor', desc: 'By SAT area and skill, the same view your tutors will use with students.' },
-              { title: 'Practice test score history', desc: 'Every training test a tutor has taken, charted over time.' },
-              { title: 'Recent practice', desc: 'Day-by-day activity: how much, how accurate, and which topics.' },
-              { title: 'Opportunity Index for each tutor', desc: 'A ranked list of what each tutor should work on next.' },
-            ],
-          },
-          {
-            label: 'Team Oversight',
-            items: [
-              { title: 'Live tutor roster', desc: 'Every tutor’s training progress and accuracy in one list.' },
-              { title: 'Match students with tutors', desc: 'Assign students to tutors once they’re ready.' },
-              { title: 'See any tutor’s view', desc: 'See exactly what your team sees when they plan a session.' },
-              { title: 'Reports across your team', desc: 'Training progress, scores, and student results in one place.' },
-            ],
-          },
-          {
-            label: 'Plus Everything Tutors Get',
-            items: [
-              { title: 'The full tutor toolkit', desc: 'Every roster, assignment, score report, and progress tool your tutors use.' },
-              { title: 'Every student tool', desc: 'SAT and ACT practice and full-length tests, 40+ lessons, Desmos, vocabulary, and the Error Log.' },
-              { title: 'Concept and wrong-answer tags', desc: 'Help your whole team name mistakes and trap answers the same way.' },
-            ],
-          },
-        ]}
-      />
-    ),
-  },
-  {
-    showCta: true,
-    content: (
+];
+
+export default function TutorManagersDeck() {
+  return (
+    <FeatureSlideshow
+      slides={slides}
+      guideHref={`#${FEATURE_GUIDE_ANCHOR}`}
+      pricingHref="#pricing"
+    />
+  );
+}
+
+// Pricing renders below the feature guide (see page.tsx), not as a slide.
+export function TutorManagersPricing() {
+  return (
+    <PricingSection>
       <SlideTieredPricing
         title="Team Pricing That Scales With You"
         subtitle="Per-tutor pricing that drops as your team grows. Every tier unlocks the full manager toolkit and the full educator toolkit for every tutor on your staff."
@@ -223,10 +183,6 @@ const slides = [
           textColor: 'var(--color-teal-700)',
         }}
       />
-    ),
-  },
-];
-
-export default function TutorManagersDeck() {
-  return <FeatureSlideshow slides={slides} guideHref={`#${FEATURE_GUIDE_ANCHOR}`} />;
+    </PricingSection>
+  );
 }

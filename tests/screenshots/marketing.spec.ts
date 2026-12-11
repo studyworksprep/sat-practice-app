@@ -71,6 +71,13 @@ const STUDENT_SHOTS: Shot[] = [
     path: '/practice/history',
   },
   {
+    // "Build Your Own ACT Practice": the practice builder with the
+    // ACT test selected (?test=act wins over the sidebar cookie).
+    filename: 'act-practice-builder.png',
+    path: '/practice/start?test=act',
+    scrollTo: 'top',
+  },
+  {
     filename: 'review-hub.png',
     path: '/review',
     scrollTo: 'top',
@@ -114,10 +121,12 @@ const TUTOR_SHOTS: Shot[] = [
     path: '/tutor/dashboard',
   },
   {
-    // "Manage students" surface — the slideshow's second teacher
-    // shot is the roster management screen.
+    // "See What's Working and What Isn't": the roster Performance
+    // page (cohort trend, per-student summary, skill heatmap). It was
+    // /tutor/roster, which showed none of what the slide describes.
     filename: 'teacher-dashboard-2.png',
-    path: '/tutor/roster',
+    path: '/tutor/performance',
+    scrollTo: 'top',
   },
   // ── Per-student detail. Since 2026-12-08 each tab of the student
   //    page is its own route (Overview · Assignments · Tests & scores

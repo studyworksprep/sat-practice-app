@@ -1,10 +1,10 @@
 'use client';
 
 import FeatureSlideshow, {
+  PricingSection,
   SlideHero,
   SlideScreenshot,
   SlideFeatures,
-  SlideFeatureRundown,
   SlidePricing,
 } from '@/components/FeatureSlideshow';
 import { SlideResults } from '@/components/SlideResults';
@@ -12,7 +12,10 @@ import { icons } from '@/components/MarketingIcons';
 import { FEATURE_GUIDE_ANCHOR } from '@/lib/marketing/feature-research';
 import { satResults } from '@/lib/marketing/results';
 
-// Deck structure: hero, results, then one slide per feature, a full
+// Deck structure (Dec 2026 banner): hero with the dashboard shot,
+// results, then one slide per feature. The feature rundown slide is
+// gone (the feature guide below the banner replaces it) and pricing
+// renders below the guide. Previously: hero, results, slides, a full
 // feature rundown, and pricing last. Score-report and Opportunity Index
 // screenshots are shared with the student deck, with copy written for
 // tutors. Mastery, Lessons and ACT lead with icon cards (SlideFeatures);
@@ -37,6 +40,8 @@ const slides = [
         ctaText="See the Tools"
         onCtaClick="next"
         next={next}
+        image="/screenshots/teacher-dashboard-1.png"
+        imageAlt="The tutor dashboard: recent work across your roster and your students at a glance"
       />
     ),
   },
@@ -55,20 +60,10 @@ const slides = [
   {
     content: (
       <SlideScreenshot
-        src="/screenshots/teacher-dashboard-1.png"
-        alt="Tutor dashboard with the student roster"
-        title="Your Whole Roster in One Place"
-        description="See all your students at a glance: who's been practicing, who's improving, and who needs your attention. Group students by class to compare them and catch problems early."
-      />
-    ),
-  },
-  {
-    content: (
-      <SlideScreenshot
         src="/screenshots/teacher-dashboard-2.png"
-        alt="Tutor dashboard with patterns across the whole roster"
+        alt="Roster performance: weekly accuracy and practice volume across the roster"
         title="See What's Working and What Isn't"
-        description="The dashboard also shows patterns across your whole group: the hardest questions, the easiest ones, and a color-coded map of how students are doing in each area of the test. If the same question trips up five students, go over it in your next group session. If one area is red across the board, it may be time to teach it a different way. It's feedback on your teaching, not just on your students."
+        description="The Performance page shows your whole group at once: weekly accuracy and practice volume, a summary for every student, and a skill heatmap with each skill's change over the last four weeks. If one skill is red across the board, it may be time to teach it a different way. It's feedback on your teaching, not just on your students."
       />
     ),
   },
@@ -207,78 +202,22 @@ const slides = [
       />
     ),
   },
-  {
-    content: (
-      <SlideFeatureRundown
-        title="Every Tool Studyworks Gives Tutors"
-        subtitle="Here's everything that comes with a Studyworks tutor account."
-        sections={[
-          {
-            label: 'Roster & Profiles',
-            items: [
-              { title: 'Live student roster', desc: 'Who’s active, how they’re doing, and who needs attention.' },
-              { title: 'Student profiles', desc: 'Mastery, test history, sessions, official scores, and assignments.' },
-              { title: 'Invite students by email', desc: 'Each student gets a personal code to join your roster.' },
-              { title: 'Subscription status', desc: 'See at a glance which students still need to subscribe.' },
-            ],
-          },
-          {
-            label: 'Assignments',
-            items: [
-              { title: 'Custom question sets', desc: 'Pick the topics and difficulty, for the SAT or the ACT.' },
-              { title: 'Assign from weaknesses', desc: 'Start from the skills a student has missed most.' },
-              { title: 'Not yet reviewed', desc: 'Finished work waits until you’ve gone over it together.' },
-              { title: 'Live completion tracking', desc: 'See who has finished what, as it happens.' },
-              { title: 'Lesson assignments', desc: 'Assign any lesson and follow each student’s progress through it.' },
-              { title: 'Lesson packs', desc: 'Your own reusable question sets, built from the bank.' },
-            ],
-          },
-          {
-            label: 'Tests & Scores',
-            items: [
-              { title: 'Full-length SAT tests', desc: 'Assign adaptive Digital SAT tests any time.' },
-              { title: 'Full-length ACT tests', desc: 'All four sections, in the classic or 2025 format.' },
-              { title: 'Detailed score reports', desc: 'Section scores plus results for every skill.' },
-              { title: 'Opportunity Index', desc: 'Each student’s skills, ranked by how many points they could add.' },
-              { title: 'Timing for every question', desc: 'Tell pacing problems apart from content gaps.' },
-              { title: 'Bluebook results upload', desc: 'Bring in College Board scores for the same detailed report.' },
-              { title: 'Official SAT/PSAT scores', desc: 'Record real test scores, including the score range for all 8 areas.' },
-            ],
-          },
-          {
-            label: 'Progress & Insights',
-            items: [
-              { title: 'Mastery for every skill', desc: 'Counts harder questions more and needs enough practice to be sure.' },
-              { title: 'Class dashboard', desc: 'Accuracy trends, score spread, and the hardest and easiest questions.' },
-              { title: 'Skill heat maps', desc: 'Spot patterns across your roster, with four-week mastery change.' },
-              { title: 'Study plans', desc: 'Week-by-week plans you can edit, with on-track status for each student.' },
-              { title: 'Concept tags', desc: 'Find questions by concept across the whole bank.' },
-              { title: 'Wrong-answer tags', desc: 'Label the trap behind each wrong answer choice.' },
-            ],
-          },
-          {
-            label: 'Review',
-            items: [
-              { title: 'Weak questions drill', desc: 'Send any student back to the questions they’ve missed most.' },
-              { title: 'Error Log', desc: 'Students note why they missed each question and how to avoid it. You see every entry.' },
-              { title: 'Flashcards', desc: 'Students save any idea, term, or formula you want them to remember, and you can check they’re using them.' },
-              { title: 'Question notes', desc: 'Keep your own notes on any question in the bank.' },
-            ],
-          },
-          {
-            label: 'Tools',
-            items: [
-              { title: 'Presenter mode', desc: 'Walk through any assignment or test full screen, with drawing and Desmos.' },
-              { title: 'Desmos solutions', desc: 'One-click graphing solutions for most SAT math questions.' },
-            ],
-          },
-        ]}
-      />
-    ),
-  },
-  {
-    showCta: true,
-    content: (
+];
+
+export default function TeachersDeck() {
+  return (
+    <FeatureSlideshow
+      slides={slides}
+      guideHref={`#${FEATURE_GUIDE_ANCHOR}`}
+      pricingHref="#pricing"
+    />
+  );
+}
+
+// Pricing renders below the feature guide (see page.tsx), not as a slide.
+export function TeachersPricing() {
+  return (
+    <PricingSection>
       <SlidePricing
         price="$39.99"
         period="per month for accounts created November 8, 2026 or later; earlier accounts keep $29.99/month"
@@ -300,10 +239,6 @@ const slides = [
           textColor: 'var(--color-slate-500)',
         }}
       />
-    ),
-  },
-];
-
-export default function TeachersDeck() {
-  return <FeatureSlideshow slides={slides} guideHref={`#${FEATURE_GUIDE_ANCHOR}`} />;
+    </PricingSection>
+  );
 }

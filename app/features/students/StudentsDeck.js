@@ -1,10 +1,10 @@
 'use client';
 
 import FeatureSlideshow, {
+  PricingSection,
   SlideHero,
   SlideScreenshot,
   SlideFeatures,
-  SlideFeatureRundown,
   SlidePricing,
 } from '@/components/FeatureSlideshow';
 import { SlideResults } from '@/components/SlideResults';
@@ -12,7 +12,10 @@ import { icons } from '@/components/MarketingIcons';
 import { FEATURE_GUIDE_ANCHOR } from '@/lib/marketing/feature-research';
 import { satResults } from '@/lib/marketing/results';
 
-// Deck structure: hero, results, then one slide per feature, a full
+// Deck structure (Dec 2026 banner): hero with the dashboard shot,
+// results, then one slide per feature. The feature rundown slide is
+// gone (the feature guide below the banner replaces it) and pricing
+// renders below the guide. Previously: hero, results, slides, a full
 // feature rundown, and pricing last. Feature slides carry a screenshot
 // where we have a current one. Mastery, Lessons and ACT lead with icon
 // cards (SlideFeatures); Lessons and ACT are followed by a screenshot
@@ -34,6 +37,8 @@ const slides = [
         ctaText="See What's Inside"
         onCtaClick="next"
         next={next}
+        image="/screenshots/student-dashboard-1.png"
+        imageAlt="Your Studyworks dashboard: results for every section and skill"
       />
     ),
   },
@@ -46,16 +51,6 @@ const slides = [
           <>Both sections went up: the typical gain was <strong>+{satResults.medianMathGain}</strong> in Math and <strong>+{satResults.medianReadingWritingGain}</strong> in Reading &amp; Writing.</>,
           'Students who answered more practice questions tended to gain more points, so every question you work through counts.',
         ]}
-      />
-    ),
-  },
-  {
-    content: (
-      <SlideScreenshot
-        src="/screenshots/student-dashboard-1.png"
-        alt="Student dashboard with results for each section and skill"
-        title="See Where You Stand"
-        description="Your dashboard shows how you're doing in every section and skill. Colors make your weak spots easy to find, so you always know what needs work."
       />
     ),
   },
@@ -164,72 +159,22 @@ const slides = [
       />
     ),
   },
-  {
-    content: (
-      <SlideFeatureRundown
-        title="Everything You Get"
-        subtitle="Here's everything that comes with a Studyworks student account."
-        sections={[
-          {
-            label: 'Practice',
-            items: [
-              { title: 'SAT question bank', desc: 'Thousands of questions. Pick your topic and difficulty.' },
-              { title: 'ACT question bank', desc: 'English, Math, Reading, and Science, sorted by topic.' },
-              { title: 'Worked solutions', desc: 'Every SAT question comes with a step-by-step explanation.' },
-              { title: 'Mark for Review', desc: 'Flag any question to come back to later.' },
-            ],
-          },
-          {
-            label: 'Lessons',
-            items: [
-              { title: 'Lesson library', desc: 'More than 40 short SAT lessons, one skill or strategy each.' },
-              { title: 'Practice after each lesson', desc: 'A quick set of questions on the skill you just learned.' },
-              { title: 'Lesson check', desc: 'A short check two days later, so the lesson sticks.' },
-            ],
-          },
-          {
-            label: 'Practice Tests',
-            items: [
-              { title: 'Full-length Digital SAT tests', desc: 'Timed and adaptive, just like test day.' },
-              { title: 'Full-length ACT tests', desc: 'All four sections, timed, in the classic or 2025 format.' },
-              { title: 'Detailed score reports', desc: 'Section scores plus how you did on every skill.' },
-              { title: 'Opportunity Index', desc: 'Your skills, ranked by how many points they could add.' },
-              { title: 'Timing for every question', desc: 'See where you’re spending too long.' },
-              { title: 'Extended time', desc: 'Set it once for every timed test.' },
-              { title: 'Bluebook results upload', desc: 'Bring in your College Board scores for the same detailed report.' },
-            ],
-          },
-          {
-            label: 'Review',
-            items: [
-              { title: 'Spaced review', desc: 'Missed questions come back on a schedule, a day later and then further out.' },
-              { title: 'Weak questions drill', desc: 'Go back over the questions that gave you the most trouble.' },
-              { title: 'Error Log', desc: 'Write down why you missed a question and how to avoid it next time.' },
-              { title: 'Flashcards', desc: 'Save any idea, term, or formula worth remembering.' },
-              { title: 'Common SAT Words', desc: '10 vocabulary sets, ready to study.' },
-            ],
-          },
-          {
-            label: 'Progress',
-            items: [
-              { title: 'Weekly study plan', desc: 'Lessons, practice, and review laid out week by week up to your test date.' },
-              { title: 'Mastery for every skill', desc: 'A truer picture of your progress than accuracy alone.' },
-              { title: 'Practice history', desc: 'Every session and test, charted over time.' },
-            ],
-          },
-          {
-            label: 'Tools',
-            items: [
-              { title: 'Desmos calculator', desc: 'The same calculator you’ll use on test day.' },
-            ],
-          },
-        ]}
-      />
-    ),
-  },
-  {
-    showCta: true,
-    content: (
+];
+
+export default function StudentsDeck() {
+  return (
+    <FeatureSlideshow
+      slides={slides}
+      guideHref={`#${FEATURE_GUIDE_ANCHOR}`}
+      pricingHref="#pricing"
+    />
+  );
+}
+
+// Pricing renders below the feature guide (see page.tsx), not as a slide.
+export function StudentsPricing() {
+  return (
+    <PricingSection>
       <SlidePricing
         price="$28.99"
         period="per month for accounts created November 8, 2026 or later; earlier accounts keep $12.99/month"
@@ -246,10 +191,6 @@ const slides = [
           text: <>Students enrolled with <a href="https://www.studyworksprep.com" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: 'var(--color-green-800)' }}>Studyworks Prep</a> get full platform access at no additional cost.</>,
         }}
       />
-    ),
-  },
-];
-
-export default function StudentsDeck() {
-  return <FeatureSlideshow slides={slides} guideHref={`#${FEATURE_GUIDE_ANCHOR}`} />;
+    </PricingSection>
+  );
 }
