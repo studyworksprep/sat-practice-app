@@ -558,30 +558,6 @@ a.problemRow:hover .problemGo { background: var(--tint-fg, var(--tile-slate-fg))
 }
 .studentRow:hover { background: var(--color-slate-50); color: var(--fg1); }
 
-.avatar {
-  --av-bg: var(--tile-navy-bg);
-  --av-fg: var(--tile-navy-fg);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--av-bg);
-  color: var(--av-fg);
-  border: 1px solid color-mix(in oklab, var(--av-fg) 20%, transparent);
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: 0.02em;
-}
-.avatar_navy   { --av-bg: var(--tile-navy-bg);   --av-fg: var(--tile-navy-fg); }
-.avatar_cyan   { --av-bg: var(--tile-cyan-bg);   --av-fg: var(--tile-cyan-fg); }
-.avatar_violet { --av-bg: var(--tile-violet-bg); --av-fg: var(--tile-violet-fg); }
-.avatar_gold   { --av-bg: var(--tile-gold-bg);   --av-fg: var(--tile-gold-fg); }
-.avatar_math   { --av-bg: var(--tile-math-bg);   --av-fg: var(--tile-math-fg); }
-.avatar_pink   { --av-bg: var(--tile-pink-bg);   --av-fg: var(--tile-pink-fg); }
-
 .studentMain { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
 .studentName { font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
 .studentMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: var(--fg3); }

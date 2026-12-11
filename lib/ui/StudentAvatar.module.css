@@ -1,0 +1,26 @@
+/* StudentAvatar — see StudentAvatar.tsx. Tile tokens from next-tokens.css. */
+
+.avatar {
+  --av-bg: var(--tile-navy-bg);
+  --av-fg: var(--tile-navy-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--av-bg);
+  color: var(--av-fg);
+  border: 1px solid color-mix(in oklab, var(--av-fg) 20%, transparent);
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.size_sm { width: 28px; height: 28px; font-size: 11px; }
+.size_md { width: 34px; height: 34px; font-size: 12px; }
+
+.tone_navy   { --av-bg: var(--tile-navy-bg);   --av-fg: var(--tile-navy-fg); }
+.tone_cyan   { --av-bg: var(--tile-cyan-bg);   --av-fg: var(--tile-cyan-fg); }
+.tone_violet { --av-bg: var(--tile-violet-bg); --av-fg: var(--tile-violet-fg); }
+.tone_gold   { --av-bg: var(--tile-gold-bg);   --av-fg: var(--tile-gold-fg); }
+.tone_math   { --av-bg: var(--tile-math-bg);   --av-fg: var(--tile-math-fg); }
+.tone_pink   { --av-bg: var(--tile-pink-bg);   --av-fg: var(--tile-pink-fg); }

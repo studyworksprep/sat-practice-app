@@ -8,9 +8,9 @@
 //            Score / goal / Test / Assignments / [Foundations] / actions
 //   Past   — Name / Starting / Final / Impact / Target / Reach / Restore
 //
-// The student's name opens their page; a row's actions (assign work,
-// the study plan, quick edit, archive) sit in its ⋯ menu so the table
-// reads as a list of students, not of buttons.
+// The student's name opens their page. Assign, the most common row
+// action, is a button on the row; the rest (the study plan, quick
+// edit, archive) sit in its ⋯ menu.
 //
 // The default sort, "Needs attention first", ranks by the weight from
 // lib/tutor/dashboard-attention (plan behind, overdue work, a week
@@ -19,6 +19,9 @@
 //
 // The Foundations column (foundations doc §3.2) appears once a section
 // syllabus has a published lesson.
+//
+// Above the toolbar, focus tiles (RosterFocus.tsx) narrow the Active
+// list to one problem at a time; ?focus= on the URL preselects one.
 
 'use client';
 
@@ -26,11 +29,16 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatRelativeShort } from '@/lib/formatters';
+import { ActionLink } from '@/lib/ui/ActionLink';
 import { useConfirm } from '@/lib/ui/ConfirmDialog';
+import { SearchIcon } from '@/lib/ui/icons';
+import { StudentAvatar } from '@/lib/ui/StudentAvatar';
 import { ACTIVITY_LOOKBACK_DAYS, daysSince, daysUntil, IDLE_DAYS, type StudentSignals } from '@/lib/tutor/dashboard-attention';
 import { QuickEditModal } from './QuickEditModal';
 import { removeStudentFromRoster } from './membership-actions';
 import { updateStudentProfile } from './actions';
+import { FocusTiles, focusLabel } from './RosterFocus';
+import { matchesFocus, type Focus } from './roster-focus';
 import s from './Roster.module.css';
 
 interface PlanInfo { status: string; label: string; line: string; overdueCount: number }
@@ -126,13 +134,15 @@ function nameOf(st: RosterStudent): string {
   return [st.firstName, st.lastName].filter(Boolean).join(' ') || st.email || '—';
 }
 
-export function RosterInteractive({ students, canEdit, showFoundations = false, nowMs }: {
+export function RosterInteractive({ students, canEdit, showFoundations = false, nowMs, initialFocus = null }: {
   students: RosterStudent[];
   canEdit: boolean;
   showFoundations?: boolean;
   nowMs: number;
+  initialFocus?: Focus | null;
 }) {
   const [query, setQuery] = useState('');
+  const [focus, setFocus] = useState<Focus | null>(initialFocus);
   const [showPast, setShowPast] = useState(false);
   const [activeSort, setActiveSort] = useState('attention');
   const [archivedSort, setArchivedSort] = useState('name');
@@ -146,18 +156,26 @@ export function RosterInteractive({ students, canEdit, showFoundations = false, 
   const pastCount = students.length - activeCount;
   const term = query.trim().toLowerCase();
 
+  const activeStudents = useMemo(() => students.filter((st) => st.isActive), [students]);
+  const focusOn = showPast ? null : focus;
+
   const view = useMemo(() => {
     const rows = students
       .filter((st) => st.isActive !== showPast)
+      .filter((st) => !focusOn || matchesFocus(st, focusOn, nowMs))
       .filter((st) => !term || [st.firstName, st.lastName, st.email, st.highSchool]
         .filter(Boolean).join(' ').toLowerCase().includes(term));
     return rows.sort((sorts[sort] ?? sorts.name).cmp);
-  }, [students, showPast, term, sort, sorts]);
+  }, [students, showPast, focusOn, nowMs, term, sort, sorts]);
 
   return (
     <>
+      {!showPast && activeCount > 0 && (
+        <FocusTiles students={activeStudents} focus={focus} onFocus={setFocus} nowMs={nowMs} />
+      )}
       <div className={s.toolbar}>
         <label className={s.srOnly} htmlFor="roster-search">Search students</label>
+        <span className={s.searchIcon} aria-hidden="true"><SearchIcon size={16} /></span>
         <input
           id="roster-search"
           type="search"
@@ -182,13 +200,21 @@ export function RosterInteractive({ students, canEdit, showFoundations = false, 
             ))}
           </select>
         </label>
-        {term && <span className={s.count} role="status">{view.length} match{view.length === 1 ? '' : 'es'}</span>}
+        {focusOn && (
+          <button type="button" className={s.focusChip} onClick={() => setFocus(null)} aria-label={`Clear filter: ${focusLabel(focusOn)}`}>
+            {focusLabel(focusOn)}
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
+        {(term || focusOn) && <span className={s.count} role="status">{view.length} student{view.length === 1 ? '' : 's'}</span>}
       </div>
 
       {view.length === 0 ? (
         <div className={s.empty}>
           {term
             ? 'No students match that search.'
+            : focusOn
+              ? `No students under ${focusLabel(focusOn)} right now.`
             : showPast
               ? 'No past students yet. Archive a student from the ⋯ menu to move them here.'
               : 'No active students on your roster.'}
@@ -232,24 +258,28 @@ function ActiveTable({ students, canEdit, onEdit, showFoundations, nowMs }: {
           {students.map((st) => (
             <tr key={st.id} className={s.row}>
               <td className={s.td}>
-                <Link href={`/tutor/students/${st.id}`} className={s.nameLink}>{nameOf(st)}</Link>
-                <div className={s.subline}>
-                  {[st.highSchool, st.graduationYear].filter(Boolean).join(' · ') || st.email || '—'}
+                <div className={s.who}>
+                  <StudentAvatar id={st.id} name={nameOf(st)} />
+                  <div className={s.whoText}>
+                    <Link href={`/tutor/students/${st.id}`} className={s.nameLink}>{nameOf(st)}</Link>
+                    <div className={s.subline}>
+                      {[st.highSchool, st.graduationYear].filter(Boolean).join(' · ') || st.email || '—'}
+                    </div>
+                    {st.access && (
+                      <span
+                        className={st.access.tone === 'warn' ? s.accessWarn : s.accessInfo}
+                        title={st.access.title}
+                      >
+                        {st.access.label}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                {st.access && (
-                  <span
-                    className={st.access.tone === 'warn' ? s.accessWarn : s.accessInfo}
-                    title={st.access.title}
-                  >
-                    {st.access.label}
-                  </span>
-                )}
               </td>
               <td className={`${s.td} ${s.nowrap}`}><LastActive at={st.signals?.lastActiveAt ?? null} known={st.signals != null} nowMs={nowMs} /></td>
               <td className={s.td}><PlanCell st={st} /></td>
               <td className={`${s.tdNum} ${s.nowrap}`}>
-                <strong>{st.signals?.latestScore ?? '—'}</strong>
-                <span className={s.muted}> / {st.targetScore ?? '—'}</span>
+                <ScoreCell score={st.signals?.latestScore ?? null} goal={st.targetScore} />
               </td>
               <td className={`${s.td} ${s.nowrap}`}><TestCell date={st.signals?.testDate ?? null} nowMs={nowMs} /></td>
               <td className={`${s.td} ${s.nowrap}`}><AssignmentsCell signals={st.signals ?? null} /></td>
@@ -261,7 +291,10 @@ function ActiveTable({ students, canEdit, onEdit, showFoundations, nowMs }: {
                 </td>
               )}
               <td className={s.tdAction}>
-                <RowMenu student={st} canEdit={canEdit} onEdit={onEdit} />
+                <span className={s.rowActions}>
+                  <ActionLink href={`/tutor/assignments/new?student=${st.id}`} variant="outline" prefetch={false}>Assign</ActionLink>
+                  <RowMenu student={st} canEdit={canEdit} onEdit={onEdit} />
+                </span>
               </td>
             </tr>
           ))}
@@ -274,9 +307,9 @@ function ActiveTable({ students, canEdit, onEdit, showFoundations, nowMs }: {
 function LastActive({ at, known, nowMs }: { at: string | null; known: boolean; nowMs: number }) {
   if (!known) return <span className={s.muted}>—</span>;
   const days = daysSince(at, nowMs);
-  if (days == null) return <span className={s.warn}>{ACTIVITY_LOOKBACK_DAYS}+ days</span>;
-  if (days >= IDLE_DAYS) return <span className={s.warn}>{days} days</span>;
-  return <>{formatRelativeShort(at)}</>;
+  if (days == null) return <span className={s.idlePill}>{ACTIVITY_LOOKBACK_DAYS}+ days</span>;
+  if (days >= IDLE_DAYS) return <span className={s.idlePill}>{days} days</span>;
+  return <span className={s.activeDot}>{formatRelativeShort(at)}</span>;
 }
 
 function PlanCell({ st }: { st: RosterStudent }) {
@@ -308,13 +341,46 @@ function TestCell({ date, nowMs }: { date: string | null; nowMs: number }) {
   const until = daysUntil(date, nowMs);
   if (until == null) return <span className={s.muted}>Not set</span>;
   if (until < 0) return <span className={s.muted}>{label} (past)</span>;
-  return <>{label} <span className={s.muted}>· {until === 0 ? 'today' : `${until}d`}</span></>;
+  return (
+    <span className={`${s.testPill} ${until <= 30 ? s.testSoon : ''}`}>
+      {label}<span className={s.testDays}>{until === 0 ? 'today' : `${until}d`}</span>
+    </span>
+  );
+}
+
+/** Latest practice score over the goal, with a thin bar from 400 to the goal. */
+function ScoreCell({ score, goal }: { score: number | null; goal: number | null }) {
+  const pct = score != null && goal != null && goal > 400
+    ? Math.max(4, Math.min(100, Math.round(((score - 400) / (goal - 400)) * 100)))
+    : null;
+  return (
+    <span className={s.scoreCell}>
+      <span>
+        <strong className={s.scoreValue}>{score ?? '—'}</strong>
+        <span className={s.muted}> / {goal ?? '—'}</span>
+      </span>
+      {pct != null && (
+        <span className={s.goalTrack} title={pct >= 100 ? 'At or above goal' : `${goal! - score!} points to goal`}>
+          <span className={`${s.goalFill} ${pct >= 100 ? s.goalMet : ''}`} style={{ width: `${pct}%` }} />
+        </span>
+      )}
+    </span>
+  );
 }
 
 function AssignmentsCell({ signals }: { signals: StudentSignals | null }) {
   if (!signals) return <span className={s.muted}>—</span>;
-  if (signals.overdueAssignments > 0) return <span className={s.alert}>{signals.overdueAssignments} overdue</span>;
-  if (signals.openAssignments > 0) return <>{signals.openAssignments} open</>;
+  if (signals.overdueAssignments > 0) {
+    return (
+      <span className={s.countPills}>
+        <span className={s.overduePill}>{signals.overdueAssignments} overdue</span>
+        {signals.openAssignments > signals.overdueAssignments && (
+          <span className={s.openPill}>{signals.openAssignments - signals.overdueAssignments} open</span>
+        )}
+      </span>
+    );
+  }
+  if (signals.openAssignments > 0) return <span className={s.openPill}>{signals.openAssignments} open</span>;
   return <span className={s.muted}>—</span>;
 }
 
@@ -516,13 +582,16 @@ function ArchivedTable({ students, canEdit }: { students: RosterStudent[]; canEd
             return (
               <tr key={st.id} className={`${s.row} ${s.rowInactive}`}>
                 <td className={s.td}>
-                  <Link href={`/tutor/students/${st.id}`} className={s.nameLink}>{nameOf(st)}</Link>
+                  <div className={s.who}>
+                    <StudentAvatar id={st.id} name={nameOf(st)} size="sm" />
+                    <Link href={`/tutor/students/${st.id}`} className={s.nameLink}>{nameOf(st)}</Link>
+                  </div>
                 </td>
                 <td className={s.tdNum}>{a.startingScore ?? '—'}</td>
                 <td className={s.tdNum}>{a.finalScore ?? '—'}</td>
                 <td className={s.tdNum}>
                   {a.impact == null ? '—' : (
-                    <span className={a.impact > 0 ? s.impactPositive : a.impact < 0 ? s.impactNegative : s.muted}>
+                    <span className={`${s.numPill} ${a.impact > 0 ? s.impactPositive : a.impact < 0 ? s.impactNegative : s.muted}`}>
                       {a.impact > 0 ? '+' : ''}{a.impact}
                     </span>
                   )}
@@ -530,7 +599,7 @@ function ArchivedTable({ students, canEdit }: { students: RosterStudent[]; canEd
                 <td className={s.tdNum}>{st.targetScore ?? '—'}</td>
                 <td className={s.tdNum}>
                   {a.targetReachPct == null ? '—' : (
-                    <span className={reachTone(a.targetReachPct)}>{a.targetReachPct}%</span>
+                    <span className={`${s.numPill} ${reachTone(a.targetReachPct)}`}>{a.targetReachPct}%</span>
                   )}
                 </td>
                 <td className={s.tdAction}>{canEdit && <RestoreButton studentId={st.id} />}</td>

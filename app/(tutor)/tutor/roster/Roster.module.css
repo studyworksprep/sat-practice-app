@@ -12,9 +12,73 @@
   gap: var(--s4);
 }
 
+/* ---------- Focus tiles (RosterFocus.tsx) ----------
+   Tinted like the dashboard's count tiles; each is a toggle. */
+
+.focusTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--s3);
+}
+
+.focusTile {
+  --tint-bg: var(--tile-slate-bg);
+  --tint-fg: var(--tile-slate-fg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--tint-bg) 55%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--tint-fg) 16%, transparent);
+  border-top: 3px solid var(--tint-fg);
+  color: var(--fg1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-std),
+              box-shadow var(--dur-fast) var(--ease-std),
+              background var(--dur-fast) var(--ease-std);
+}
+.tint_violet { --tint-bg: var(--tile-violet-bg); --tint-fg: var(--tile-violet-fg); }
+.tint_danger { --tint-bg: var(--tile-danger-bg); --tint-fg: var(--tile-danger-fg); }
+.tint_amber  { --tint-bg: var(--tile-amber-bg);  --tint-fg: var(--tile-amber-fg); }
+.tint_cyan   { --tint-bg: var(--tile-cyan-bg);   --tint-fg: var(--tile-cyan-fg); }
+.tint_pink   { --tint-bg: var(--tile-pink-bg);   --tint-fg: var(--tile-pink-fg); }
+
+.focusTile:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.focusTile:disabled { cursor: default; opacity: 0.65; background: var(--card); border-top-color: var(--border-strong); }
+.focusTile:focus-visible { outline: 2px solid var(--tint-fg); outline-offset: 2px; }
+.focusTileOn {
+  background: color-mix(in oklab, var(--tint-bg) 95%, var(--card));
+  border-color: var(--tint-fg);
+  box-shadow: 0 0 0 1px var(--tint-fg) inset;
+}
+
+.focusHead { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.focusLabel { font-size: 13px; font-weight: 600; color: var(--fg2); }
+.focusFoot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.focusValue { font-size: 26px; font-weight: 750; line-height: 1.1; color: var(--tint-fg); font-variant-numeric: tabular-nums; }
+.focusTile:disabled .focusValue { color: var(--fg3); }
+.focusGo {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  border: 1px solid color-mix(in oklab, var(--tint-fg) 30%, transparent);
+  color: var(--tint-fg);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.focusTile:disabled .focusGo { border-color: var(--border); color: var(--fg3); }
+.focusTile:hover:not(:disabled) .focusGo,
+.focusTileOn .focusGo { background: var(--tint-fg); color: var(--color-white); border-color: var(--tint-fg); }
+
 /* ---------- Toolbar ---------- */
 
 .toolbar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -25,11 +89,23 @@
   border-radius: var(--radius-md);
 }
 
+.searchIcon {
+  position: absolute;
+  left: calc(var(--s3) + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--fg3);
+  pointer-events: none;
+}
+@media (max-width: 720px) {
+  .searchIcon { top: calc(var(--s2) + 18px); }
+}
 .search {
   flex: 1 1 240px;
   min-width: 200px;
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 12px 0 34px;
   background: var(--bg-white);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -67,26 +143,48 @@
   border: 0;
 }
 
-/* Active · N / Past · N */
+/* Active · N / Past · N — a segmented pill, as on the dashboard. */
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  overflow: hidden;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-slate-100);
 }
 .segmented button {
-  min-height: 36px;
+  min-height: 32px;
   padding: 0 14px;
   border: 0;
-  background: var(--bg-white);
+  border-radius: var(--radius-pill);
+  background: transparent;
   color: var(--fg2);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
-.segmented button + button { border-left: 1px solid var(--border-strong); }
-.segmented button[aria-pressed="true"] { background: var(--color-app-primary); color: var(--color-white); }
+.segmented button:hover { color: var(--fg1); }
+.segmented button[aria-pressed="true"] { background: var(--color-app-primary); color: var(--color-white); box-shadow: var(--shadow-sm); }
+.segmented button:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: 2px; }
+
+.focusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px 0 12px;
+  border: 1px solid color-mix(in oklab, var(--color-app-primary) 35%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--color-app-primary-soft, var(--color-slate-100));
+  color: var(--color-app-primary-ink, var(--color-app-primary));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.focusChip span { font-size: 15px; line-height: 1; }
+.focusChip:hover { border-color: var(--color-app-primary); }
+.focusChip:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: 2px; }
 
 .sortLabel {
   display: inline-flex;
@@ -129,7 +227,7 @@
 }
 .thNum { text-align: right; }
 .thStatus { width: 88px; }
-.thAction { width: 120px; text-align: right; }
+.thAction { width: 150px; text-align: right; }
 
 .row td {
   padding: 10px 12px;
@@ -144,13 +242,59 @@
 .td  { color: var(--fg1); }
 .tdNum { text-align: right; color: var(--fg1); font-variant-numeric: tabular-nums; }
 .tdStatus { width: 88px; }
-.tdAction { width: 120px; text-align: right; white-space: nowrap; }
+.tdAction { width: 150px; text-align: right; white-space: nowrap; }
+.rowActions { display: inline-flex; align-items: center; gap: 6px; }
 
 .muted { color: var(--fg3); }
 .warn { color: var(--color-diff-med-fg); font-weight: 600; }
 .alert { color: var(--color-diff-hard-fg); font-weight: 600; }
 .subline { margin-top: 2px; font-size: 12px; color: var(--fg3); white-space: nowrap; }
 .nowrap { white-space: nowrap; }
+
+/* ── Student cell: avatar beside name ── */
+.who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.whoText { min-width: 0; }
+
+/* ── Last active / test / assignments pills ── */
+.activeDot { display: inline-flex; align-items: center; gap: 6px; }
+.activeDot::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tile-success-fg);
+}
+.idlePill, .testPill, .overduePill, .openPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.idlePill { background: var(--tile-amber-bg); color: var(--tile-amber-fg); }
+.testPill { background: var(--color-slate-100); color: var(--fg1); }
+.testSoon { background: var(--tile-cyan-bg); color: var(--tile-cyan-fg); }
+.testDays { font-weight: 500; opacity: 0.8; }
+.overduePill { background: var(--tile-danger-bg); color: var(--tile-danger-fg); }
+.openPill { background: var(--tile-math-bg); color: var(--tile-math-fg); }
+.countPills { display: inline-flex; gap: 4px; }
+
+/* ── Score / goal with a thin bar toward the goal ── */
+.scoreCell { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.scoreValue { font-size: 14px; color: var(--color-navy-900); }
+.goalTrack {
+  display: block;
+  width: 72px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-slate-300) 45%, transparent);
+  overflow: hidden;
+}
+.goalFill { display: block; height: 100%; border-radius: 999px; background: var(--tile-gold-fg); }
+.goalMet { background: var(--tile-success-fg); }
 
 /* ── Plan adherence chip (§2.4) ── */
 .planChip {
@@ -166,11 +310,13 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.plan_on_track { background: var(--color-emerald-50); color: var(--color-emerald-700); }
-.plan_behind { background: var(--color-red-50); color: var(--color-red-700); }
+.plan_on_track { background: var(--tile-success-bg); color: var(--tile-success-fg); }
+.plan_behind { background: var(--tile-danger-bg); color: var(--tile-danger-fg); }
 .plan_ahead { background: var(--tile-violet-bg); color: var(--tile-violet-fg); }
 .plan_not_started { background: var(--color-slate-100); color: var(--fg3); }
-.planDraft { background: var(--color-amber-50); color: var(--color-amber-700); margin-left: 4px; }
+.planDraft { background: var(--tile-amber-bg); color: var(--tile-amber-fg); margin-left: 4px; }
+a.planChip { transition: box-shadow var(--dur-fast) var(--ease-std); }
+a.planChip:hover { box-shadow: 0 0 0 1px currentColor inset; }
 
 /* ── Foundations covered chip (foundations doc §3.2) ── */
 .foundations_done { background: var(--color-emerald-50); color: var(--color-emerald-700); }
@@ -178,9 +324,10 @@
 .foundations_none { background: var(--color-slate-100); color: var(--fg3); }
 
 .nameLink {
-  color: var(--color-app-accent);
+  color: var(--color-navy-900);
   text-decoration: none;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 650;
 }
 .nameLink:hover { text-decoration: underline; }
 
@@ -202,8 +349,8 @@
 
 .menuWrap { position: relative; display: inline-flex; white-space: normal; text-align: left; }
 .menuBtn {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);
   background: var(--bg-white);
@@ -399,39 +546,51 @@
 .btnSecondary:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .restoreBtn {
-  background: var(--color-app-accent-soft);
-  border: 1px solid var(--color-app-accent);
-  border-radius: var(--radius-sm, 6px);
-  color: var(--color-app-accent);
+  background: var(--color-white);
+  border: 1px solid color-mix(in srgb, var(--color-app-primary) 35%, transparent);
+  border-radius: var(--radius-md);
+  color: var(--color-app-primary);
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 6px 12px;
   cursor: pointer;
 }
-.restoreBtn:hover:not(:disabled) { background: var(--color-app-accent); color: var(--color-white); }
+.restoreBtn:hover:not(:disabled) { background: var(--color-app-primary); border-color: var(--color-app-primary); color: var(--color-white); }
 .restoreBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ---------- Archived-row tone modifiers ---------- */
 
-.impactPositive {
-  color: var(--color-emerald-700);
+.numPill {
+  display: inline-block;
+  min-width: 48px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  text-align: center;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.impactNegative {
-  color: var(--color-red-700);
-  font-weight: 700;
-}
+.impactPositive { background: var(--tile-success-bg); color: var(--tile-success-fg); }
+.impactNegative { background: var(--tile-danger-bg); color: var(--tile-danger-fg); }
 
-.reachHit   { color: var(--color-emerald-700); font-weight: 700; }
-.reachClose { color: var(--color-app-accent); font-weight: 700; }
-.reachMid   { color: var(--color-amber-700);   font-weight: 700; }
-.reachLow   { color: var(--color-red-700);  font-weight: 700; }
+.reachHit   { background: var(--tile-success-bg); color: var(--tile-success-fg); }
+.reachClose { background: var(--tile-math-bg);    color: var(--tile-math-fg); }
+.reachMid   { background: var(--tile-amber-bg);   color: var(--tile-amber-fg); }
+.reachLow   { background: var(--tile-danger-bg);  color: var(--tile-danger-fg); }
 
 /* ── Mobile breakpoint (§6.3) ──────────────────────────────────
    .tableWrap already scrolls horizontally; on phones, tighten
    cell padding so more of the row fits before the scroll. */
+@media (prefers-reduced-motion: reduce) {
+  .focusTile, a.planChip { transition: none; }
+  .focusTile:hover:not(:disabled) { transform: none; }
+}
+
 @media (max-width: 720px) {
+  .focusTiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .focusValue { font-size: 22px; }
+  .focusTile:not(.focusTileOn) .focusGo { display: none; }
+  .focusLabel { font-size: 12px; }
   .th, .thNum, .thStatus, .thAction,
   .row td {
     padding: 8px 8px;

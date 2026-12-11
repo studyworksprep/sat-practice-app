@@ -7,6 +7,8 @@
 
 import { useActionState, useState } from 'react';
 import { Button } from '@/lib/ui/Button';
+import { IconTile } from '@/lib/ui/IconTile';
+import { StudentIcon } from '@/lib/ui/icons';
 import { InfoTip } from '@/lib/ui/InfoTip';
 import { formatDate } from '@/lib/formatters';
 import {
@@ -48,7 +50,8 @@ export function InviteStudents({
   return (
     <section className={s.card} id="invite" aria-labelledby="invite-title">
       <div className={s.head}>
-        <div>
+        <div className={s.headText}>
+          <IconTile icon={StudentIcon} palette="cyan" size="md" />
           <h2 id="invite-title" className={s.title}>Invite students</h2>
           {pending.length > 0 && !open && (
             <span className={s.meta}>
