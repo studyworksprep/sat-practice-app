@@ -620,3 +620,7 @@ a.problemRow:hover .problemGo { background: var(--tint-fg, var(--tile-slate-fg))
 @media (max-width: 1000px) {
   .studentsPanel { position: static; }
 }
+
+/* The student finder lives in the Your students panel, full width. */
+.panelFinder { margin-bottom: var(--s3); }
+.panelFinder .finder { width: 100%; flex: none; }

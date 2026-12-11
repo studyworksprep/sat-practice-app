@@ -1,7 +1,7 @@
 // Tutor dashboard — the tutor's week at a glance.
 //
-//   PageHeader — greeting, "N students · M need you this week", the
-//     student finder and New assignment.
+//   PageHeader — greeting, "N students · M need you this week", and
+//     New assignment.
 //   Four tinted count tiles — practiced this week, behind on their plan,
 //     overdue assignments (the sidebar's "late" count), tests in the
 //     next 30 days ("Tests coming up").
@@ -10,8 +10,9 @@
 //     problem (lib/tutor/dashboard-attention: plan behind, overdue
 //     work, a week without practice), linking to the roster, which
 //     lists those students first.
-//   Right: Your students — last active, test date, latest practice
-//     test score against the goal.
+//   Right: Your students — the student finder (searches the whole
+//     roster), then last active, test date, latest practice test score
+//     against the goal.
 
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
@@ -75,18 +76,14 @@ export default async function TutorDashboardPage() {
   const attention = buildAttention(signals, nowMs);
   const tiles = buildDashboardTiles(signals, lateAssignments, nowMs);
 
-  const actions = (
-    <>
-      {students.length > 0 && <RosterFinder students={students} />}
-      <Link href="/tutor/assignments/new" className={s.btnPrimary}>New assignment</Link>
-    </>
-  );
+  const newAssignment = <Link href="/tutor/assignments/new" className={s.btnPrimary}>New assignment</Link>;
+  const finder = students.length > 0 ? <RosterFinder students={students} /> : null;
 
   if (students.length === 0) {
     return (
       <main className={s.container}>
         {notificationBar}
-        <PageHeader eyebrow="Teach · Dashboard" title={greeting} description={dashboardSummary(0, 0)} actions={actions} />
+        <PageHeader eyebrow="Teach · Dashboard" title={greeting} description={dashboardSummary(0, 0)} actions={newAssignment} />
         <section className={`${s.card} ${s.emptyHero}`}>
           <IconTile icon={RosterIcon} palette="navy" size="lg" />
           <div>
@@ -108,13 +105,18 @@ export default async function TutorDashboardPage() {
         eyebrow="Teach · Dashboard"
         title={greeting}
         description={dashboardSummary(students.length, signalsUnavailable ? null : attention.length)}
-        actions={actions}
+        actions={newAssignment}
       />
 
       {signalsUnavailable ? (
-        <p role="alert" className={s.errorNote}>
-          This week&apos;s student signals couldn&apos;t be loaded. Refresh to try again.
-        </p>
+        <>
+          <p role="alert" className={s.errorNote}>
+            This week&apos;s student signals couldn&apos;t be loaded. Refresh to try again.
+          </p>
+          {/* Without signals there is no student panel, so the finder
+              stands on its own above the feed. */}
+          {finder && <div className={s.panelFinder}>{finder}</div>}
+        </>
       ) : (
         <CountTiles tiles={tiles} />
       )}
@@ -124,7 +126,7 @@ export default async function TutorDashboardPage() {
           <ActivityFeed activities={activities} students={students} unavailable={activityUnavailable} />
           {!signalsUnavailable && <AttentionSummaryCard summary={summarizeAttention(attention)} />}
         </div>
-        {!signalsUnavailable && <StudentsPanel students={signals} nowMs={nowMs} />}
+        {!signalsUnavailable && <StudentsPanel students={signals} nowMs={nowMs} finder={finder} />}
       </div>
     </main>
   );
