@@ -77,13 +77,22 @@ export const POST = legacyApiRoute(async (request) => {
 
   const origin = request.headers.get('origin') || process.env.NEXT_PUBLIC_SITE_URL || 'https://studyworks.io';
 
+  // The price follows the auth account's creation date, which the
+  // access token does not carry: ask for the record, and refuse to
+  // guess a price without it.
+  const { data: record } = await supabase.auth.getUser();
+  const accountCreatedAt = record?.user?.created_at;
+  if (!accountCreatedAt) {
+    return NextResponse.json({ error: 'We could not confirm your account. Please try again.' }, { status: 503 });
+  }
+
   const session = await getStripe().checkout.sessions.create({
     mode: 'subscription',
     payment_method_types: ['card'],
     customer_email: profile?.email || user.email,
     line_items: [plan === 'student'
-      ? studentCheckoutItem(priceId, user.created_at)
-      : teacherCheckoutItem(priceId, user.created_at)],
+      ? studentCheckoutItem(priceId, accountCreatedAt)
+      : teacherCheckoutItem(priceId, accountCreatedAt)],
     metadata: {
       user_id: user.id,
       plan,

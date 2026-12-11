@@ -63,7 +63,7 @@ export default async function StudentDashboardPage({
 
   return (
     <main className={s.main}>
-      <HelpNudge accountCreatedAt={user.created_at ?? null} />
+      <HelpNudge accountCreatedAt={profile.created_at} />
       {taskError && (
         <p role="alert" className={s.errorNote}>
           {taskError}

@@ -10,6 +10,8 @@ import {
 } from './lib/act-as/core';
 import { resolveActAsOverlay } from './lib/act-as/overlay';
 import { PROXY_TIMEOUT_MS, createTimeoutFetch } from './lib/supabase/timeout-fetch';
+import { SESSION_CHECKED, SESSION_CHECK_HEADER, readSessionUser } from './lib/supabase/session-user';
+import { createGatePasses } from './lib/gate-passes';
 
 // Every Supabase call in the proxy has a short time limit, and reads
 // get one retry (lib/supabase/timeout-fetch.ts). The proxy runs before
@@ -86,6 +88,16 @@ async function entitlementsGateOn(supabase) {
   return enabled;
 }
 
+// A user who has just passed the role gate or the subscription gate is
+// let through the same gate for the next 30 seconds without asking the
+// database again (lib/gate-passes.ts). Only a pass is remembered: a
+// refusal is looked up afresh every time, so someone who has just
+// subscribed, or just been upgraded from practice-only, gets in on the
+// next request. The other direction waits: a subscription or role that
+// ends keeps its pass for up to 30 seconds on a server instance that
+// saw it. The tree layouts still read the role on every page.
+const gatePasses = createGatePasses();
+
 // Routes that practice-only users cannot access. They get redirected to
 // /practice/start (the picker — what was /practice in the legacy tree).
 const BLOCKED_FOR_PRACTICE = [
@@ -161,6 +173,16 @@ const LEGACY_REDIRECTS = [
   { from: /^\/tutor\/session\/([^/]+)\/?$/, to: (m) => `/tutor/students/${m[1]}` },
 ];
 
+// For the requests this proxy lets through without looking at the
+// session. They must not arrive claiming that it did (the server would
+// then skip its own call to the auth server; lib/api/auth.ts).
+function passThroughUnchecked(request) {
+  if (!request.headers.has(SESSION_CHECK_HEADER)) return NextResponse.next();
+  const headers = new Headers(request.headers);
+  headers.delete(SESSION_CHECK_HEADER);
+  return NextResponse.next({ request: { headers } });
+}
+
 function matchLegacyRedirect(pathname) {
   for (const r of LEGACY_REDIRECTS) {
     const m = pathname.match(r.from);
@@ -176,7 +198,7 @@ export async function proxy(request) {
     request.nextUrl.pathname.startsWith('/api/public/') ||
     request.nextUrl.pathname.startsWith('/api/webhooks/')
   ) {
-    return NextResponse.next();
+    return passThroughUnchecked(request);
   }
 
   // Static assets in /public — skip everything (auth, role gate, subscription).
@@ -185,7 +207,7 @@ export async function proxy(request) {
   // _next/image, and favicon.ico; we extend that here for any path whose last
   // segment carries a file extension (logos, manifest, robots, and so on).
   if (/\/[^/]+\.[a-zA-Z0-9]{1,8}$/.test(request.nextUrl.pathname)) {
-    return NextResponse.next();
+    return passThroughUnchecked(request);
   }
 
   const pathname = request.nextUrl.pathname;
@@ -243,8 +265,15 @@ export async function proxy(request) {
     }
   );
 
-  // Refresh session if expired — important for Server Components
-  const { data: { user: sessionUser }, error: sessionError } = await supabase.auth.getUser();
+  // Who is signed in (and refresh the session if it has expired —
+  // important for Server Components). Page loads and other reads check
+  // the access token's signature here, with no call to the auth server.
+  // Anything that can change something (server actions, API writes),
+  // and any request carrying a sign-in-as cookie, asks the auth server,
+  // so a revoked session cannot write. See lib/supabase/session-user.ts.
+  const isRead = request.method === 'GET' || request.method === 'HEAD';
+  const sessionCheck = isRead && !request.cookies.get(ACT_AS_COOKIE)?.value ? 'local' : 'live';
+  const { user: sessionUser, error: sessionError } = await readSessionUser(supabase, sessionCheck);
   if (!sessionUser && isAuthUnavailable(sessionError)) {
     return withAuthCookies(serviceUnavailable(request));
   }
@@ -311,6 +340,9 @@ export async function proxy(request) {
   // above like any other.
   requestHeaders.delete(ACT_AS_ACTOR_HEADER);
   requestHeaders.delete(ACT_AS_SESSION_HEADER);
+  // Likewise only this proxy may say it has checked the session
+  // (lib/api/auth.ts then skips its own call to the auth server).
+  requestHeaders.set(SESSION_CHECK_HEADER, SESSION_CHECKED);
   if (actingActorId) {
     requestHeaders.set(ACT_AS_ACTOR_HEADER, actingActorId);
     requestHeaders.set(ACT_AS_SESSION_HEADER, actingSealedSession);
@@ -386,7 +418,10 @@ export async function proxy(request) {
     // have arrived yet).
     const justCheckedOut = request.nextUrl.searchParams.get('checkout') === 'success';
 
-    if (needsRoleCheck || needsSubCheck) {
+    const rolePassed = !needsRoleCheck || gatePasses.has(user.id, 'role');
+    const subPassed = !needsSubCheck || justCheckedOut || gatePasses.has(user.id, 'subscription');
+
+    if (!rolePassed || !subPassed) {
       const profileResult = await db
         .from('profiles')
         .select('role, subscription_exempt')
@@ -402,6 +437,9 @@ export async function proxy(request) {
         url.pathname = '/practice/start';
         return withAuthCookies(NextResponse.redirect(url));
       }
+      // A real answer that is not practice-only (a missing profile row
+      // counts as practice-only and is not remembered).
+      if (profile?.role && role !== 'practice') gatePasses.grant(user.id, 'role');
 
       // Access rule (owner policy, 2026-07-16): admin/manager are staff and
       // always pass. Teachers are NOT unconditionally staff — a Studyworks
@@ -418,7 +456,7 @@ export async function proxy(request) {
       // the single §1.5 resolver (parity-verified 0/0 against the legacy
       // checks). A resolver ERROR falls back to the legacy checks below
       // rather than deciding access off a failed query.
-      if (needsSubCheck && !justCheckedOut) {
+      if (!subPassed) {
         let denied = null;
 
         if (await entitlementsGateOn(db)) {
@@ -446,6 +484,7 @@ export async function proxy(request) {
           url.pathname = '/subscribe';
           return withAuthCookies(NextResponse.redirect(url));
         }
+        gatePasses.grant(user.id, 'subscription');
       }
     }
   }

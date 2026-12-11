@@ -39,8 +39,12 @@ export default async function SubscribePage(props) {
     const ctx = await requireUser();
     signedIn = true;
     role = ctx.profile?.role ?? null;
-    studentPrice = studentPriceLabel(ctx.user.created_at);
-    teacherPrice = teacherPriceLabel(ctx.user.created_at);
+    // The price follows the auth account's creation date, which the
+    // access token does not carry: ask for the record.
+    const { data: record } = await ctx.supabase.auth.getUser();
+    const accountCreatedAt = record?.user?.created_at ?? ctx.profile?.created_at ?? prospectiveSignup;
+    studentPrice = studentPriceLabel(accountCreatedAt);
+    teacherPrice = teacherPriceLabel(accountCreatedAt);
     const access = await userHasAccess(ctx.supabase, ctx.user.id);
     hasAccess = access.hasAccess;
   } catch {

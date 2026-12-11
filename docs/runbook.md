@@ -60,6 +60,46 @@ request itself, so a stalled connection held a page until Vercel's
   `method`, `path`, `attempt`, `outcome` (`retry` / `gave_up`), `reason`
   (`timeout` / `network`) or `status`, and `ms`.
 
+## Session checks and revoking access
+
+Since 2026-12 a page load does not ask the Supabase auth server whether
+the session is still valid. `lib/supabase/session-user.ts` has the
+details; the short version:
+
+- **Reads** (page loads, other GET/HEAD requests): the proxy verifies
+  the access token's signature itself, against the project's public
+  signing keys (kept in memory for ten minutes). No network call.
+- **Writes** (server actions, API writes) and **every request made
+  while signed in as someone else**: the proxy asks the auth server, as
+  before.
+- `lib/api/auth.ts` repeats the proxy's kind of check without a network
+  call when the proxy has vouched for the request, and asks the auth
+  server when it has not.
+- After a user passes the proxy's role gate or subscription gate, that
+  gate is not looked up again for 30 seconds on that server instance
+  (`lib/gate-passes.ts`). Refusals are never remembered.
+
+What this means when you take access away:
+
+- **Banning or deleting a user, or signing them out everywhere**, stops
+  their writes at once. They can keep loading pages until their access
+  token expires: one hour at most (the project's JWT expiry). The
+  database always worked this way for direct reads. To cut reads off
+  sooner, shorten the JWT expiry in the Supabase dashboard (Auth →
+  Sessions); every user then refreshes more often.
+- **A subscription that ends, or a role downgraded to practice-only**,
+  can keep passing the proxy for up to 30 seconds. The tree layouts
+  still read the role from the database on every page.
+- **Rotating the JWT signing key**: keep the old key in the "previously
+  used" state until tokens signed with it have expired (an hour), as
+  Supabase's rotation flow does by default. Revoking it at once signs
+  every user out.
+
+The token does not carry the auth account's `created_at` or
+confirmation fields. Code that needs them calls
+`supabase.auth.getUser()` itself, as the subscribe page and checkout do
+for the price that depends on the signup date.
+
 ## Investigating slow student and tutor pages
 
 Measure an optimized build (`npm run build`, then `npm run start --
