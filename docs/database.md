@@ -7,7 +7,8 @@
 > September 2024 H11 student readiness verified 2026-10-28; ACT
 > branch of `get_question_stats` verified against production 2026-11-15;
 student-entered test dates and scores applied and verified against
-production 2026-11-15).
+production 2026-11-15; row visibility rules verified against
+production 2026-12-11).
 
 Short runbook for anything that touches the Supabase database.
 
@@ -551,6 +552,50 @@ per question (now enforced unique where non-null, so a re-run
 conflicts instead of silently duplicating — upsert on that pair),
 point `batch_id` at the batch row, and copy the batch's `pool`. Promoting a batch into the standard bank means
 updating `question_batches.pool` **and** its questions' `pool`.
+
+## Who can read whose rows
+
+The visibility rule is: yourself; a tutor's students
+(`teacher_student_assignments`); a manager's tutors
+(`manager_teacher_assignments`) and those tutors' students; the legacy
+class path; and admins see everyone. It is stated in three functions
+that must agree:
+
+| Function | Shape | Used by |
+| --- | --- | --- |
+| `can_view(target)` / `can_view_from(viewer, target)` | one yes/no per call | write policies (INSERT/UPDATE/DELETE), RPCs, `can_act_as` |
+| `visible_user_ids()` | the whole set, once | the SELECT policies below |
+| `list_visible_users(role_filter)` | the set joined to `profiles`, admins included | `attempts_select`, list-my-people pages |
+
+Since migration `20261211201500` the SELECT policies on `profiles`,
+`study_plans`, `plan_tasks`, `assignments_v2`, `assignment_students_v2`
+and `practice_sessions` are set-based: they test
+`<column> in (select visible_user_ids())` (plus
+`visible_recipient_assignment_ids()` and
+`visible_teacher_assignment_ids()` for the two assignment tables), with
+`(select is_admin())` and `(select auth.uid())` as one-time lookups.
+Postgres runs each of those sub-selects once per query. The earlier
+policies called `can_view()` per row; because it is `SECURITY DEFINER`
+it cannot be inlined, and it cost about 1.45 ms per
+`assignment_students_v2` row and 0.6 ms per `profiles` row in
+production, on every row a query touched before its own filters.
+
+Rules for changing any of this:
+
+- **Do not put `can_view(col)` (or any `SECURITY DEFINER` helper taking
+  a row's column) in a SELECT policy on a table that is read in lists.**
+  Use `col in (select visible_user_ids())`. Write policies may keep
+  `can_view()`; they check a few rows per statement.
+- **Change the rule in all three functions together.**
+  `tests/sql/visibility-rls.sql` (CI) fails if `visible_user_ids()`
+  disagrees with `can_view_from()` or `list_visible_users()`.
+- That test is also the isolation suite: it loads the pre-`20261211201500`
+  rules from `tests/sql/fixtures/visibility-rls-baseline.sql`, records
+  every row each of 16 users (students, tutors, managers, admin, a
+  user with no profile, a user with no relationships) can read, applies
+  the migration, and requires the record to be identical and to match
+  hand-written expectations. Extend the cast and the `expected` table
+  when a new relationship type is added.
 
 ## Back-test helpers (historical)
 

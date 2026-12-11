@@ -77,6 +77,14 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: dashboard-test-only
 
+      - name: Row visibility isolation (who can read whose rows)
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/visibility-rls.sql
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: dashboard-test-only
+
       - name: Supabase migration guards
         run: node --test scripts/supabase-east-*.test.mjs
 
