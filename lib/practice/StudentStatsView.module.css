@@ -115,8 +115,12 @@
 .tabs {
   display: flex;
   gap: var(--s4);
-  border-bottom: 1px solid var(--border);
+  /* Sideways only: see the matching note on the tutor student tabs
+     (StudentDetail.module.css). The rule is an inset shadow so the
+     underline sits inside the bar instead of overflowing it. */
   overflow-x: auto;
+  overflow-y: hidden;
+  box-shadow: inset 0 -1px 0 var(--border);
   scrollbar-width: none;
 }
 .tabs::-webkit-scrollbar { display: none; }
@@ -127,7 +131,6 @@
   flex: none;
   min-height: 44px;
   padding: 0 4px;
-  margin-bottom: -1px;
   border-bottom: 2px solid transparent;
   font-size: 14px;
   font-weight: 500;
