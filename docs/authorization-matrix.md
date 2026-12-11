@@ -34,6 +34,7 @@ Runs on every matched request. Detected: session refresh only.
 | `/api/public/students/search` | GET | requireExternalApiAccess + service client (RLS bypass) |
 | `/api/signup` | POST | rateLimit + service client (RLS bypass) |
 | `/api/teacher/feedback` | POST | requireRole(FEEDBACK_ROLES) + assertWriter |
+| `/api/teacher/lessons/block-assist` | — | requireRole[admin|manager|teacher] + assertWriter + rateLimit |
 | `/api/teacher/student/[studentId]/upload-bluebook` | — | requireServiceRole |
 | `/api/webhooks/stripe` | POST | stripe signature + service client (RLS bypass) |
 | `/auth/callback` | GET | ⚠️ **none detected** |
@@ -96,7 +97,7 @@ Runs on every matched request. Detected: session refresh only.
 | `app/(tutor)/tutor/dashboard/notification-actions.ts` | `openTutorNotification` | requireRole[admin|manager|teacher] |
 | `app/(tutor)/tutor/lesson-packs/actions.ts` | `createPack`, `renamePack`, `deletePack`, `addQuestionToPack`, `removeQuestionFromPack`, `reorderPackQuestions`, `searchQuestions`, `listDomainsAndSkills`, `listConceptTags` | requireUser + rateLimit |
 | `app/(tutor)/tutor/lessons/actions.ts` | `createNewLessonDraft`, `proposeLessonEdit` | requireRole[manager|teacher] + assertWriter |
-| `app/(tutor)/tutor/lessons/drafts/[revisionId]/actions.ts` | `updateRevisionMetadata`, `saveRevisionBlocks`, `addRevisionTopic`, `removeRevisionTopic`, `addRevisionTechnique`, `removeRevisionTechnique`, `deleteRevision`, `submitRevision` | requireRole[manager|teacher] + assertWriter |
+| `app/(tutor)/tutor/lessons/drafts/[revisionId]/actions.ts` | `updateRevisionMetadata`, `saveRevisionBlocks`, `saveRevisionDraft`, `addRevisionTopic`, `removeRevisionTopic`, `addRevisionTechnique`, `removeRevisionTechnique`, `deleteRevision`, `submitRevision`, `submitRevisionFromBuilder` | requireRole[manager|teacher] + assertWriter |
 | `app/(tutor)/tutor/roster/actions.ts` | `updateStudentProfile` | requireRole[admin|manager|teacher] + requireServiceRole |
 | `app/(tutor)/tutor/roster/invite-actions.ts` | `inviteStudentToRoster`, `revokeRosterInvitation` | requireRole[admin|manager|teacher] + assertWriter |
 | `app/(tutor)/tutor/roster/membership-actions.ts` | `removeStudentFromRoster` | requireRole[admin|manager|teacher] + assertWriter |
@@ -138,4 +139,4 @@ deliberately public, or fix):
 - Route `/auth/callback` (app/auth/callback/route.js)
 - Route `/auth/confirm/verify` (app/auth/confirm/verify/route.ts)
 
-_23 route handlers, 84 server-action modules enumerated._
+_24 route handlers, 84 server-action modules enumerated._
