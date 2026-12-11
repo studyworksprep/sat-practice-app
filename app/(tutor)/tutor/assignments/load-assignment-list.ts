@@ -17,26 +17,22 @@ export async function loadAssignmentList(supabase: TypedSupabaseClient, teacherI
 }) {
   // Names and completion counts are needed for whole-list search, sorting
   // and totals. Question lists, attempts and report links are page-local.
-  const [assignments, recipients] = await Promise.all([
-    fetchAll(() => supabase.from('assignments_v2')
-      .select('id, title, created_at, archived_at, due_date, assignment_type, test_type')
-      .eq('teacher_id', teacherId).is('deleted_at', null),
-    { order: [{ column: 'created_at', ascending: false }, { column: 'id' }] }),
-    fetchAll(() => supabase.from('assignment_students_v2')
-      .select(`assignment_id, student_id, completed_at, reviewed_at, assignment:assignments_v2!inner(),
-        student:profiles!assignment_students_v2_student_id_fkey(first_name, last_name, email)`)
-      .eq('assignment.teacher_id', teacherId).is('assignment.deleted_at', null),
-    { order: [{ column: 'assignment_id' }, { column: 'student_id' }] }),
-  ]);
+  //
+  // Recipients ride on the assignment rows. Read on their own (filtered
+  // through an inner join back to the assignment) they cost one access
+  // check per recipient row on the whole platform, about 850 ms in
+  // 2026-12 whatever the size of the tutor's own list: Postgres has to
+  // clear each row's access policy before it may look at the join. Read
+  // under the tutor's assignments, only the tutor's rows are checked.
+  const assignments = await fetchAll(() => supabase.from('assignments_v2')
+    .select(`id, title, created_at, archived_at, due_date, assignment_type, test_type,
+      recipients:assignment_students_v2(student_id, completed_at, reviewed_at,
+        student:profiles!assignment_students_v2_student_id_fkey(first_name, last_name, email))`)
+    .eq('teacher_id', teacherId).is('deleted_at', null),
+  { order: [{ column: 'created_at', ascending: false }, { column: 'id' }] });
 
-  const byAssignment = new Map<string, typeof recipients>();
-  for (const recipient of recipients) {
-    const group = byAssignment.get(recipient.assignment_id);
-    if (group) group.push(recipient);
-    else byAssignment.set(recipient.assignment_id, [recipient]);
-  }
-  const summaries = assignments.map((row) => {
-    const students = byAssignment.get(row.id) ?? [];
+  const summaries = assignments.map(({ recipients, ...row }) => {
+    const students = [...(recipients ?? [])].sort((a, b) => a.student_id.localeCompare(b.student_id));
     const names = students.map(({ student }) =>
       [student?.first_name, student?.last_name].filter(Boolean).join(' ') || student?.email || '');
     return {
@@ -77,6 +73,10 @@ export async function loadAssignmentList(supabase: TypedSupabaseClient, teacherI
   };
 }
 
+function earliestCreatedAt(rows: AssignmentSummary[]) {
+  return rows.reduce((min, row) => (row.created_at < min ? row.created_at : min), rows[0].created_at);
+}
+
 async function loadVisibleCards(supabase: TypedSupabaseClient, teacherId: string, rows: AssignmentSummary[]) {
   const singles = rows.filter((row): row is AssignmentSummary & { single: NonNullable<AssignmentSummary['single']> } => row.single !== null);
   const satIds = singles.filter((row) => hasQuestions(row) && row.test_type !== 'act').map((row) => row.id);
@@ -95,7 +95,12 @@ async function loadVisibleCards(supabase: TypedSupabaseClient, teacherId: string
     sessionRows.length ? fetchAll(() => supabase.from('practice_sessions')
       .select('id, created_at, user_id, assignment_id:filter_criteria->>assignment_id')
       .in('user_id', [...new Set(sessionRows.map((row) => row.single.studentId))])
-      .in('filter_criteria->>assignment_id', sessionRows.map((row) => row.id)),
+      .in('filter_criteria->>assignment_id', sessionRows.map((row) => row.id))
+      // A session for an assignment cannot predate it. The date bound is
+      // applied before the row access check (the JSON filter above is
+      // not), so the check runs on these students' sessions since then
+      // and not on every session they ever started.
+      .gte('created_at', earliestCreatedAt(sessionRows)),
     { order: [{ column: 'created_at', ascending: false }, { column: 'id' }] }) : [],
   ]);
 

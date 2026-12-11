@@ -47,10 +47,25 @@ export default async function TutorRosterPage(props) {
   // the tutor's roster without any extra filter here. created_at
   // is the signup timestamp — used as the start-date fallback for
   // students whose start_date hasn't been set explicitly.
-  // These three reads are independent. Only foundation progress needs the
+  // These reads are independent. Only foundation progress needs the
   // syllabus ids; chain that read without delaying profiles or plan adherence.
+  //
+  // The access badges, archived-score lookups and student signals need
+  // only the student list, so they start the moment it arrives and run
+  // alongside the rest (two rounds of queries, where there were four in
+  // a row). `.then()` is what sends a Supabase query: called once here,
+  // so the list is read once.
+  const profilesRead = supabase.from('profiles')
+    .select('id, email, first_name, last_name, high_school, graduation_year, target_sat_score, sat_test_date, start_date, is_active, created_at')
+    .eq('role', 'student')
+    .order('last_name', { ascending: true, nullsFirst: false })
+    .order('first_name', { ascending: true, nullsFirst: false })
+    .then((result) => result);
+  const followUpsRead = profilesRead.then(({ data }) => loadFollowUps(supabase, user.id, data ?? []));
+
   const [
     { data: rows },
+    followUps,
     { data: planRows },
     { lessons: foundationLessons, progress: foundationRows },
     { data: inviteRows },
@@ -58,11 +73,8 @@ export default async function TutorRosterPage(props) {
     { data: myLinks },
   ] =
     await Promise.all([
-      supabase.from('profiles')
-        .select('id, email, first_name, last_name, high_school, graduation_year, target_sat_score, sat_test_date, start_date, is_active, created_at')
-        .eq('role', 'student')
-        .order('last_name', { ascending: true, nullsFirst: false })
-        .order('first_name', { ascending: true, nullsFirst: false }),
+      profilesRead,
+      followUpsRead,
       supabase.from('study_plans')
         .select('student_id, status, plan_tasks(status, scheduled_date)')
         .in('status', ['active', 'draft']).eq('test_type', 'sat'),
@@ -150,86 +162,42 @@ export default async function TutorRosterPage(props) {
     };
   });
 
-  // How each active student has access (roster_plan_status, migration
-  // 20261114115405). Invited students subscribe themselves, and until
-  // they do they can't open practice, lessons or assignments, so the
-  // tutor sees a badge. Best-effort: a failed read shows no badges.
-  const activeIds = baseStudents.filter((st) => st.isActive).map((st) => st.id);
+  // How each active student has access. Best-effort: a failed read
+  // shows no badges.
+  const { accessRows, accessErr, officialRows, practiceRows, signals } = followUps;
   const accessById = new Map();
-  if (activeIds.length > 0) {
-    const { data: accessRows, error: accessErr } = await supabase.rpc('roster_plan_status', {
-      p_student_ids: activeIds,
+  if (accessErr) console.error('Roster access status load failed', accessErr.message);
+  for (const row of accessRows ?? []) {
+    const badge = rosterAccessBadge(row);
+    if (badge) accessById.set(row.student_id, badge);
+  }
+
+  const officialByStudent = new Map();
+  const practiceByStudent = new Map();
+  for (const r of officialRows ?? []) {
+    const arr = officialByStudent.get(r.student_id) ?? [];
+    arr.push(r);
+    officialByStudent.set(r.student_id, arr);
+  }
+  for (const r of practiceRows ?? []) {
+    const arr = practiceByStudent.get(r.user_id) ?? [];
+    arr.push({
+      finished_at: r.finished_at,
+      started_at: r.started_at,
+      // For the practice-test fallback we use composite directly
+      // (not superscored) — practice tests don't follow the
+      // multi-sitting superscore convention.
+      composite_score: r.composite_score,
+      // RW + Math are passed too in case the superscore helper
+      // ever wants them; today it only consumes them on official
+      // rows.
+      rw_score: r.rw_scaled,
+      math_score: r.math_scaled,
     });
-    if (accessErr) console.error('Roster access status load failed', accessErr.message);
-    for (const row of accessRows ?? []) {
-      const badge = rosterAccessBadge(row);
-      if (badge) accessById.set(row.student_id, badge);
-    }
+    practiceByStudent.set(r.user_id, arr);
   }
 
-  // Score lookups for inactive students only — keep the active
-  // path's row count unchanged. RLS still applies as the calling
-  // user, so we only see what we're allowed to see.
-  const inactiveIds = baseStudents.filter((st) => !st.isActive).map((st) => st.id);
-
-  let officialByStudent = new Map();
-  let practiceByStudent = new Map();
-
-  if (inactiveIds.length > 0) {
-    const [
-      { data: officialRows },
-      { data: practiceRows },
-    ] = await Promise.all([
-      supabase
-        .from('sat_official_scores')
-        // created_by lets buildArchiveSummary drop self-reported scores.
-        .select('student_id, test_date, rw_score, math_score, composite_score, created_by')
-        .in('student_id', inactiveIds),
-      supabase
-        .from('practice_test_attempts_v2')
-        .select('user_id, finished_at, started_at, composite_score, rw_scaled, math_scaled, status')
-        .in('user_id', inactiveIds)
-        .eq('status', 'completed'),
-    ]);
-
-    for (const r of officialRows ?? []) {
-      const arr = officialByStudent.get(r.student_id) ?? [];
-      arr.push(r);
-      officialByStudent.set(r.student_id, arr);
-    }
-    for (const r of practiceRows ?? []) {
-      const arr = practiceByStudent.get(r.user_id) ?? [];
-      arr.push({
-        finished_at: r.finished_at,
-        started_at: r.started_at,
-        // For the practice-test fallback we use composite directly
-        // (not superscored) — practice tests don't follow the
-        // multi-sitting superscore convention.
-        composite_score: r.composite_score,
-        // RW + Math are passed too in case the superscore helper
-        // ever wants them; today it only consumes them on official
-        // rows.
-        rw_score: r.rw_scaled,
-        math_score: r.math_scaled,
-      });
-      practiceByStudent.set(r.user_id, arr);
-    }
-  }
-
-  // Last active, this tutor's open / overdue work, test date and latest
-  // practice score for the active rows — the same signals (and the same
-  // "needs attention" ranking) as the dashboard. Best-effort: a failed
-  // read leaves those columns blank rather than failing the roster.
   const activeBase = baseStudents.filter((st) => st.isActive);
-  const { signals } = await loadStudentSignals(supabase, user.id, activeBase.map((st) => ({
-    id: st.id,
-    name: [st.firstName, st.lastName].filter(Boolean).join(' ') || st.email || '—',
-    targetScore: st.targetScore,
-    satTestDate: st.satTestDate,
-  }))).catch((error) => {
-    console.error('Roster signals load failed', error);
-    return { signals: [] };
-  });
   const signalsById = new Map(signals.map((sig) => [sig.id, sig]));
   // eslint-disable-next-line react-hooks/purity -- request-time snapshot
   const nowMs = Date.now();
@@ -279,6 +247,62 @@ export default async function TutorRosterPage(props) {
       />
     </main>
   );
+}
+
+// The reads that need only the student list, in one round.
+async function loadFollowUps(supabase, tutorId, profileRows) {
+  const isActive = (p) => p.is_active !== false; // null → treat as active
+  const active = profileRows.filter(isActive);
+  const activeIds = active.map((p) => p.id);
+  const inactiveIds = profileRows.filter((p) => !isActive(p)).map((p) => p.id);
+  const none = { data: [], error: null };
+
+  const [access, official, practice, { signals }] = await Promise.all([
+    // How each active student has access (roster_plan_status, migration
+    // 20261114115405). Invited students subscribe themselves, and until
+    // they do they can't open practice, lessons or assignments, so the
+    // tutor sees a badge.
+    activeIds.length > 0
+      ? supabase.rpc('roster_plan_status', { p_student_ids: activeIds })
+      : none,
+    // Score lookups for inactive students only — keep the active
+    // path's row count unchanged. RLS still applies as the calling
+    // user, so we only see what we're allowed to see.
+    inactiveIds.length > 0
+      ? supabase
+        .from('sat_official_scores')
+        // created_by lets buildArchiveSummary drop self-reported scores.
+        .select('student_id, test_date, rw_score, math_score, composite_score, created_by')
+        .in('student_id', inactiveIds)
+      : none,
+    inactiveIds.length > 0
+      ? supabase
+        .from('practice_test_attempts_v2')
+        .select('user_id, finished_at, started_at, composite_score, rw_scaled, math_scaled, status')
+        .in('user_id', inactiveIds)
+        .eq('status', 'completed')
+      : none,
+    // Last active, this tutor's open / overdue work, test date and latest
+    // practice score for the active rows — the same signals (and the same
+    // "needs attention" ranking) as the dashboard. Best-effort: a failed
+    // read leaves those columns blank rather than failing the roster.
+    loadStudentSignals(supabase, tutorId, active.map((p) => ({
+      id: p.id,
+      name: [p.first_name, p.last_name].filter(Boolean).join(' ') || p.email || '—',
+      targetScore: p.target_sat_score,
+      satTestDate: p.sat_test_date ?? null,
+    }))).catch((error) => {
+      console.error('Roster signals load failed', error);
+      return { signals: [] };
+    }),
+  ]);
+  return {
+    accessRows: access.data,
+    accessErr: access.error,
+    officialRows: official.data,
+    practiceRows: practice.data,
+    signals,
+  };
 }
 
 function rosterDescription(activeCount, needsPlanCount) {

@@ -92,6 +92,28 @@ student1. For local demo fixtures, use `PERF_DEMO=1`; this requires a
 working service-role key and seeded demo accounts. Remote targets
 require explicitly prepared storage-state files.
 
+In production, every server request that opens a Supabase client
+writes one `request_timing` line to the Vercel runtime logs
+(`lib/api/request-timing.ts`): `path`, `queries` (Supabase calls made),
+`db_ms` (their summed time; calls that ran side by side each count, so
+it can exceed `total_ms`), `slowest` / `slowest_ms`, and `total_ms`.
+The request proxy's own session and plan checks happen before this
+count starts and are not in it.
+Search the logs for `request_timing` plus a path to see where a slow
+page spends its time. A page whose `slowest_ms` is most of its
+`total_ms` has one bad query; check whether it reads a table without a
+filter on that table's own indexed column. The row access policies run
+per row before any join or JSON filter is applied, so such a read pays
+for every row on the platform (the 2026-12 Assignments list did: 850 ms
+for a tutor with one assignment).
+
+Visited pages stay in the browser for 30 seconds
+(`experimental.staleTimes.dynamic` in `next.config.js`), so returning
+to a page inside that window makes no request at all. Server actions
+that call `revalidatePath` and `router.refresh()` clear it. An action
+that changes what another page shows must do one of the two, or that
+page can show the old state for up to 30 seconds.
+
 MathJax is loaded by the shared math renderer only when raw TeX/MathML
 appears; baked SVG needs no client SDK. Desmos loads when a calculator
 panel mounts. Plain dashboards and roster pages should request neither

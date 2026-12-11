@@ -27,6 +27,21 @@ const nextConfig = {
     // and immediately moved to private Storage; 16 MB covers the
     // existing 10 MB report ceiling plus a 5 MB image ceiling.
     serverActions: { bodySizeLimit: '16mb' },
+    // Keep a visited page in the browser for 30 seconds. Every signed-in
+    // page is rendered per request, and since Next 15 such pages are kept
+    // for 0 seconds: going from Roster to Assignments and straight back
+    // asked the server for Roster again. With this, a return inside 30
+    // seconds shows the page at once, with no request.
+    //
+    // What it costs: a change made by SOMEONE ELSE (a student finishing an
+    // assignment) can take up to 30 seconds to show on a page the tutor
+    // has just left. The user's own changes show at once: server actions
+    // that call revalidatePath / refresh clear this cache, as does
+    // router.refresh(). 30 seconds was the default up to Next 14. Next
+    // marks the option experimental; the supported road to the same end is
+    // Cache Components (docs/upgrade-plan-2026-07.md has no entry for that
+    // migration yet).
+    staleTimes: { dynamic: 30 },
   },
   // React Compiler (stable in Next 16) — automatic memoization across the
   // whole app. Reduces unnecessary re-renders without manual useMemo /
