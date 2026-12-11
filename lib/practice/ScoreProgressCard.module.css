@@ -26,6 +26,9 @@
   gap: var(--s3);
 }
 .title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   font-family: var(--font-serif);
   font-size: 18px;
   font-weight: 700;

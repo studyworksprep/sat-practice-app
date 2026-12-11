@@ -47,12 +47,11 @@
 .segment[data-status="completed"], .fill { background: var(--color-app-accent); color: white; border-color: var(--color-app-accent); }
 .segment[data-status="skipped"], .skippedFill { background: repeating-linear-gradient(135deg, var(--border) 0 2px, transparent 2px 5px); }
 .track { display: flex; overflow: hidden; background: var(--bg); border: 1px solid var(--border); }
-.progressCaption, .taskMeta, .sectionBlock > span, .completion > span { color: var(--fg2); font-size: .87rem; }
+.progressCaption, .taskMeta { color: var(--fg2); font-size: .87rem; }
 .taskRow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .5rem .75rem; border-top: 1px solid var(--border); padding-top: var(--s3); }
-.activityIcon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; background: var(--color-navy-50); color: var(--color-app-accent); border-radius: var(--radius-md); }
 .taskText { display: grid; gap: .15rem; overflow-wrap: anywhere; }
 .taskText strong { font-size: 1.05rem; color: var(--fg1); }
-.actions, .sectionHeading, .completion { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.actions, .sectionHeading { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
 .actions { justify-content: flex-end; gap: .5rem; }
 @media (max-width: 650px) {
   .taskRow { grid-template-columns: auto minmax(0, 1fr); }
@@ -65,9 +64,7 @@
 .settings { font-size: .9rem; }
 .settings > summary { cursor: pointer; width: fit-content; color: var(--color-app-accent); font-weight: 600; }
 .settings[open] { background: var(--bg-white); padding: var(--s3); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.coverageTitle { font-size: 1rem; margin: var(--s4) 0 var(--s2); }
-.sections, .breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: var(--s3); }
-.sectionBlock { display: grid; gap: 3px; align-content: start; }
+.breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: var(--s3); }
 .breakdown { margin: var(--s3) 0; }
 .breakdown ul { padding-left: 1.2rem; margin: var(--s1) 0; }
 .rationale { max-width: 64ch; line-height: 1.5; }
@@ -122,3 +119,25 @@
 
 .why { margin-top: var(--s3); font-size: 0.85rem; }
 .whySummary { cursor: pointer; color: var(--color-app-accent); font-weight: 600; }
+
+/* ---------- Visual refresh: icon titles, tinted cards ---------- */
+.h2 { display: flex; align-items: center; gap: var(--s2); font-family: var(--font-serif); font-size: 1.15rem; }
+.prepTitle { margin-bottom: var(--s3); }
+.emptyCard { display: grid; justify-items: start; gap: var(--s3); }
+.position {
+  border-top: 3px solid var(--tile-navy-fg);
+  background: linear-gradient(135deg, var(--tile-navy-bg) 0%, var(--bg-white) 55%);
+}
+.settings > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-white);
+  list-style: none;
+}
+.settings > summary::-webkit-details-marker { display: none; }
+.settings > summary:hover { border-color: var(--color-app-accent); }
+.settings[open] > summary { margin-bottom: var(--s3); }

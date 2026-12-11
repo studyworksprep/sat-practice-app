@@ -59,6 +59,13 @@ import { createClient } from '@/lib/supabase/server';
 import { formatCalendarDate } from '@/lib/formatters';
 import { sectionLabel } from '@/lib/practice/act-taxonomy';
 import { PageHeader } from '@/lib/ui/PageHeader';
+import { BackLink } from '@/lib/ui/ActionLink';
+import { IconTile } from '@/lib/ui/IconTile';
+import { ToneTile } from '@/lib/ui/TintTile';
+import {
+  AccuracyIcon, CalendarIcon, LayersIcon, ProgressIcon, QuestionBankIcon, ScoreIcon,
+  StreakIcon, TestIcon, TrendIcon,
+} from '@/lib/ui/icons';
 import { DifficultyBreakdownTable } from './DifficultyBreakdownTable';
 import type { BreakdownLine } from './DifficultyBreakdownTable';
 import { loadSatActScores } from './load-sat-act-scores';
@@ -407,9 +414,7 @@ export async function StudentStatsView({
   return (
     <Shell className={embedded ? s.embedded : s.container}>
       {!embedded && backHref && (
-        <Link href={backHref} className={s.breadcrumb}>
-          ← {displayBackLabel}
-        </Link>
+        <BackLink href={backHref}>{displayBackLabel}</BackLink>
       )}
 
       {embedded ? (
@@ -440,18 +445,18 @@ export async function StudentStatsView({
 
       {/* ---------- Stat strip ---------- */}
       <section className={s.statsRow} aria-label="Summary">
-        <StatTile
+        <ToneTile icon={QuestionBankIcon}
           label="Questions answered"
           value={totals.total.toLocaleString()}
           sub={`${totals.week.toLocaleString()} this week`}
         />
-        <StatTile
+        <ToneTile icon={AccuracyIcon}
           label="Accuracy"
           value={accuracy == null ? '—' : `${accuracy}%`}
           sub={accuracy == null ? 'No answers yet' : `${totals.correct.toLocaleString()} of ${totals.total.toLocaleString()} correct`}
           tone={accuracyTone(accuracy)}
         />
-        <StatTile
+        <ToneTile icon={StreakIcon} neutralPalette="cyan"
           label="Days practiced"
           value={days == null ? daysPracticed.toLocaleString() : `${daysPracticed} of ${days}`}
           sub={days == null
@@ -459,7 +464,7 @@ export async function StudentStatsView({
             : `Last ${days} days`}
         />
         {showSat && (
-          <StatTile
+          <ToneTile icon={CalendarIcon} neutralPalette="violet"
             label="Test date"
             value={formatCalendarDate(testDate === undefined ? row.sat_test_date : testDate) || '—'}
             sub={row.target_sat_score ? `Target ${row.target_sat_score.toLocaleString()}` : 'No target set'}
@@ -504,6 +509,7 @@ export async function StudentStatsView({
               <section className={s.card}>
                 <div className={s.cardHead}>
                   <h2 className={s.h2}>
+                    <IconTile icon={AccuracyIcon} palette="navy" size="sm" />
                     {focus === 'both' ? 'SAT · accuracy by domain and difficulty' : 'Accuracy by domain and difficulty'}
                   </h2>
                   <p className={s.cardHint}>
@@ -527,6 +533,7 @@ export async function StudentStatsView({
               <section className={s.card}>
                 <div className={s.cardHead}>
                   <h2 className={s.h2}>
+                    <IconTile icon={TestIcon} palette="amber" size="sm" />
                     {focus === 'both' ? 'SAT · practice and practice tests' : 'Practice and practice tests'}
                   </h2>
                   <p className={s.cardHint}>
@@ -570,7 +577,7 @@ export async function StudentStatsView({
             <section className={s.card}>
               <div className={`${s.cardHead} ${s.cardHeadSplit}`}>
                 <div className={s.cardHeadText}>
-                  <h2 className={s.h2}>{focus === 'both' ? 'SAT skills' : 'Every skill'}</h2>
+                  <h2 className={s.h2}><IconTile icon={LayersIcon} palette="violet" size="sm" />{focus === 'both' ? 'SAT skills' : 'Every skill'}</h2>
                   <p className={s.cardHint}>
                     {sort === 'accuracy'
                       ? <>Skills with answers {rangePhrase}, lowest accuracy first.</>
@@ -623,7 +630,7 @@ export async function StudentStatsView({
           {showAct && (actSections.length > 0 ? (
             <section className={s.card}>
               <div className={s.cardHead}>
-                <h2 className={s.h2}>ACT sections and categories</h2>
+                <h2 className={s.h2}><IconTile icon={LayersIcon} palette="violet" size="sm" />ACT sections and categories</h2>
                 <p className={s.cardHint}>
                   Every ACT answer {rangePhrase}, by section and category.
                   Categories are listed lowest accuracy first.
@@ -679,7 +686,7 @@ export async function StudentStatsView({
       {tab === 'trend' && (weeklyTrend.length > 0 ? (
         <section className={s.card}>
           <div className={s.cardHead}>
-            <h2 className={s.h2}>Weekly progress</h2>
+            <h2 className={s.h2}><IconTile icon={TrendIcon} palette="success" size="sm" />Weekly progress</h2>
             <p className={s.cardHint}>
               Weekly accuracy (gold line) against question volume (cyan
               bars) over the last {weeks} weeks, SAT and ACT together.
@@ -705,7 +712,7 @@ export async function StudentStatsView({
       {tab === 'activity' && (dailyMap.days.length > 0 ? (
         <section className={s.card}>
           <div className={s.cardHead}>
-            <h2 className={s.h2}>Daily activity</h2>
+            <h2 className={s.h2}><IconTile icon={CalendarIcon} palette="cyan" size="sm" />Daily activity</h2>
             <p className={s.cardHint}>
               One bar per calendar day, SAT and ACT together
               {days != null && days <= ACTIVITY_MAX_DAYS
@@ -729,7 +736,7 @@ export async function StudentStatsView({
               {byDifficulty.length > 0 && (
                 <div className={s.card}>
                   <div className={s.cardHead}>
-                    <h2 className={s.h2}>{focus === 'both' ? 'SAT by difficulty' : 'By difficulty'}</h2>
+                    <h2 className={s.h2}><IconTile icon={ProgressIcon} palette="amber" size="sm" />{focus === 'both' ? 'SAT by difficulty' : 'By difficulty'}</h2>
                     <p className={s.cardHint}>
                       How accuracy holds up as questions get harder. A steep
                       drop from medium to hard is the classic &quot;solid
@@ -750,7 +757,7 @@ export async function StudentStatsView({
               {byScoreBand.length > 0 && (
                 <div className={s.card}>
                   <div className={s.cardHead}>
-                    <h2 className={s.h2}>By score band</h2>
+                    <h2 className={s.h2}><IconTile icon={ScoreIcon} palette="violet" size="sm" />By score band</h2>
                     <p className={s.cardHint}>
                       College Board score bands 1–7. Finer-grained than the
                       three difficulty buckets — useful for spotting a plateau
@@ -773,7 +780,7 @@ export async function StudentStatsView({
           {showAct && actByDifficulty.length > 0 && (
             <section className={s.card}>
               <div className={s.cardHead}>
-                <h2 className={s.h2}>{focus === 'both' ? 'ACT by difficulty' : 'By difficulty'}</h2>
+                <h2 className={s.h2}><IconTile icon={ProgressIcon} palette="amber" size="sm" />{focus === 'both' ? 'ACT by difficulty' : 'By difficulty'}</h2>
                 <p className={s.cardHint}>ACT questions are rated 1 (easiest) to 5 (hardest).</p>
               </div>
               <DiffTiles
@@ -949,36 +956,4 @@ function accuracyTone(pct: number | null): 'good' | 'ok' | 'bad' | undefined {
   if (pct >= 80) return 'good';
   if (pct >= 50) return 'ok';
   return 'bad';
-}
-
-// ──────────────────────────────────────────────────────────────
-
-interface StatTileProps {
-  label: string;
-  value: number | string;
-  sub?: string;
-  tone?: 'good' | 'ok' | 'bad';
-  /** Makes the whole tile a link. */
-  href?: string;
-}
-function StatTile({ label, value, sub, tone, href }: StatTileProps) {
-  const cls = [
-    s.statCard,
-    tone === 'good' ? s.statGood : null,
-    tone === 'ok'   ? s.statOk   : null,
-    tone === 'bad'  ? s.statBad  : null,
-    href ? s.statLink : null,
-  ].filter(Boolean).join(' ');
-  const body = (
-    <>
-      <div className={s.statLabel}>{label}</div>
-      <div className={s.statValue}>{value}</div>
-      {sub && <div className={s.statSub}>{sub}</div>}
-    </>
-  );
-  return href ? (
-    <Link href={href} className={cls} scroll={false}>{body}</Link>
-  ) : (
-    <div className={cls}>{body}</div>
-  );
 }

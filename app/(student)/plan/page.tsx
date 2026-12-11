@@ -28,8 +28,14 @@ import { startPlanTask } from '../dashboard/task-actions';
 import { adjustPlanAction, rebuildPlanAction } from './actions';
 import { AdjustPlanForm, RebuildPlanButton } from './PlanInteractive';
 import s from './Plan.module.css';
-import { ActionLink, actionLinkClass } from '@/lib/ui/ActionLink';
+import { actionLinkClass } from '@/lib/ui/ActionLink';
+import { Button } from '@/lib/ui/Button';
 import { InfoTip } from '@/lib/ui/InfoTip';
+import { IconTile } from '@/lib/ui/IconTile';
+import { OfValue, TintTile, TintTileRow } from '@/lib/ui/TintTile';
+import {
+  CalendarIcon, ClipboardCheckIcon, GoalIcon, MathIcon, ProgressIcon, ReadingWritingIcon, SettingsIcon,
+} from '@/lib/ui/icons';
 
 import { storedSectionFocus } from '@/lib/plan/section-focus';
 
@@ -72,13 +78,14 @@ export default async function PlanPage() {
     return (
       <main className={s.container}>
         <PageHeader eyebrow="Your plan" title="No plan yet" />
-        <section className={s.card}>
+        <section className={`${s.card} ${s.emptyCard}`}>
+          <IconTile icon={GoalIcon} palette="gold" size="lg" />
           <p className={s.body}>
             A few quick questions and you get a week-by-week plan built around where you are and
             when you can study.
           </p>
           <div>
-            <ActionLink href="/welcome" variant="outline">Set up my study plan</ActionLink>
+            <Button href="/welcome">Set up my study plan</Button>
           </div>
         </section>
       </main>
@@ -201,7 +208,7 @@ export default async function PlanPage() {
         ].filter(Boolean).join(' · ')}
       />
       <details className={s.settings}>
-        <summary>Plan settings</summary>
+        <summary><SettingsIcon size={16} />Plan settings</summary>
         <AdjustPlanForm
           action={adjustPlanAction}
           profileTarget={fullProfile?.target_sat_score ?? null}
@@ -222,7 +229,9 @@ export default async function PlanPage() {
 
       <section className={s.card} aria-labelledby="plan-outline">
         <div className={s.sectionHeading}>
-          <h2 className={s.h2} id="plan-outline">Week by week</h2>
+          <h2 className={s.h2} id="plan-outline">
+            <IconTile icon={CalendarIcon} palette="cyan" size="md" />Week by week
+          </h2>
           <a href="#preparation" className={actionLinkClass('pill')}>Preparation summary</a>
         </div>
         <PlanOverview
@@ -243,30 +252,41 @@ export default async function PlanPage() {
       </section>
 
       <section className={s.card} id="preparation" aria-labelledby="prep-title">
-        <h2 className={s.h2} id="prep-title">Your preparation so far</h2>
-        <div className={s.completion}>
-          <strong>Plan tasks</strong><span>{taskProgress(completed, tasks.length, skipped)}</span>
-        </div>
+        <h2 className={`${s.h2} ${s.prepTitle}`} id="prep-title">
+          <IconTile icon={ProgressIcon} palette="success" size="md" />Your preparation so far
+          {testType === 'sat' && <InfoTip label="skill coverage">
+            A skill counts as started after your first practice question. Mastery also takes into
+            account the number, difficulty, and recency of your answers. Skills marked to revisit
+            have slipped from an earlier high.
+          </InfoTip>}
+        </h2>
+        <TintTileRow>
+          <TintTile
+            icon={ClipboardCheckIcon}
+            palette={tasks.length > 0 && completed === tasks.length ? 'success' : 'navy'}
+            label="Plan tasks"
+            value={<OfValue value={completed} of={tasks.length} />}
+            meter={tasks.length ? Math.round((100 * completed) / tasks.length) : null}
+            sub={taskProgress(completed, tasks.length, skipped)}
+          />
+          {testType === 'sat' && Object.entries(sections).map(([key, sec]) => {
+            const started = sec.total - sec.counts.not_started;
+            return (
+              <TintTile
+                key={key}
+                icon={key === 'math' ? MathIcon : ReadingWritingIcon}
+                palette={key === 'math' ? 'math' : 'rw'}
+                label={`${sec.label} skills started`}
+                value={sec.total ? <OfValue value={started} of={sec.total} /> : '—'}
+                meter={sec.total ? Math.round((100 * started) / sec.total) : null}
+                sub={sec.total
+                  ? [`${sec.counts.mastered} mastered`, sec.counts.decayed > 0 && `${sec.counts.decayed} to revisit`].filter(Boolean).join(' · ')
+                  : 'Coverage unavailable'}
+              />
+            );
+          })}
+        </TintTileRow>
         {testType === 'sat' && <>
-          <h3 className={s.coverageTitle}>
-            Skill coverage
-            <InfoTip label="skill coverage">
-              A skill counts as started after your first practice question. Mastery also takes into
-              account the number, difficulty, and recency of your answers. Skills marked to revisit
-              have slipped from an earlier high.
-            </InfoTip>
-          </h3>
-          <div className={s.sections}>
-            {Object.values(sections).map((sec) => (
-              <div key={sec.label} className={s.sectionBlock}>
-                <strong>{sec.label}</strong>
-                {sec.total ? <>
-                  <span>{sec.total - sec.counts.not_started} of {sec.total} skills started · {sec.counts.mastered} mastered</span>
-                  {sec.counts.decayed > 0 && <span>{sec.counts.decayed} to revisit</span>}
-                </> : <span>Coverage unavailable</span>}
-              </div>
-            ))}
-          </div>
           <details className={s.why}>
             <summary className={s.whySummary}>Skill breakdown</summary>
             <div className={s.breakdown}>
