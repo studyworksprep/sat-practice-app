@@ -1,32 +1,26 @@
-import { actAssignmentScopeLabel } from '@/lib/practice/act-assignment-scope';
-// Tutor → assignment detail. Shows the assignment's metadata,
-// the list of enrolled students, and each student's progress
-// (attempts done, accuracy, completion state).
+// Tutor → assignment detail. This file loads and derives the data
+// (detail-model.ts describes it); the layout is
+//   SingleAssignmentView — one student, the common case: their copy,
+//     its status, the Reviewed box and the way into their report;
+//   GroupAssignmentView  — the same per-student copies as rows, plus
+//     the cohort layer (Group report, group tiles, cohort accuracy).
 //
-// Same design-kit vocabulary as the rest of the new tree:
-// breadcrumb + eyebrow + serif H1, stats strip, content card.
 // Per-student progress is computed from the v2 attempts table
 // (latest attempt per question wins) — we do not read v1
 // question_status here, since the new submit path doesn't
 // maintain it.
 
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
 import { belongsToActSession } from '@/lib/practice-test/act-report';
 import { sectionLabel } from '@/lib/practice/act-taxonomy';
-import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
-import { formatDate, isPastDueDate } from '@/lib/formatters';
+import { actAssignmentScopeLabel } from '@/lib/practice/act-assignment-scope';
+import { isPastDueDate, parseLocalOrIso } from '@/lib/formatters';
 import { buildLessonCheckRollup, resolveLessonProgress, tallyFirstTry } from '@/lib/lesson/progress-report.mjs';
-import { addAssignmentMembers, submitAssignmentOnBehalf } from './actions';
-import { reassignAssignment } from './reassign-actions';
-import { AddMembersPicker } from './AddMembersPicker';
-import { DeleteStudentAssignmentButton } from './DeleteStudentAssignmentButton';
-import { LessonChecksRollupSection } from './LessonProgressSections';
-import { ReassignPanel } from './ReassignPanel';
-import { SubmitOnBehalfButton } from './SubmitOnBehalfButton';
-import s from './AssignmentDetail.module.css';
+import { loadReviewState } from '@/lib/tutor/assignment-review-state';
+import { SingleAssignmentView } from './SingleAssignmentView';
+import { GroupAssignmentView } from './GroupAssignmentView';
 import { actFormNamer, actTestAssignmentTitle, defaultActFormName } from '@/lib/practice/act-form-names';
 
 export const dynamic = 'force-dynamic';
@@ -58,7 +52,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
     supabase
       .from('assignment_students_v2')
       .select(`
-        student_id, completed_at, created_at,
+        student_id, completed_at, created_at, reviewed_at,
         student:profiles!assignment_students_v2_student_id_fkey (id, first_name, last_name, email, role)
       `)
       .eq('assignment_id', assignmentId),
@@ -219,8 +213,6 @@ export default async function TutorAssignmentDetailPage({ params }) {
 
   const statusByStudent = new Map();
   const statusByQuestion = new Map();  // qid (v2) → { done, correct }
-  let cohortDone = 0;
-  let cohortCorrect = 0;
   for (const studentId of studentIds) {
     for (const qid of questionIds) {
       const qKey = v2ByLegacy.get(qid) ?? qid;
@@ -234,8 +226,6 @@ export default async function TutorAssignmentDetailPage({ params }) {
       q.done += 1;
       if (att.is_correct) q.correct += 1;
       statusByQuestion.set(qKey, q);
-      cohortDone += 1;
-      if (att.is_correct) cohortCorrect += 1;
     }
   }
 
@@ -262,7 +252,6 @@ export default async function TutorAssignmentDetailPage({ params }) {
       ];
     }),
   );
-  const totalLessonBlocks = lessonBlocks.length;
 
   const students = (junctionRows ?? []).map((r) => {
     const stats = statusByStudent.get(r.student_id) ?? { done: 0, correct: 0 };
@@ -285,7 +274,8 @@ export default async function TutorAssignmentDetailPage({ params }) {
       email: r.student?.email ?? null,
       role,
       profileHref,
-      completed_at: r.completed_at,
+      completedAt: r.completed_at ?? null,
+      reviewedAt: r.reviewed_at ?? null,
       done: stats.done,
       correct: stats.correct,
       lesson: lessonStatsByStudent.get(r.student_id) ?? null,
@@ -382,436 +372,77 @@ export default async function TutorAssignmentDetailPage({ params }) {
       : null)
     ?? 'Assignment';
 
-  const totalQuestions = questionIds.length;
-  // Cohort-wide first-try accuracy across every submitted lesson check.
-  let lessonAnswered = 0;
-  let lessonFirstTry = 0;
-  for (const stats of lessonStatsByStudent.values()) {
-    lessonAnswered += stats.tracked;
-    lessonFirstTry += stats.firstTryCorrect;
-  }
-  const lessonFirstTryPctCohort =
-    lessonAnswered > 0 ? Math.round((lessonFirstTry / lessonAnswered) * 100) : null;
-  const completedCount = students.filter((s) => s.completed_at).length;
-  const cohortAccuracyPct =
-    cohortDone > 0 ? Math.round((cohortCorrect / cohortDone) * 100) : null;
-  const completionPct =
-    students.length > 0
-      ? Math.round((completedCount / students.length) * 100)
-      : null;
   // eslint-disable-next-line react-hooks/purity
   const nowMs = Date.now();
-  const isOverdue =
-    assignment.due_date && isPastDueDate(assignment.due_date, nowMs);
-
-  return (
-    <main className={s.container}>
-      <Link href="/tutor/assignments" className={s.breadcrumb}>
-        ← Your assignments
-      </Link>
-
-      <header className={s.header}>
-        <div className={s.eyebrow}>Assignment</div>
-        <h1 className={s.h1}>{title}</h1>
-        <div className={s.metaRow}>
-          <AssignmentTypeBadge type={assignment.assignment_type} />
-          {assignment.assignment_type === 'practice_test' && assignment.test_type === 'act' && (
-            <span>{actAssignmentScopeLabel(assignment.filter_criteria?.sections)}</span>
-          )}
-          {assignment.due_date && (
-            <span className={isOverdue ? s.metaOverdue : s.metaItem}>
-              {isOverdue ? 'Overdue' : 'Due'} · {formatDate(assignment.due_date)}
-            </span>
-          )}
-          {assignment.archived_at && (
-            <span className={s.metaArchived}>Archived</span>
-          )}
-        </div>
-        {assignment.description && (
-          <p className={s.description}>{assignment.description}</p>
-        )}
-        {/* The cohort report aggregates SAT question content; ACT
-            question sets use the per-student reports below. */}
-        {isQuestionLike && !isAct && students.length > 0 && (
-          <div className={s.headerActions}>
-            <Link
-              href={`/tutor/assignments/${assignment.id}/report`}
-              className={s.groupReportBtn}
-              title="Open the cohort-wide report — one view of every student's performance, ideal for group review sessions"
-            >
-              Group report →
-            </Link>
-          </div>
-        )}
-      </header>
-
-      <div className={s.statsStrip}>
-        <StatTile label="Students" value={students.length} />
-        <StatTile
-          label="Completed"
-          value={`${completedCount} / ${students.length}`}
-          sub={completionPct == null ? 'No students assigned' : `${completionPct}%`}
-          tone="good"
-        />
-        {isQuestionLike && (
-          <StatTile
-            label="Questions"
-            value={totalQuestions}
-            sub={
-              cohortDone > 0
-                ? `${cohortDone.toLocaleString()} attempts across cohort`
-                : 'No attempts yet'
-            }
-          />
-        )}
-        {isQuestionLike && cohortAccuracyPct != null && (
-          <StatTile
-            label="Cohort accuracy"
-            value={`${cohortAccuracyPct}%`}
-            sub={`${cohortCorrect.toLocaleString()} correct / ${cohortDone.toLocaleString()}`}
-            tone={accTone(cohortAccuracyPct)}
-          />
-        )}
-        {isLesson && lessonFirstTryPctCohort != null && (
-          <StatTile
-            label="First-try accuracy"
-            value={`${lessonFirstTryPctCohort}%`}
-            sub={`${lessonFirstTry.toLocaleString()} of ${lessonAnswered.toLocaleString()} checks`}
-            tone={accTone(lessonFirstTryPctCohort)}
-          />
-        )}
-      </div>
-
-      <section className={s.card}>
-        <div className={s.cardHeader}>
-          <div>
-            <div className={s.h2}>Enrolled students</div>
-            <div className={s.cardHint}>
-              {students.length === 0
-                ? 'No students assigned yet.'
-                : `Click a row for the per-student detail view.`}
-            </div>
-          </div>
-        </div>
-
-        {!assignment.archived_at && (
-          <AddMembersPicker
-            assignmentId={assignment.id}
-            eligible={eligible}
-            addAction={addAssignmentMembers}
-          />
-        )}
-
-        {!assignment.archived_at && (
-          <ReassignPanel
-            assignmentId={assignment.id}
-            eligible={reassignEligible}
-            reassignAction={reassignAssignment}
-          />
-        )}
-
-        {students.length === 0 ? (
-          <div className={s.empty}>
-            <div className={s.emptyTitle}>No students.</div>
-            <div className={s.emptyBody}>
-              This assignment has no students enrolled.
-            </div>
-          </div>
-        ) : (
-          <div className={s.tableWrap}>
-            <table className={s.table}>
-              <thead>
-                <tr>
-                  <th className={s.th}>Student</th>
-                  {isQuestionLike && (
-                    <>
-                      <th className={s.thNum}>Done</th>
-                      <th className={s.thProgress}>Progress</th>
-                      <th className={s.thNum}>Accuracy</th>
-                    </>
-                  )}
-                  {isLesson && (
-                    <>
-                      <th className={s.thProgress}>Progress</th>
-                      <th className={s.thNum}>First try</th>
-                    </>
-                  )}
-                  <th className={s.th}>Completed</th>
-                  {(isQuestionLike || isLesson) && (
-                    <th className={s.th}>Questions / report</th>
-                  )}
-                  {canDelete && <th className={s.th}>Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((stu) => {
-                  const donePct =
-                    totalQuestions > 0
-                      ? Math.round((stu.done / totalQuestions) * 100)
-                      : null;
-                  const accPct =
-                    stu.done > 0
-                      ? Math.round((stu.correct / stu.done) * 100)
-                      : null;
-                  const reportHref =
-                    isQuestionLike || isLesson
-                      ? `/tutor/assignments/${assignment.id}/students/${stu.id}`
-                      : null;
-                  const questionPreview = isQuestionLike && !stu.completed_at && stu.done === 0;
-                  // Lesson progress: blocks completed over the lesson's
-                  // step count, and first-try accuracy over the checks
-                  // this student actually submitted.
-                  const lessonDonePct =
-                    isLesson && totalLessonBlocks > 0
-                      ? Math.round(
-                          ((stu.lesson?.completedBlocks ?? 0) / totalLessonBlocks) * 100,
-                        )
-                      : null;
-                  const lessonFirstTryPct =
-                    isLesson && (stu.lesson?.tracked ?? 0) > 0
-                      ? Math.round(
-                          (stu.lesson.firstTryCorrect / stu.lesson.tracked) * 100,
-                        )
-                      : null;
-                  return (
-                    <tr key={stu.id} id={`student-${stu.id}`} className={s.row}>
-                      <td className={s.td}>
-                        {reportHref && (
-                          <Link
-                            href={reportHref}
-                            className={s.rowLink}
-                            aria-label={`Open ${stu.name}'s assignment ${questionPreview ? 'questions' : 'report'}`}
-                            tabIndex={-1}
-                          >
-                            Open {stu.name}'s assignment {questionPreview ? 'questions' : 'report'}
-                          </Link>
-                        )}
-                        <Link
-                          href={stu.profileHref}
-                          className={s.nameLink}
-                        >
-                          {stu.name}
-                        </Link>
-                        {stu.email && <div className={s.email}>{stu.email}</div>}
-                      </td>
-                      {isQuestionLike && (
-                        <>
-                          <td className={s.tdNum}>
-                            {stu.done}
-                            <span className={s.muted}> / {totalQuestions}</span>
-                          </td>
-                          <td className={s.tdProgress}>
-                            {totalQuestions > 0 && (
-                              <div className={s.progress}>
-                                <div
-                                  className={s.progressBar}
-                                  style={{ width: `${donePct ?? 0}%` }}
-                                />
-                              </div>
-                            )}
-                          </td>
-                          <td className={s.tdNum}>
-                            {accPct == null ? (
-                              <span className={s.muted}>—</span>
-                            ) : (
-                              <span className={`${s.accBadge} ${accBadgeTone(accPct, s)}`}>
-                                {accPct}%
-                              </span>
-                            )}
-                          </td>
-                        </>
-                      )}
-                      {isLesson && (
-                        <>
-                          <td className={s.tdProgress}>
-                            <div className={s.progress}>
-                              <div
-                                className={s.progressBar}
-                                style={{ width: `${lessonDonePct ?? 0}%` }}
-                              />
-                            </div>
-                          </td>
-                          <td className={s.tdNum}>
-                            {lessonFirstTryPct == null ? (
-                              <span className={s.muted}>—</span>
-                            ) : (
-                              <span
-                                className={`${s.accBadge} ${accBadgeTone(lessonFirstTryPct, s)}`}
-                              >
-                                {lessonFirstTryPct}%
-                              </span>
-                            )}
-                          </td>
-                        </>
-                      )}
-                      <td className={s.td}>
-                        {stu.completed_at ? (
-                          <span className={s.completedTag}>
-                            ✓ {formatDate(stu.completed_at)}
-                          </span>
-                        ) : !assignment.archived_at ? (
-                          <SubmitOnBehalfButton
-                            assignmentId={assignment.id}
-                            studentId={stu.id}
-                            studentName={stu.name}
-                            done={stu.done}
-                            total={totalQuestions}
-                            action={submitAssignmentOnBehalf}
-                          />
-                        ) : (
-                          <span className={s.muted}>—</span>
-                        )}
-                      </td>
-                      {(isQuestionLike || isLesson) && (
-                        <td className={s.td}>
-                          <Link
-                            href={reportHref}
-                            className={`${s.reportLink} ${s.rowLinkLabel}`}
-                          >
-                            {questionPreview ? 'View questions →' : 'View report →'}
-                          </Link>
-                        </td>
-                      )}
-                      {canDelete && (
-                        <td className={s.td}>
-                          {!stu.completed_at && stu.done === 0
-                            && !stu.reportSessionId && !stu.lesson?.completedBlocks
-                            && !stu.lesson?.answered && !stu.lesson?.completedAt ? (
-                              <DeleteStudentAssignmentButton
-                                assignmentId={assignment.id}
-                                studentId={stu.id}
-                                studentName={stu.name}
-                              />
-                            ) : <span className={s.muted}>—</span>}
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {isLesson && students.length > 0 && (
-        <LessonChecksRollupSection
-          rollup={lessonCheckRollup}
-          studentCount={students.length}
-        />
-      )}
-
-      {isQuestionLike && questionIds.length > 0 && (
-        <section className={s.card}>
-          <div className={s.cardHeader}>
-            <div>
-              <div className={s.h2}>Questions</div>
-              <div className={s.cardHint}>
-                {students.length === 1
-                  ? "What's been assigned and how this student has done so far."
-                  : "What's been assigned and the cohort's accuracy on each question."}
-              </div>
-            </div>
-            <span className={s.cardTag}>{questionIds.length} total</span>
-          </div>
-          <ul className={s.questionList}>
-            {questionIds.map((qid, i) => {
-              const meta = questionMeta.get(qid) ?? null;
-              const stat = statusByQuestion.get(qid) ?? { done: 0, correct: 0 };
-              const isSingleStudent = students.length === 1;
-              const studentTotal = students.length;
-              const accuracyPct =
-                stat.done > 0 ? Math.round((stat.correct / stat.done) * 100) : null;
-
-              let statusText;
-              let statusClass;
-              if (isSingleStudent) {
-                if (stat.done === 0) {
-                  statusText = 'Unanswered';
-                  statusClass = s.qStatusPending;
-                } else if (stat.correct > 0) {
-                  statusText = 'Correct';
-                  statusClass = s.qStatusCorrect;
-                } else {
-                  statusText = 'Wrong';
-                  statusClass = s.qStatusWrong;
-                }
-              } else {
-                statusText =
-                  stat.done === 0
-                    ? `0 of ${studentTotal} attempted`
-                    : `${stat.correct} of ${stat.done} correct${
-                        accuracyPct != null ? ` · ${accuracyPct}%` : ''
-                      }`;
-                statusClass =
-                  accuracyPct == null
-                    ? s.qStatusPending
-                    : accuracyPct >= 80
-                      ? s.qStatusCorrect
-                      : accuracyPct >= 50
-                        ? s.qStatusOk
-                        : s.qStatusWrong;
-              }
-
-              return (
-                <li key={qid} className={s.qRow}>
-                  <span className={s.qIndex}>{i + 1}</span>
-                  <div className={s.qInfo}>
-                    <div className={s.qCode}>
-                      {meta?.display_code ?? qid.slice(0, 8)}
-                    </div>
-                    <div className={s.qMeta}>
-                      {meta?.domain_name && (
-                        <span>{meta.domain_name}</span>
-                      )}
-                      {meta?.skill_name && (
-                        <>
-                          {meta.domain_name && <span className={s.muted}> · </span>}
-                          <span>{meta.skill_name}</span>
-                        </>
-                      )}
-                      {meta?.score_band != null && (
-                        <>
-                          <span className={s.muted}> · </span>
-                          <span>Band {meta.score_band}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <span className={`${s.qStatus} ${statusClass}`}>
-                    {statusText}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-    </main>
+  const isOverdue = Boolean(
+    assignment.due_date && isPastDueDate(assignment.due_date, nowMs),
   );
-}
+  let dueInDays = null;
+  if (assignment.due_date) {
+    const due = parseLocalOrIso(assignment.due_date);
+    const today = new Date(nowMs);
+    const dueDay = Date.UTC(due.getFullYear(), due.getMonth(), due.getDate());
+    const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    dueInDays = Math.round((dueDay - todayDay) / 86_400_000);
+  }
 
-// ──────────────────────────────────────────────────────────────
+  // One student: the page is about their copy, so the Reviewed box
+  // shows who reviewed it and when (needs the reviewer's name).
+  const singleReview = students.length === 1
+    ? await loadReviewState(supabase, assignment.id, students[0].id, user.id)
+    : null;
 
-function StatTile({ label, value, sub, tone = 'neutral' }) {
-  return (
-    <div className={`${s.statTile} ${s[`statTile_${tone}`] ?? ''}`}>
-      <div className={s.statLabel}>{label}</div>
-      <div className={s.statValue}>{value}</div>
-      {sub && <div className={s.statSub}>{sub}</div>}
-    </div>
-  );
-}
+  const teacherName =
+    [assignment.teacher?.first_name, assignment.teacher?.last_name].filter(Boolean).join(' ')
+    || null;
 
-function accTone(pct) {
-  if (pct == null) return 'neutral';
-  if (pct >= 80) return 'good';
-  if (pct >= 50) return 'ok';
-  return 'warn';
-}
+  /** @type {import('./detail-model').DetailModel} */
+  const model = {
+    assignment: {
+      id: assignment.id,
+      title,
+      type: assignment.assignment_type,
+      description: assignment.description ?? null,
+      dueDate: assignment.due_date ?? null,
+      archivedAt: assignment.archived_at ?? null,
+      createdAt: assignment.created_at ?? null,
+      // Only worth saying when someone else assigned it.
+      teacherName: assignment.teacher_id !== user.id ? teacherName : null,
+      scopeLabel:
+        assignment.assignment_type === 'practice_test' && isAct
+          ? actAssignmentScopeLabel(assignment.filter_criteria?.sections)
+          : null,
+    },
+    kind: isQuestionLike ? 'questions' : isLesson ? 'lesson' : 'other',
+    isAct,
+    isOverdue,
+    dueInDays,
+    students,
+    questions: questionIds.map((qid) => {
+      const meta = questionMeta.get(qid) ?? null;
+      const stat = statusByQuestion.get(qid) ?? { done: 0, correct: 0 };
+      return {
+        id: qid,
+        code: meta?.display_code ?? qid.slice(0, 8),
+        domain: meta?.domain_name ?? null,
+        skill: meta?.skill_name ?? null,
+        band: meta?.score_band ?? null,
+        done: stat.done,
+        correct: stat.correct,
+      };
+    }),
+    totalLessonBlocks: lessonBlocks.length,
+    lessonRollup: lessonCheckRollup,
+    canDelete,
+    eligible,
+    reassignEligible,
+    singleReview,
+  };
 
-function accBadgeTone(pct, styles) {
-  if (pct >= 80) return styles.accGood;
-  if (pct >= 50) return styles.accOk;
-  return styles.accBad;
+  // Built around the single-student assignment; a group adds the
+  // cohort layer (Group report, cohort tiles) on top of the same
+  // per-student copies.
+  return students.length === 1
+    ? <SingleAssignmentView model={model} student={students[0]} />
+    : <GroupAssignmentView model={model} viewerId={user.id} />;
 }

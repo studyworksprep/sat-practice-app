@@ -1,0 +1,415 @@
+/* =============================================================
+   Tutor → assignment detail (SingleAssignmentView /
+   GroupAssignmentView / DetailParts). Tile tokens from
+   next-tokens.css. AssignmentDetail.module.css still styles the
+   shared lesson sections, the row buttons and the training page.
+============================================================= */
+
+.container {
+  max-width: var(--page-max-wide);
+  margin: 0 auto;
+  padding: var(--s5) var(--s6) var(--s7);
+  display: grid;
+  gap: var(--s4);
+  font-family: var(--font-sans);
+  color: var(--fg1);
+}
+
+.container > :first-child { justify-self: start; }
+
+.muted { color: var(--fg3); }
+
+/* ---------- Hero ---------- */
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3) var(--s5);
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(135deg, color-mix(in oklab, var(--tile-navy-bg) 70%, var(--card)) 0%, var(--card) 70%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.heroMain { display: flex; align-items: flex-start; gap: 16px; min-width: 0; flex: 1 1 420px; }
+.heroText { min-width: 0; display: grid; gap: 4px; }
+.heroActions {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-gold-700);
+}
+
+.h1 {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--color-navy-900);
+  margin: 0;
+}
+
+.forLine { font-size: 14px; color: var(--fg2); }
+.studentLink { font-weight: 700; color: var(--color-app-primary); text-decoration: none; }
+.studentLink:hover { text-decoration: underline; }
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.metaText { color: var(--fg3); }
+.metaChip, .archivedChip {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 650;
+  background: var(--color-slate-100);
+  color: var(--fg2);
+}
+.archivedChip { text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; font-weight: 700; }
+
+.duePill {
+  --due-bg: var(--tile-navy-bg);
+  --due-fg: var(--tile-navy-fg);
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--due-bg);
+  color: var(--due-fg);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dueWhen { font-weight: 600; opacity: 0.85; }
+.dueOn   { --due-bg: var(--tile-navy-bg);    --due-fg: var(--tile-navy-fg); }
+.dueSoon { --due-bg: var(--tile-gold-bg);    --due-fg: var(--tile-gold-fg); }
+.dueLate { --due-bg: var(--tile-danger-bg);  --due-fg: var(--tile-danger-fg); }
+.dueDone { --due-bg: var(--tile-success-bg); --due-fg: var(--tile-success-fg); }
+
+.description {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--color-slate-50) 70%, transparent);
+  border-left: 3px solid var(--tile-gold-fg);
+  font-size: 14px;
+  color: var(--fg2);
+  white-space: pre-line;
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 18px 11px 20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-app-primary);
+  color: var(--color-white);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px color-mix(in oklab, var(--color-app-primary) 30%, transparent);
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-std);
+}
+.primaryBtn:hover { background: var(--color-app-primary-hover); color: var(--color-white); transform: translateY(-1px); }
+.primaryBtn:focus-visible { outline: 2px solid var(--color-app-primary); outline-offset: 2px; }
+
+/* ---------- Stat tiles ---------- */
+
+.statsStrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s3);
+}
+
+.statTile {
+  --tint-bg: var(--tile-slate-bg);
+  --tint-fg: var(--tile-slate-fg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--tint-bg) 55%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--tint-fg) 16%, transparent);
+  border-top: 3px solid var(--tint-fg);
+}
+.tint_navy    { --tint-bg: var(--tile-navy-bg);    --tint-fg: var(--tile-navy-fg); }
+.tint_violet  { --tint-bg: var(--tile-violet-bg);  --tint-fg: var(--tile-violet-fg); }
+.tint_success { --tint-bg: var(--tile-success-bg); --tint-fg: var(--tile-success-fg); }
+.tint_danger  { --tint-bg: var(--tile-danger-bg);  --tint-fg: var(--tile-danger-fg); }
+.tint_amber   { --tint-bg: var(--tile-amber-bg);   --tint-fg: var(--tile-amber-fg); }
+.tint_gold    { --tint-bg: var(--tile-gold-bg);    --tint-fg: var(--tile-gold-fg); }
+.tint_cyan    { --tint-bg: var(--tile-cyan-bg);    --tint-fg: var(--tile-cyan-fg); }
+.tint_slate   { --tint-bg: var(--tile-slate-bg);   --tint-fg: var(--tile-slate-fg); }
+
+.statHead { display: flex; align-items: center; gap: 8px; }
+.statLabel { font-size: 13px; font-weight: 600; color: var(--fg2); }
+.statValue {
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--color-navy-900);
+  font-variant-numeric: tabular-nums;
+}
+.statValueTint { color: var(--tint-fg); }
+.statOf { font-size: 18px; font-weight: 650; color: var(--fg3); }
+.statMeter {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tint-fg) 14%, var(--card));
+  overflow: hidden;
+}
+.statMeterFill { display: block; height: 100%; border-radius: 999px; background: var(--tint-fg); }
+.statSub { font-size: 12px; color: var(--fg3); margin-top: auto; }
+
+/* ---------- Cards ---------- */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 18px 20px;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: var(--s3);
+  flex-wrap: wrap;
+}
+.cardHeadText { min-width: 0; flex: 1 1 200px; }
+.cardHeadRight { margin-left: auto; }
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--fg1);
+}
+.groupCount {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-slate-100);
+  color: var(--fg2);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cardHint { font-size: 12px; color: var(--fg3); margin-top: 2px; }
+
+.empty {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--fg3);
+}
+
+/* ---------- Questions ---------- */
+
+.qSummary { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.qList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.qRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-slate-50);
+  border: 1px solid transparent;
+}
+.qRow:hover { background: var(--card); border-color: var(--border); }
+.qIndex {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--color-slate-100);
+  color: var(--fg2);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.qInfo { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.qCode {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg1);
+}
+.qMeta { font-size: 12px; color: var(--fg3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qCohort { font-size: 12px; color: var(--fg2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.qChip {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: var(--color-slate-100);
+  color: var(--fg3);
+}
+.qCorrect { background: var(--tile-success-bg); color: var(--tile-success-fg); }
+.qOk      { background: var(--tile-amber-bg);   color: var(--tile-amber-fg); }
+.qWrong   { background: var(--tile-danger-bg);  color: var(--tile-danger-fg); }
+.qOpen    { background: var(--color-slate-100); color: var(--fg3); }
+
+/* ---------- Group: student rows ---------- */
+
+.studentList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(120px, 1fr) auto auto;
+  gap: 6px 0;
+}
+/* Rows share the list's columns (subgrid), so bars and chips line up. */
+.studentRow {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--card);
+  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
+}
+.studentRow:hover { border-color: color-mix(in oklab, var(--color-app-primary) 35%, var(--border)); box-shadow: var(--shadow-sm); }
+
+.studentWho { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.studentText { display: grid; min-width: 0; }
+.studentName { font-weight: 700; font-size: 14px; color: var(--color-navy-900); text-decoration: none; }
+.studentName:hover { color: var(--color-app-primary); text-decoration: underline; }
+.studentSub { font-size: 12px; color: var(--fg3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.studentProgress { display: flex; align-items: center; gap: 8px; }
+.bar {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--color-slate-100);
+  overflow: hidden;
+}
+.barFill { display: block; height: 100%; border-radius: 999px; background: var(--tile-navy-fg); }
+.barDone { background: var(--tile-success-fg); }
+.barLabel { font-size: 12px; font-weight: 650; color: var(--fg2); font-variant-numeric: tabular-nums; min-width: 38px; }
+
+.studentChips { display: flex; align-items: center; gap: 6px; }
+.stateChip, .accChip {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.chipDone   { background: var(--tile-success-bg); color: var(--tile-success-fg); }
+.chipActive { background: var(--tile-navy-bg);    color: var(--tile-navy-fg); }
+.chipIdle   { background: var(--color-slate-100); color: var(--fg3); }
+.chipLate   { background: var(--tile-danger-bg);  color: var(--tile-danger-fg); }
+.accChip { font-variant-numeric: tabular-nums; }
+.acc_success { background: var(--tile-success-bg); color: var(--tile-success-fg); }
+.acc_amber   { background: var(--tile-amber-bg);   color: var(--tile-amber-fg); }
+.acc_danger  { background: var(--tile-danger-bg);  color: var(--tile-danger-fg); }
+
+.studentActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Manage ---------- */
+
+.manageCard { background: color-mix(in oklab, var(--color-slate-50) 60%, var(--card)); }
+/* Each child is a picker (button, or its open panel), Submit for
+   student, or Delete. An open panel (it has a search input) takes the
+   whole row. */
+.manageRow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+.manageRow > * { margin: 0; }
+/* One button shape for every Manage action (the pickers bring their
+   own module's style; class + element outranks it). */
+.manageRow > * > button:not([aria-label^='Delete']) {
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  color: var(--color-navy-900);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.manageRow > * > button:not([aria-label^='Delete']):hover:not(:disabled) {
+  border-color: var(--color-app-primary);
+  color: var(--color-app-primary);
+  background: var(--color-app-primary-soft);
+}
+.manageRow > * > button[aria-label^='Delete'] { padding: 8px 14px; border-radius: var(--radius-pill); font-size: 13px; line-height: 1.2; }
+.manageRow > *:has(input:not([type='hidden'])) { flex-basis: 100%; }
+
+@media (max-width: 900px) {
+  .studentList { grid-template-columns: 1fr; }
+  .studentRow { grid-template-columns: 1fr auto; }
+  .studentProgress { grid-column: 1 / -1; order: 3; }
+  .studentActions { grid-column: 1 / -1; order: 4; justify-content: flex-start; }
+}
+
+@media (max-width: 600px) {
+  .container { padding: var(--s4) var(--s3) var(--s6); }
+  .hero { padding: 16px; }
+  .h1 { font-size: 24px; }
+  .heroActions { width: 100%; }
+  .statsStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .statValue { font-size: 24px; }
+  .qCohort { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryBtn, .studentRow { transition: none; }
+  .primaryBtn:hover { transform: none; }
+}
