@@ -1,0 +1,312 @@
+/* Persona feature pages: compact slideshow banner (Dec 2026).
+   The deck used to fill the whole viewport, so the feature guide
+   below it went unseen. It is now a fixed-height banner: text on the
+   left, a screenshot or cards on the right, controls underneath.
+   Tokens only (CI color-literal check). */
+
+.root {
+  font-family: var(--font-sans);
+  color: var(--fg1);
+  background:
+    radial-gradient(circle at 10% -8%, var(--color-app-highlight-soft) 0, transparent 38%),
+    radial-gradient(circle at 110% 0%, color-mix(in srgb, var(--color-brand-cyan) 10%, transparent) 0, transparent 45%),
+    var(--bg);
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--color-white) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.topLinks {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.topLink {
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--fg2);
+  text-decoration: none;
+  padding: 6px 12px;
+  font-weight: 500;
+}
+
+.topLink:hover {
+  color: var(--color-navy-900);
+}
+
+.cta {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--color-navy-900);
+  color: var(--color-white);
+  border: 1px solid var(--color-navy-900);
+  border-radius: 8px;
+  text-decoration: none;
+  margin-left: 4px;
+}
+
+.banner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 24px 8px;
+}
+
+.stage {
+  position: relative;
+  height: 400px;
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.slide {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 36px;
+  padding: 32px 36px;
+  box-sizing: border-box;
+  animation: fsSlideIn 0.3s ease-out;
+}
+
+.slideBack {
+  animation-name: fsSlideInBack;
+}
+
+@keyframes fsSlideIn {
+  from { opacity: 0; transform: translateX(32px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes fsSlideInBack {
+  from { opacity: 0; transform: translateX(-32px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide { animation: none; }
+}
+
+.text {
+  align-self: center;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-gold-600);
+  margin: 0 0 10px;
+}
+
+.h1 {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--color-navy-900);
+  line-height: 1.1;
+  font-size: 34px;
+  margin: 0 0 14px;
+}
+
+.h2 {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-navy-900);
+  line-height: 1.15;
+  font-size: 26px;
+  margin: 0 0 12px;
+}
+
+.body {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--fg2);
+  margin: 0;
+}
+
+.heroCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  padding: 12px 24px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--color-navy-900);
+  color: var(--color-white);
+  border: 1px solid var(--color-navy-900);
+  border-radius: 8px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.media {
+  min-height: 0;
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--color-slate-50) 0%, var(--color-navy-50) 100%);
+  box-shadow: var(--shadow-sm);
+}
+
+.media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.cardGrid {
+  align-self: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--bg-tint);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.cardIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--color-app-primary-soft);
+  color: var(--color-navy-900);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cardTitle {
+  font-weight: 700;
+  font-size: 14px;
+  margin: 0 0 3px;
+  color: var(--fg1);
+}
+
+.cardDesc {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--fg2);
+  margin: 0;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0 4px;
+  flex-wrap: wrap;
+}
+
+.arrow {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-white);
+  color: var(--color-navy-900);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+  box-shadow: none;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background: var(--color-slate-300);
+  transition: all var(--dur-base) var(--ease-std);
+}
+
+.dotActive {
+  width: 26px;
+  background: var(--color-navy-900);
+}
+
+.count {
+  font-size: 12px;
+  color: var(--fg3);
+  font-variant-numeric: tabular-nums;
+}
+
+.guideLink {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-app-primary);
+  text-decoration: none;
+}
+
+.pricing {
+  padding: 56px 20px 96px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+@media (max-width: 860px) {
+  .topbar { padding: 12px 16px; }
+  .topLink { padding: 6px 8px; }
+  .banner { padding: 16px 12px 4px; }
+  .stage { height: auto; }
+  .slide {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 22px 20px;
+  }
+  .h1 { font-size: 28px; }
+  .h2 { font-size: 22px; }
+  .body { font-size: 14px; }
+  .media { height: 220px; }
+  .cardGrid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 520px) {
+  .hideNarrow { display: none; }
+}

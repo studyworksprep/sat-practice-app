@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import styles from './FeatureSlideshow.module.css';
 
 // Marketing slideshow chrome. Used by /features/students,
 // /features/teachers, /features/tutor-managers via slide arrays
@@ -15,7 +16,6 @@ import { useCallback, useEffect, useState } from 'react';
 // references below resolve to the same palette as /next.
 
 const NAVY = 'var(--color-navy-900)';
-const NAVY_HOVER = 'var(--color-navy-800)';
 const GOLD = 'var(--color-gold-600)';
 const FG1 = 'var(--fg1)';
 const FG2 = 'var(--fg2)';
@@ -26,18 +26,6 @@ const BG_PAPER = 'var(--bg-white)';
 
 const FONT_SERIF = 'var(--font-serif)';
 const FONT_SANS = 'var(--font-sans)';
-
-const arrowBtnStyle = (enabled) => ({
-  position: 'absolute', top: '50%', transform: 'translateY(-50%)', zIndex: 20,
-  width: 52, height: 76, borderRadius: 12,
-  border: `1px solid ${BORDER}`,
-  background: enabled ? 'var(--color-white)' : 'color-mix(in srgb, var(--color-white) 50%, transparent)',
-  boxShadow: enabled ? 'var(--shadow-md)' : 'none',
-  cursor: enabled ? 'pointer' : 'default',
-  display: 'flex', alignItems: 'center', justifyContent: 'center',
-  color: enabled ? NAVY : 'color-mix(in srgb, var(--color-gray-900) 18%, transparent)',
-  transition: 'all var(--dur-fast) var(--ease-std)',
-});
 
 export const panelStyle = {
   background: 'var(--color-white)',
@@ -151,18 +139,19 @@ function Wordmark({ height = 28 }) {
   );
 }
 
-// SCREENSHOT_FRAME_HEIGHT — see comment on the frame below: every
-// SlideScreenshot puts its image inside this fixed-height frame so
-// consecutive slides don't jump in height when the underlying
-// screenshots have wildly different aspect ratios.
-const SCREENSHOT_FRAME_HEIGHT = 480;
-
-// guideHref: optional in-page anchor for the long-form feature guide
-// rendered below the deck (components/marketing/FeatureGuide.tsx). When
-// set, the top bar and the bottom nav link down to it.
-export default function FeatureSlideshow({ slides, guideHref }) {
+// Compact banner (Dec 2026). The deck used to fill the viewport, so
+// most visitors never scrolled to the feature guide below it. It is
+// now a fixed-height banner (components/FeatureSlideshow.module.css):
+// every slide lays out text left, screenshot or cards right, and the
+// controls sit underneath. Pricing is no longer a slide; decks render
+// it below the guide with <PricingSection>.
+//
+// guideHref / pricingHref: in-page anchors for the feature guide and
+// the pricing section; when set, the top bar and the controls link to
+// them.
+export default function FeatureSlideshow({ slides, guideHref, pricingHref }) {
   const [current, setCurrent] = useState(0);
-  const [direction, setDirection] = useState(0);
+  const [direction, setDirection] = useState(1);
   const total = slides.length;
 
   const go = useCallback((idx) => {
@@ -176,8 +165,10 @@ export default function FeatureSlideshow({ slides, guideHref }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      // Left/right only: up/down must keep scrolling the page, which
-      // continues below the deck into the feature guide.
+      // Left/right only, and not while typing: up/down keep scrolling
+      // the page, which continues into the feature guide.
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
     };
@@ -185,187 +176,88 @@ export default function FeatureSlideshow({ slides, guideHref }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [next, prev]);
 
-  useEffect(() => {
-    let startX = 0;
-    const onStart = (e) => { startX = e.touches?.[0]?.clientX ?? 0; };
-    const onEnd = (e) => {
-      const endX = e.changedTouches?.[0]?.clientX ?? 0;
-      const diff = startX - endX;
-      if (Math.abs(diff) > 50) { diff > 0 ? next() : prev(); }
-    };
-    window.addEventListener('touchstart', onStart, { passive: true });
-    window.addEventListener('touchend', onEnd, { passive: true });
-    return () => { window.removeEventListener('touchstart', onStart); window.removeEventListener('touchend', onEnd); };
-  }, [next, prev]);
+  // Swipe on the banner only, so swiping elsewhere on the page (the
+  // guide) never changes slides.
+  const touchX = useRef(0);
+  const onTouchStart = (e) => { touchX.current = e.touches?.[0]?.clientX ?? 0; };
+  const onTouchEnd = (e) => {
+    const diff = touchX.current - (e.changedTouches?.[0]?.clientX ?? 0);
+    if (Math.abs(diff) > 50) { diff > 0 ? next() : prev(); }
+  };
 
   const slide = slides[current];
-  const canPrev = current > 0;
-  const canNext = current < total - 1;
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        position: 'relative',
-        overflow: 'hidden',
-        fontFamily: FONT_SANS,
-        color: FG1,
-        background: `
-          radial-gradient(circle at 10% -8%, var(--color-app-highlight-soft) 0, transparent 38%),
-          radial-gradient(circle at 110% 0%, color-mix(in srgb, var(--color-brand-cyan) 10%, transparent) 0, transparent 45%),
-          var(--bg)`,
-      }}
-    >
-      {/* Top bar */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '14px 28px',
-          borderBottom: `1px solid ${BORDER}`,
-          background: 'color-mix(in srgb, var(--color-white) 92%, transparent)',
-          position: 'relative',
-          zIndex: 20,
-          backdropFilter: 'blur(10px)',
-        }}
-      >
+    <div className={styles.root}>
+      <div className={styles.topbar}>
         <a href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
           <Wordmark height={28} />
         </a>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {guideHref && (
-            <a
-              href={guideHref}
-              style={{
-                fontSize: 13,
-                color: FG2,
-                textDecoration: 'none',
-                padding: '6px 12px',
-                fontWeight: 500,
-              }}
-            >
-              All features
-            </a>
-          )}
-          <a
-            href="/"
-            style={{
-              fontSize: 13,
-              color: FG2,
-              textDecoration: 'none',
-              padding: '6px 12px',
-              fontWeight: 500,
-            }}
-          >
-            Home
-          </a>
-          <a
-            href="/"
-            style={{
-              ...ctaButtonStyle('primary'),
-              padding: '8px 18px',
-              fontSize: 13,
-            }}
-          >
-            Get Started
-          </a>
+        <div className={styles.topLinks}>
+          {guideHref && <a href={guideHref} className={`${styles.topLink} ${styles.hideNarrow}`}>All features</a>}
+          {pricingHref && <a href={pricingHref} className={styles.topLink}>Pricing</a>}
+          <a href="/" className={`${styles.topLink} ${styles.hideNarrow}`}>Home</a>
+          <a href="/" className={styles.cta}>Get Started</a>
         </div>
       </div>
 
-      {/* Main area with side arrows anchored to card */}
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 20px' }}>
-        <div style={{ position: 'relative', maxWidth: 920, width: '100%', display: 'flex', alignItems: 'center' }}>
-          <button
-            onClick={prev}
-            disabled={!canPrev}
-            style={{ ...arrowBtnStyle(canPrev), position: 'relative', left: 0, top: 0, transform: 'none', flexShrink: 0, marginRight: 12 }}
-            aria-label="Previous slide"
-          >
-            <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
-          </button>
+      <section className={styles.banner} aria-roledescription="carousel" aria-label="Feature tour">
+        <div className={styles.stage} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+          <SlideContext.Provider value={{ next, prev, go, direction }}>
+            <div key={current} style={{ height: '100%' }} aria-live="polite">
+              {typeof slide.content === 'function' ? slide.content({ next, prev, go }) : slide.content}
+            </div>
+          </SlideContext.Provider>
+        </div>
 
-          <div
-            key={current}
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              alignItems: 'center',
-              minHeight: 0,
-              width: '100%',
-              animation: 'fsSlideIn 0.3s ease-out',
-            }}
-          >
-            {typeof slide.content === 'function' ? slide.content({ next, prev, go }) : slide.content}
+        <div className={styles.controls}>
+          <button type="button" onClick={prev} disabled={current === 0} className={styles.arrow} aria-label="Previous slide">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+          </button>
+          <div className={styles.dots}>
+            {slides.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => go(i)}
+                aria-label={`Slide ${i + 1}`}
+                aria-current={i === current ? 'true' : undefined}
+                className={`${styles.dot} ${i === current ? styles.dotActive : ''}`}
+              />
+            ))}
           </div>
-
-          <button
-            onClick={next}
-            disabled={!canNext}
-            style={{ ...arrowBtnStyle(canNext), position: 'relative', right: 0, top: 0, transform: 'none', flexShrink: 0, marginLeft: 12 }}
-            aria-label="Next slide"
-          >
-            <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+          <button type="button" onClick={next} disabled={current === total - 1} className={styles.arrow} aria-label="Next slide">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
           </button>
+          <span className={styles.count}>{current + 1} / {total}</span>
+          {guideHref && (
+            <a href={guideHref} className={styles.guideLink}>Every feature &amp; the research behind it ↓</a>
+          )}
         </div>
-      </div>
-
-      {/* Bottom nav */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          gap: 6,
-          padding: '14px 20px',
-          background: 'color-mix(in srgb, var(--color-white) 92%, transparent)',
-          borderTop: `1px solid ${BORDER}`,
-          position: 'relative',
-          zIndex: 20,
-          backdropFilter: 'blur(10px)',
-        }}
-      >
-        {slides.map((_, i) => (
-          <button
-            key={i}
-            onClick={() => go(i)}
-            aria-label={`Slide ${i + 1}`}
-            style={{
-              width: i === current ? 28 : 8,
-              height: 8,
-              borderRadius: 4,
-              border: 'none',
-              cursor: 'pointer',
-              background: i === current ? NAVY : 'var(--color-slate-300)',
-              transition: 'all var(--dur-base) var(--ease-std)',
-              padding: 0,
-            }}
-          />
-        ))}
-        <span style={{ fontSize: 12, color: FG3, marginLeft: 16, fontVariantNumeric: 'tabular-nums' }}>
-          {current + 1} / {total}
-        </span>
-        {guideHref && (
-          <a
-            href={guideHref}
-            style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-app-primary)', marginLeft: 20, textDecoration: 'none' }}
-          >
-            Every feature &amp; the research behind it ↓
-          </a>
-        )}
-      </div>
-
-      <style>{`
-        @keyframes fsSlideIn {
-          from { opacity: 0; transform: translateX(${direction >= 0 ? '40' : '-40'}px); }
-          to   { opacity: 1; transform: translateX(0); }
-        }
-      `}</style>
+      </section>
     </div>
+  );
+}
+
+// Lets a slide know which way the deck moved, for its entrance.
+const SlideContext = createContext({ direction: 1 });
+
+function SlideFrame({ children, className = '' }) {
+  const { direction } = useContext(SlideContext);
+  return (
+    <div className={`${styles.slide} ${direction < 0 ? styles.slideBack : ''} ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+// Pricing sits below the feature guide now, in the panel style it
+// always had (SlidePricing / SlideTieredPricing render as panels).
+export function PricingSection({ id = 'pricing', children }) {
+  return (
+    <section id={id} className={styles.pricing}>
+      {children}
+    </section>
   );
 }
 
@@ -400,140 +292,79 @@ export const headlineStyle = {
   lineHeight: 1.1,
 };
 
-export function SlideHero({ title, subtitle, ctaHref, ctaText, altHref, altText, onCtaClick, next }) {
+// Hero: headline + subtitle + "next" button on the left, and an
+// optional screenshot on the right.
+export function SlideHero({ title, subtitle, ctaText, onCtaClick, next, image, imageAlt = '' }) {
   const handleCta = onCtaClick === 'next' && next ? (e) => { e.preventDefault(); next(); } : undefined;
   return (
-    <div style={panelStyle}>
-      <div style={{ textAlign: 'center' }}>
-        <h1 style={{ ...headlineStyle, fontSize: 40, margin: '0 0 18px' }}>{title}</h1>
-        <p style={{ fontSize: 17, color: FG2, maxWidth: 540, margin: '0 auto', lineHeight: 1.6 }}>{subtitle}</p>
-        {(ctaHref || ctaText || altHref) && (
-          <div style={{ marginTop: 28, display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
-            {(ctaHref || handleCta) && (
-              <a
-                href={ctaHref || '#'}
-                onClick={handleCta}
-                style={{ ...ctaButtonStyle('primary'), padding: '14px 32px', fontSize: 15 }}
-              >
-                {ctaText}
-                <svg viewBox="0 0 20 20" width="16" height="16"><path fill="currentColor" d="M7.3 14.7a1 1 0 010-1.4L10.6 10 7.3 6.7a1 1 0 011.4-1.4l4 4a1 1 0 010 1.4l-4 4a1 1 0 01-1.4 0z"/></svg>
-              </a>
-            )}
-            {altHref && (
-              <a
-                href={altHref}
-                style={{ padding: '12px 20px', fontSize: 14, color: NAVY, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-              >
-                {altText}
-                <svg viewBox="0 0 20 20" width="14" height="14"><path fill="currentColor" d="M7.3 14.7a1 1 0 010-1.4L10.6 10 7.3 6.7a1 1 0 011.4-1.4l4 4a1 1 0 010 1.4l-4 4a1 1 0 01-1.4 0z"/></svg>
-              </a>
-            )}
-          </div>
+    <SlideFrame>
+      <div className={styles.text}>
+        <h1 className={styles.h1}>{title}</h1>
+        <p className={styles.body}>{subtitle}</p>
+        {ctaText && handleCta && (
+          <button type="button" onClick={handleCta} className={styles.heroCta}>
+            {ctaText}
+            <svg viewBox="0 0 20 20" width="16" height="16"><path fill="currentColor" d="M7.3 14.7a1 1 0 010-1.4L10.6 10 7.3 6.7a1 1 0 011.4-1.4l4 4a1 1 0 010 1.4l-4 4a1 1 0 01-1.4 0z"/></svg>
+          </button>
         )}
       </div>
-    </div>
+      {image && <ScreenshotFrame src={image} alt={imageAlt} />}
+    </SlideFrame>
   );
 }
 
-export function SlideFeatures({ label, title, subtitle, features, color }) {
-  const accent = color || NAVY;
+// Feature cards: label, title and subtitle on the left; up to four
+// compact cards in a 2×2 grid on the right.
+export function SlideFeatures({ label, title, subtitle, features }) {
   return (
-    <div style={panelStyle}>
-      <div style={{ textAlign: 'center', marginBottom: 24 }}>
-        {label && <Eyebrow>{label}</Eyebrow>}
-        <h2 style={{ ...headlineStyle, fontSize: 28, margin: 0 }}>{title}</h2>
-        {subtitle && (
-          <p style={{ fontSize: 15, color: FG2, margin: '10px auto 0', maxWidth: 580, lineHeight: 1.6 }}>
-            {subtitle}
-          </p>
-        )}
+    <SlideFrame>
+      <div className={styles.text}>
+        {label && <p className={styles.eyebrow}>{label}</p>}
+        <h2 className={styles.h2}>{title}</h2>
+        {subtitle && <p className={styles.body}>{subtitle}</p>}
       </div>
-      <div style={{ display: 'grid', gap: 12, maxWidth: 680, margin: '0 auto' }}>
+      <div className={styles.cardGrid}>
         {features.map((f, i) => (
-          <div
-            key={i}
-            style={{
-              display: 'flex',
-              gap: 14,
-              padding: '16px 20px',
-              background: BG_TINT,
-              border: `1px solid ${BORDER}`,
-              borderRadius: 12,
-            }}
-          >
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 10,
-                background: 'var(--color-app-primary-soft)',
-                color: accent,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              {f.icon}
-            </div>
+          <div key={i} className={styles.card}>
+            <div className={styles.cardIcon}>{f.icon}</div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 3, color: FG1 }}>{f.title}</div>
-              <div style={{ fontSize: 13, color: FG2, lineHeight: 1.5 }}>{f.desc}</div>
+              <p className={styles.cardTitle}>{f.title}</p>
+              <p className={styles.cardDesc}>{f.desc}</p>
             </div>
           </div>
         ))}
       </div>
+    </SlideFrame>
+  );
+}
+
+// Screenshot: title and description on the left, the image on the
+// right. The frame crops from the top-left (object-fit: cover), so a
+// tall page capture shows its top rather than shrinking to a sliver.
+export function SlideScreenshot({ src, alt, title, description }) {
+  return (
+    <SlideFrame>
+      <div className={styles.text}>
+        {title && <h2 className={styles.h2}>{title}</h2>}
+        {description && <p className={styles.body}>{description}</p>}
+      </div>
+      <ScreenshotFrame src={src} alt={alt} />
+    </SlideFrame>
+  );
+}
+
+function ScreenshotFrame({ src, alt }) {
+  const [visible, setVisible] = useState(true);
+  if (!visible) return <div />;
+  return (
+    <div className={styles.media}>
+      <img src={src} alt={alt} onError={() => setVisible(false)} />
     </div>
   );
 }
 
-export function SlideScreenshot({ src, alt, title, description }) {
-  const [visible, setVisible] = useState(true);
-  return (
-    <div style={panelStyle}>
-      <div style={{ display: 'grid', gap: 18 }}>
-        <div>
-          {title && <h2 style={{ ...headlineStyle, fontSize: 26, margin: '0 0 10px' }}>{title}</h2>}
-          {description && <p style={{ fontSize: 15, color: FG2, margin: 0, lineHeight: 1.65 }}>{description}</p>}
-        </div>
-        {/* Image — fixed-height frame + object-fit: contain so wide
-            and tall screenshots letterbox into the same visual box
-            and the slideshow doesn't jump in height between slides. */}
-        {visible && (
-          <div
-            style={{
-              borderRadius: 12,
-              overflow: 'hidden',
-              border: `1px solid ${BORDER}`,
-              boxShadow: 'var(--shadow-md)',
-              background: 'linear-gradient(180deg, var(--color-slate-50) 0%, var(--color-navy-50) 100%)',
-              padding: 2,
-              height: SCREENSHOT_FRAME_HEIGHT,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <img
-              src={src}
-              alt={alt}
-              style={{
-                maxWidth: '100%',
-                maxHeight: '100%',
-                width: 'auto',
-                height: 'auto',
-                display: 'block',
-                borderRadius: 10,
-                objectFit: 'contain',
-              }}
-              onError={() => setVisible(false)}
-            />
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+// Shared pieces for slides defined outside this file (SlideResults).
+export { SlideFrame, styles as slideStyles };
 
 export function SlidePricing({ price, period, items, ctaHref, ctaText, note }) {
   return (
@@ -712,101 +543,6 @@ export function SlideTieredPricing({
         </a>
 
         {note && <PricingNote note={note} />}
-      </div>
-    </div>
-  );
-}
-
-export function SlideContact({ title, subtitle, email, subject, buttonText }) {
-  return (
-    <div style={panelStyle}>
-      <div style={{ textAlign: 'center' }}>
-        <h2 style={{ ...headlineStyle, fontSize: 28, margin: '0 0 14px' }}>{title}</h2>
-        <p style={{ fontSize: 15, color: FG2, maxWidth: 460, margin: '0 auto 24px', lineHeight: 1.6 }}>{subtitle}</p>
-        <a
-          href={`mailto:${email}?subject=${encodeURIComponent(subject || '')}`}
-          style={ctaButtonStyle('secondary')}
-        >
-          {buttonText || 'Contact us'}
-        </a>
-      </div>
-    </div>
-  );
-}
-
-// Comprehensive feature rundown — the second-to-last slide in
-// each deck. Designed to hold 15-25 items without looking like a
-// wall of text by grouping into labeled sections and using a
-// 2-column grid with checkmark bullets.
-//
-// Props:
-//   title    — big headline at the top
-//   subtitle — optional one-liner under the title
-//   sections — array of { label, items } where each item is
-//              { title, desc? }. desc is optional; without it the
-//              row collapses to just the title.
-export function SlideFeatureRundown({ title, subtitle, sections }) {
-  return (
-    <div style={{ ...panelStyle, maxWidth: 940, padding: '28px 32px' }}>
-      <div style={{ textAlign: 'center', marginBottom: 20 }}>
-        <h2 style={{ ...headlineStyle, fontSize: 26, margin: '0 0 6px' }}>{title}</h2>
-        {subtitle && (
-          <p style={{ fontSize: 14, color: FG2, margin: '0 auto', maxWidth: 580, lineHeight: 1.5 }}>
-            {subtitle}
-          </p>
-        )}
-      </div>
-
-      <div style={{ display: 'grid', gap: 18 }}>
-        {sections.map((section, si) => (
-          <div key={si}>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                color: GOLD,
-                marginBottom: 10,
-                paddingBottom: 6,
-                borderBottom: `1px solid ${BORDER}`,
-              }}
-            >
-              {section.label}
-            </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                gap: '6px 18px',
-              }}
-            >
-              {section.items.map((item, ii) => (
-                <div
-                  key={ii}
-                  style={{
-                    display: 'flex',
-                    gap: 8,
-                    alignItems: 'flex-start',
-                    padding: '4px 0',
-                  }}
-                >
-                  <CheckIcon style={{ marginTop: 2 }} />
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: 13, color: FG1, lineHeight: 1.4 }}>
-                      {item.title}
-                    </div>
-                    {item.desc && (
-                      <div style={{ fontSize: 12, color: FG2, lineHeight: 1.45, marginTop: 2 }}>
-                        {item.desc}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
       </div>
     </div>
   );
