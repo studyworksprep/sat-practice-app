@@ -40,6 +40,7 @@ import {
   formatRowTime,
   groupRowsByDay,
   labelSession,
+  summarizeHistory,
 } from '@/lib/practice/history-rows';
 import type { HistoryAttempt, HistoryRow, HistorySession } from '@/lib/practice/history-rows';
 import { SessionLifecycleButtons } from '../../review/SessionLifecycleButtons';
@@ -164,16 +165,11 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
     buildHistoryRow(row, attempts, labelSession(row.filter_criteria, labelCtx)));
 
   const topics = [...new Set(allRows.map((r) => r.label.group))].sort((a, b) => a.localeCompare(b));
-  const rows = topic ? allRows.filter((r) => r.label.group === topic) : allRows;
-  const openRows = rows.filter((r) => !r.completed);
-  const doneRows = rows.filter((r) => r.completed);
+  const { openRows, doneRows, doneCorrect, doneAttempted, doneAccuracy } = summarizeHistory(allRows, topic);
   const now = new Date(nowMs);
   const dayGroups = groupRowsByDay(doneRows, now);
 
-  // Header line, over the loaded window.
-  const doneAttempted = allRows.filter((r) => r.completed).reduce((n, r) => n + r.attempted, 0);
-  const doneCorrect = allRows.filter((r) => r.completed).reduce((n, r) => n + r.correct, 0);
-  const doneAccuracy = doneAttempted > 0 ? Math.round((doneCorrect / doneAttempted) * 100) : null;
+  // Week and open counts cover all topics. Accuracy covers the finished sessions shown.
   const week = weekCount ?? 0;
   // The week and accuracy numbers live in the tiles below the header.
   const description = 'Every practice set you have started, newest first.';
@@ -194,7 +190,7 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
   const startHref = isAct ? '/practice/start?test=act' : '/practice/start';
   const statusTabs: Array<{ id: Status; label: string }> = [
     { id: 'all', label: 'All' },
-    { id: 'open', label: `In progress${openCount ? ` · ${openCount}` : ''}` },
+    { id: 'open', label: `In progress${!topic && openCount ? ` · ${openCount}` : ''}` },
     { id: 'done', label: 'Finished' },
   ];
 
@@ -214,15 +210,17 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
 
       {allRows.length > 0 && (
         <TintTileRow min={180}>
-          <ToneTile icon={StreakIcon} neutralPalette="cyan" label="This week"
-            value={week} sub={week === 1 ? 'session started' : 'sessions started'} />
-          <ToneTile icon={AccuracyIcon} label="Accuracy"
-            value={doneAccuracy == null ? '—' : `${doneAccuracy}%`}
-            sub={doneAccuracy == null ? 'Finish a session to see it' : `${doneCorrect} of ${doneAttempted} across finished sessions`}
-            tone={doneAccuracy == null ? 'neutral' : doneAccuracy >= 80 ? 'good' : doneAccuracy >= 50 ? 'ok' : 'warn'} />
+          <ToneTile icon={StreakIcon} neutralPalette="cyan" label="Last 7 days"
+            value={week} sub={week === 1 ? 'session started across all topics' : 'sessions started across all topics'} />
+          {status !== 'open' && (
+            <ToneTile icon={AccuracyIcon} label="Accuracy"
+              value={doneAccuracy == null ? '—' : `${doneAccuracy}%`}
+              sub={doneAccuracy == null ? 'No answers in finished sets shown' : `${doneCorrect} of ${doneAttempted} in finished sets shown`}
+              tone={doneAccuracy == null ? 'neutral' : doneAccuracy >= 80 ? 'good' : doneAccuracy >= 50 ? 'ok' : 'warn'} />
+          )}
           <ToneTile icon={PracticeIcon} neutralPalette="gold" label="In progress"
-            value={openCount ?? 0} sub={(openCount ?? 0) === 0 ? 'Nothing left open' : 'Resume or submit below'}
-            href={(openCount ?? 0) > 0 && status !== 'open' ? href({ status: 'open' }) : null} action="Show" />
+            value={openCount ?? 0} sub="All topics"
+            href={(openCount ?? 0) > 0 && (status !== 'open' || topic) ? href({ status: 'open', topic: '' }) : null} action="Show" />
         </TintTileRow>
       )}
 
@@ -250,7 +248,7 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
         </div>
       )}
 
-      {rows.length === 0 ? (
+      {openRows.length === 0 && doneRows.length === 0 ? (
         <div className={s.emptyCard}>
           {allRows.length === 0 && status === 'all' ? (
             <>

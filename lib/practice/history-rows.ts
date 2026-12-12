@@ -162,6 +162,26 @@ export function buildHistoryRow(
   };
 }
 
+/** Topic filters apply to the current window and all its accuracy totals. */
+export function summarizeHistory(rows: readonly HistoryRow[], topic?: string | null) {
+  const openRows: HistoryRow[] = [];
+  const doneRows: HistoryRow[] = [];
+  let doneAttempted = 0;
+  let doneCorrect = 0;
+  for (const row of rows) {
+    if (topic && row.label.group !== topic) continue;
+    if (row.completed) {
+      doneRows.push(row);
+      doneAttempted += row.attempted;
+      doneCorrect += row.correct;
+    } else {
+      openRows.push(row);
+    }
+  }
+  const doneAccuracy = doneAttempted > 0 ? Math.round((doneCorrect / doneAttempted) * 100) : null;
+  return { openRows, doneRows, doneAttempted, doneCorrect, doneAccuracy };
+}
+
 export interface DayGroup {
   /** YYYY-MM-DD in the report time zone. */
   day: string;

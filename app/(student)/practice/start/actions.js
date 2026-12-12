@@ -27,6 +27,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { invalidatePracticeSessions } from '@/lib/practice/invalidate';
 import { requireUser } from '@/lib/api/auth';
 import { actionFail, ApiError } from '@/lib/api/response';
 import { rateLimit } from '@/lib/api/rateLimit';
@@ -144,6 +145,7 @@ export async function createSession(_prev, formData) {
     if (oneErr || !oneSession) {
       return actionFail(`Failed to create session: ${oneErr?.message ?? 'unknown'}`);
     }
+    invalidatePracticeSessions();
     redirect(`/practice/s/${oneSession.id}/${safePosition}`);
   }
 
@@ -197,6 +199,7 @@ export async function createSession(_prev, formData) {
     return actionFail(`Failed to create session: ${insertErr?.message ?? 'unknown'}`);
   }
 
+  invalidatePracticeSessions();
   redirect(`/practice/s/${session.id}/0`);
 }
 
@@ -422,6 +425,7 @@ export async function createActSession(_prev, formData) {
     return actionFail(`Failed to create session: ${insertErr?.message ?? 'unknown'}`);
   }
 
+  invalidatePracticeSessions();
   redirect(`/practice/s/${session.id}/0`);
 }
 

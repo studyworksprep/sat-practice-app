@@ -3,10 +3,12 @@
 // Every form edits the same stored content the advanced editor does,
 // through a handful of everyday choices. Anything a form does not show
 // (ids, branching, calculator presets, validation rules) is carried
-// through untouched: each change spreads the existing content first.
+// through untouched, except grading settings tied to a changed answer.
 
 'use client';
 
+import { useRef } from 'react';
+import { withEditedNumericAnswer } from '@/lib/lesson/numeric-check.mjs';
 import { RichTextEditor } from '@/app/(admin)/admin/lessons/[lessonId]/RichTextEditor';
 import { QuestionPicker } from '@/app/(admin)/admin/lessons/[lessonId]/QuestionPicker';
 import { MathTextArea, MathTextField } from '@/app/(admin)/admin/lessons/[lessonId]/math-fields';
@@ -92,6 +94,7 @@ function VideoForm({ block, onChange }: FormProps) {
 function QuickQuestionForm({ block, onChange }: FormProps) {
   const c = block.content;
   const numeric = c.input === 'numeric';
+  const beforeEdit = useRef<Content | null>(null);
   const choices: string[] = Array.isArray(c.choices) ? c.choices.map((choice) => String(choice ?? '')) : [];
   const correctIndex = typeof c.correct_index === 'number' ? c.correct_index : 0;
   const set = (key: string, value: unknown) => onChange({ ...c, [key]: value });
@@ -171,7 +174,9 @@ function QuickQuestionForm({ block, onChange }: FormProps) {
             type="text"
             value={String(c.answer ?? '')}
             placeholder="12.5 or 25/2"
-            onChange={(e) => set('answer', e.target.value)}
+            onFocus={() => { beforeEdit.current = c; }}
+            onBlur={() => { beforeEdit.current = null; }}
+            onChange={(e) => onChange(withEditedNumericAnswer(c, e.target.value, beforeEdit.current ?? c))}
           />
           <span className={s.hint}>
             A number, decimal or fraction, the way a student would type it. Matching fractions and decimals both count.

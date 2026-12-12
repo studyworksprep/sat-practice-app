@@ -19,7 +19,7 @@
 
 import type { TypedSupabaseClient } from '@/lib/supabase/server';
 import { loadActFormNamer } from '@/lib/practice/act-form-names';
-import { pickPracticeTestAssignment, type PracticeTestAssignmentRow } from '@/lib/tutor/assignment-review';
+import { pickPracticeTestAssignment, reviewedAfterCompletion, type PracticeTestAssignmentRow } from '@/lib/tutor/assignment-review';
 import type { PracticeWorkKind } from '@/lib/tutor/review-actions';
 import type { StudentAssignment } from './assignments';
 
@@ -198,7 +198,6 @@ export async function loadOwnWork(
   const cutoff = time(since);
   return work
     .filter((w) => time(w.at) >= cutoff)
-    // Reviewed finished work is done with, like a reviewed assignment.
-    .filter((w) => !(w.done && w.reviewedAt))
+    .filter((w) => !reviewedAfterCompletion(w))
     .sort((x, y) => time(y.at) - time(x.at));
 }

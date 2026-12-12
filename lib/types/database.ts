@@ -5478,6 +5478,17 @@ export type Database = {
         Returns: number
       }
       can_contribute: { Args: never; Returns: boolean }
+      save_tutor_lesson_revision_checked: {
+        Args: {
+          p_blocks: Json
+          p_confirm_clear?: boolean
+          p_description?: string | null
+          p_expected_updated_at: string
+          p_revision_id: string
+          p_title?: string
+        }
+        Returns: string
+      }
       save_tutor_lesson_revision: {
         Args: {
           p_blocks: Json
@@ -5701,6 +5712,16 @@ export type Database = {
           domain_code: string
           skill_code: string
           students: number
+        }[]
+      }
+      get_roster_activity: {
+        Args: { p_roster: string[]; p_until: string }
+        Returns: {
+          attempts: number
+          correct: number
+          end_iso: string
+          start_iso: string
+          students_with_activity: number
         }[]
       }
       get_roster_weekly_trend: {
@@ -5956,6 +5977,10 @@ export type Database = {
       }
       set_assignment_reviewed: {
         Args: { p_assignment: string; p_reviewed: boolean; p_student: string }
+        Returns: Json
+      }
+      set_assignments_reviewed: {
+        Args: { p_assignment_ids: string[]; p_reviewed: boolean }
         Returns: Json
       }
       set_practice_work_reviewed: {

@@ -43,7 +43,7 @@ export function AssignmentRow({ a, reportSessionId, studentId, viewerId }: {
     : a.completed_at
       ? `/tutor/dashboard/review/${a.id}/${studentId}`
       : `/tutor/assignments/${a.id}`;
-  const overdue = a.due_date != null && !a.completed_at && isPastDueDate(a.due_date);
+  const overdue = a.due_date != null && !a.completed_at && !a.reviewed_at && !a.archived_at && isPastDueDate(a.due_date);
   const review = reviewStateOf(
     { reviewedAt: a.reviewed_at, reviewedBy: a.reviewed_by, reviewedByName: a.reviewed_by_name },
     viewerId,

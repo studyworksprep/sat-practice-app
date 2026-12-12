@@ -62,19 +62,18 @@ request itself, so a stalled connection held a page until Vercel's
 
 ## Session checks and revoking access
 
-Since 2026-12 a page load does not ask the Supabase auth server whether
-the session is still valid. `lib/supabase/session-user.ts` has the
-details; the short version:
+The proxy checks the session before forwarding a request.
 
-- **Reads** (page loads, other GET/HEAD requests): the proxy verifies
-  the access token's signature itself, against the project's public
-  signing keys (kept in memory for ten minutes). No network call.
-- **Writes** (server actions, API writes) and **every request made
-  while signed in as someone else**: the proxy asks the auth server, as
-  before.
-- `lib/api/auth.ts` repeats the proxy's kind of check without a network
-  call when the proxy has vouched for the request, and asks the auth
-  server when it has not.
+- Ordinary GET and HEAD requests verify the token signature locally
+  using cached signing keys.
+- Writes, sign-in-as requests, admin pages, admin and teacher APIs,
+  individual student and session records under `/tutor`, and ACT
+  attempt pages require a live check. Opening an ACT attempt can
+  finalize an expired section.
+- The proxy replaces incoming session markers. After a successful
+  check the server verifies the signed claims. A refusal removes the
+  forwarded session cookies and stays signed out downstream. Without
+  a marker, the server asks the auth service directly.
 - After a user passes the proxy's role gate or subscription gate, that
   gate is not looked up again for 30 seconds on that server instance
   (`lib/gate-passes.ts`). Refusals are never remembered.
@@ -82,7 +81,8 @@ details; the short version:
 What this means when you take access away:
 
 - **Banning or deleting a user, or signing them out everywhere**, stops
-  their writes at once. They can keep loading pages until their access
+  their writes and live-checked reads at once. Other reads can continue
+  until their access
   token expires: one hour at most (the project's JWT expiry). The
   database always worked this way for direct reads. To cut reads off
   sooner, shorten the JWT expiry in the Supabase dashboard (Auth →
@@ -147,12 +147,11 @@ per row before any join or JSON filter is applied, so such a read pays
 for every row on the platform (the 2026-12 Assignments list did: 850 ms
 for a tutor with one assignment).
 
-Visited pages stay in the browser for 30 seconds
-(`experimental.staleTimes.dynamic` in `next.config.js`), so returning
-to a page inside that window makes no request at all. Server actions
-that call `revalidatePath` and `router.refresh()` clear it. An action
-that changes what another page shows must do one of the two, or that
-page can show the old state for up to 30 seconds.
+Dynamic navigation uses the Next.js defaults. Practice actions
+invalidate the dashboard, session lists or test lists when work starts,
+pauses, resumes, finishes or is abandoned. Keep this work out of
+per-answer saves. When adding another place that shows resumable
+sessions, update `lib/practice/invalidate.ts` as well.
 
 MathJax is loaded by the shared math renderer only when raw TeX/MathML
 appears; baked SVG needs no client SDK. Desmos loads when a calculator

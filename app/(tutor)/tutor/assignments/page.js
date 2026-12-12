@@ -163,6 +163,8 @@ export default async function TutorAssignmentsPage({ searchParams }) {
                     <RowControls
                       assignmentId={a.id}
                       studentCount={a.studentCount}
+                      completedCount={a.completedCount}
+                      studentId={a.single?.studentId}
                       reviewedCount={a.reviewedCount}
                       title={a.title ?? 'assignment'}
                     />
@@ -240,14 +242,13 @@ function AssignmentRow({ row, archived }) {
   const isSingle = row.studentCount === 1;
   const single = row.single;
 
-  // Click target picks up the report when we have one: the session
-  // report for practice types, the per-student lesson report (the
-  // per-check table) for a finished lesson. Group rows and incomplete
-  // single-student rows fall back to the detail page (which carries
-  // the per-student progress + question set).
-  let href = `/tutor/assignments/${row.id}`;
+  // Keep the detail page for groups and copies without a matching report.
+  const detailHref = `/tutor/assignments/${row.id}`;
+  let href = detailHref;
   if (isSingle && single?.completedAt) {
-    if (single.reportSessionId) {
+    if (single.test?.reportHref) {
+      href = single.test.reportHref;
+    } else if (single.reportSessionId) {
       href = `/tutor/sessions/${single.reportSessionId}`;
     } else if (row.assignment_type === 'lesson') {
       href = `/tutor/assignments/${row.id}/students/${single.studentId}`;
@@ -274,7 +275,9 @@ function AssignmentRow({ row, archived }) {
               accuracyPct != null ? ` · ${accuracyPct}% so far` : ''
             }`;
     } else {
-      progressText = single.completedAt ? 'Completed' : 'Not started';
+      progressText = single.completedAt ? 'Completed'
+        : single.test?.started ? 'In progress'
+        : row.assignment_type === 'lesson' ? 'Pending' : 'Not started';
     }
   } else if (row.studentCount > 0) {
     progressPct = Math.round((row.completedCount / row.studentCount) * 100);
@@ -283,10 +286,10 @@ function AssignmentRow({ row, archived }) {
 
   // Where the row stands, for the colored status and the row's button.
   const allDone = isSingle ? Boolean(single?.completedAt) : row.studentCount > 0 && row.completedCount === row.studentCount;
-  const started = isSingle ? Boolean(single?.completedAt) || (single?.done ?? 0) > 0 : row.completedCount > 0;
+  const started = isSingle ? Boolean(single?.completedAt || single?.test?.started) || (single?.done ?? 0) > 0 : row.completedCount > 0;
   const state = allDone ? 'done' : started ? 'progress' : 'new';
   const actionLabel = isSingle && single?.completedAt
-    ? 'View report'
+    ? (href === detailHref ? 'View details' : 'View report')
     : isSingle ? 'View progress' : 'Open';
 
   return (

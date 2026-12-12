@@ -30,10 +30,20 @@ export function matchesActSectionPlan(sections: unknown, requestedSections: unkn
 
 /** A full attempt can satisfy a section assignment, but never the reverse. */
 export function satisfiesActAssignmentScope(sections: unknown, format: unknown, value: unknown): boolean {
+  return coversScope(parsePlan(sections).filter(s => s.status === 'completed'), format, value);
+}
+
+/** In-progress tests can cover the assigned sections before they are completed. */
+export function plansActAssignmentScope(sections: unknown, format: unknown, value: unknown): boolean {
+  return coversScope(parsePlan(sections), format, value);
+}
+
+function coversScope(plan: ReturnType<typeof parsePlan>, format: unknown, value: unknown): boolean {
   const scope = parseActAssignmentScope(value);
   if (!scope) return false;
-  const completed = new Set(parsePlan(sections).filter(s => s.status === 'completed').map(s => s.section));
-  if (scope !== 'all') return (Array.isArray(scope) ? scope : [scope]).every(section => completed.has(section));
-  const required = isActFormat(format) ? ACT_FORMAT_SPECS[format].compositeSections : ACT_SECTIONS;
-  return required.every(section => completed.has(section));
+  const included = new Set(plan.map(s => s.section));
+  const required = scope === 'all'
+    ? (isActFormat(format) ? ACT_FORMAT_SPECS[format].compositeSections : ACT_SECTIONS)
+    : (Array.isArray(scope) ? scope : [scope]);
+  return required.every(section => included.has(section));
 }

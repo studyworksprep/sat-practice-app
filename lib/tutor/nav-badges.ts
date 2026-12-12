@@ -56,6 +56,30 @@ export function countBehindStudents(
   return behind.size;
 }
 
+type SignalAssignment = Omit<AssignmentRow, 'assignment_students_v2'> & {
+  assignment_students_v2: readonly { student_id: string; completed_at: string | null; reviewed_at: string | null }[] | null;
+};
+
+/** Reviewed, unfinished copies remain open but no longer trigger a late
+ *  alert, even when another student's copy of the assignment is late. */
+export function assignmentSignals(rows: readonly SignalAssignment[], nowMs: number) {
+  let lateAssignments = 0;
+  const overdueByStudent = new Map<string, number>();
+  const openByStudent = new Map<string, number>();
+  const bump = (map: Map<string, number>, id: string) => map.set(id, (map.get(id) ?? 0) + 1);
+  for (const row of rows) {
+    if (row.archived_at) continue;
+    const late = isLateAssignment(row, nowMs);
+    if (late) lateAssignments += 1;
+    for (const copy of row.assignment_students_v2 ?? []) {
+      if (copy.completed_at) continue;
+      bump(openByStudent, copy.student_id);
+      if (late && !copy.reviewed_at) bump(overdueByStudent, copy.student_id);
+    }
+  }
+  return { lateAssignments, openByStudent, overdueByStudent };
+}
+
 /** At least one student has unfinished, unreviewed work past its due date. */
 export function isLateAssignment(row: AssignmentRow, nowMs: number): boolean {
   if (row.archived_at || !row.due_date) return false;

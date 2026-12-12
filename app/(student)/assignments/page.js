@@ -216,7 +216,7 @@ function PendingCard({ row }) {
         </div>
       )}
       <span className={s.startPill}>
-        {pct != null && row.done_count > 0 ? 'Continue' : 'Start'}
+        {pct == null ? 'Open' : row.done_count > 0 ? 'Continue' : 'Start'}
         <ArrowIcon />
       </span>
     </Link>

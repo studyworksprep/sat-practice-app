@@ -1,4 +1,5 @@
 import { fetchAll } from '../../../../lib/api/paginate.ts';
+import { loadTestProgress, type TestProgress } from '../../../../lib/tutor/assignment-tests.ts';
 import { isLateAssignment } from '../../../../lib/tutor/nav-badges.ts';
 import type { TypedSupabaseClient } from '@/lib/supabase/server';
 import type { Tables } from '@/lib/types/database';
@@ -26,7 +27,7 @@ export async function loadAssignmentList(supabase: TypedSupabaseClient, teacherI
   // under the tutor's assignments, only the tutor's rows are checked.
   const assignments = await fetchAll(() => supabase.from('assignments_v2')
     .select(`id, title, created_at, archived_at, due_date, assignment_type, test_type,
-      recipients:assignment_students_v2(student_id, completed_at, reviewed_at,
+      recipients:assignment_students_v2(student_id, created_at, completed_at, reviewed_at,
         student:profiles!assignment_students_v2_student_id_fkey(first_name, last_name, email))`)
     .eq('teacher_id', teacherId).is('deleted_at', null),
   { order: [{ column: 'created_at', ascending: false }, { column: 'id' }] });
@@ -46,6 +47,7 @@ export async function loadAssignmentList(supabase: TypedSupabaseClient, teacherI
       single: students.length === 1 ? {
         studentId: students[0].student_id,
         studentName: names[0] || 'Student',
+        assignedAt: students[0].created_at ?? row.created_at,
         completedAt: students[0].completed_at,
       } : null,
     };
@@ -80,12 +82,12 @@ function earliestCreatedAt(rows: AssignmentSummary[]) {
 async function loadVisibleCards(supabase: TypedSupabaseClient, teacherId: string, rows: AssignmentSummary[]) {
   const singles = rows.filter((row): row is AssignmentSummary & { single: NonNullable<AssignmentSummary['single']> } => row.single !== null);
   const satIds = singles.filter((row) => hasQuestions(row) && row.test_type !== 'act').map((row) => row.id);
-  // Completed rows link to a session report. In-progress ACT rows also
+  // Completed question sets link to a session report. In-progress ACT rows also
   // need the latest session's start time to distinguish earlier practice.
-  const sessionRows = singles.filter((row) => row.single.completedAt || (hasQuestions(row) && row.test_type === 'act'));
+  const sessionRows = singles.filter((row) => hasQuestions(row) && (row.single.completedAt || row.test_type === 'act'));
   const [details, satAttempts, sessions] = await Promise.all([
     rows.length ? supabase.from('assignments_v2')
-      .select('id, description, question_ids, act_source_test, lesson:lessons(title), practice_test:practice_tests_v2(name)')
+      .select('id, description, question_ids, act_source_test, practice_test_id, filter_criteria, lesson:lessons(title), practice_test:practice_tests_v2(name)')
       .eq('teacher_id', teacherId).is('deleted_at', null)
       .in('id', rows.map((row) => row.id)).throwOnError() : { data: [] },
     satIds.length ? fetchAll(() => supabase.from('attempts')
@@ -118,18 +120,26 @@ async function loadVisibleCards(supabase: TypedSupabaseClient, teacherId: string
     for (const id of detailById.get(row.id)?.question_ids ?? []) ids.add(id);
     actQuestionsByStudent.set(uid, ids);
   }
-  const actAttempts = await Promise.all([...actQuestionsByStudent].map(async ([uid, questions]) => {
-    const ids = [...questions];
-    const attempts = [];
-    for (let start = 0; start < ids.length; start += ACT_QUESTION_BATCH_SIZE) {
-      const batch = ids.slice(start, start + ACT_QUESTION_BATCH_SIZE);
-      const found = await fetchAll(() => supabase.from('act_attempts')
-        .select('user_id, question_id, is_correct, created_at')
-        .eq('user_id', uid).in('question_id', batch), { order: chronological });
-      for (const attempt of found) attempts.push(attempt);
-    }
-    return attempts;
-  }));
+  const testCopies = singles.flatMap(row => {
+    const detail = detailById.get(row.id);
+    return detail && row.assignment_type === 'practice_test'
+      ? [{ ...detail, test_type: row.test_type, ...row.single }] : [];
+  });
+  const [testFor, actAttempts] = await Promise.all([
+    loadTestProgress(supabase, testCopies),
+    Promise.all([...actQuestionsByStudent].map(async ([uid, questions]) => {
+      const ids = [...questions];
+      const attempts = [];
+      for (let start = 0; start < ids.length; start += ACT_QUESTION_BATCH_SIZE) {
+        const batch = ids.slice(start, start + ACT_QUESTION_BATCH_SIZE);
+        const found = await fetchAll(() => supabase.from('act_attempts')
+          .select('user_id, question_id, is_correct, created_at')
+          .eq('user_id', uid).in('question_id', batch), { order: chronological });
+        for (const attempt of found) attempts.push(attempt);
+      }
+      return attempts;
+    })),
+  ]);
 
   // Each question occurs in exactly one batch per student, so each
   // key's attempts are chronological even when ACT batches run apart.
@@ -144,7 +154,7 @@ async function loadVisibleCards(supabase: TypedSupabaseClient, teacherId: string
   }
 
   type Card = AssignmentSummary & (typeof details.data)[number] & {
-    single: (NonNullable<AssignmentSummary['single']> & { total: number; done: number; correct: number; reportSessionId: string | null }) | null;
+    single: (NonNullable<AssignmentSummary['single']> & { total: number; done: number; correct: number; reportSessionId: string | null; test: TestProgress | null }) | null;
   };
   const cards = new Map<string, Card>();
   for (const row of rows) {
@@ -167,7 +177,7 @@ async function loadVisibleCards(supabase: TypedSupabaseClient, teacherId: string
           if (first.is_correct) correct += 1;
         }
       }
-      card.single = { ...row.single, total: questions.length, done, correct, reportSessionId: session?.id ?? null };
+      card.single = { ...row.single, total: questions.length, done, correct, reportSessionId: session?.id ?? null, test: testFor(row.id, uid) };
     }
     cards.set(row.id, card);
   }

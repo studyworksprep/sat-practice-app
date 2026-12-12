@@ -8,10 +8,8 @@
 // (isShellSuppressedPath) and the slideshow's runner bar carries the
 // title, progress, and Save & exit.
 //
-// First visit creates the progress row server-side so the
-// slideshow renders against a real state row instead of nothing
-// — the legacy viewer kicked off the create from a useEffect,
-// which raced with the first markBlockComplete on fast clickers.
+// Reads do not create progress. The first authenticated step / answer
+// action inserts the row atomically through record_lesson_step.
 
 import { createHash } from 'node:crypto';
 import { reviewQuestions } from '@/lib/lesson/check-review.mjs';
@@ -22,6 +20,7 @@ import { estimateLessonMinutes, formatLessonDuration } from '@/lib/lesson/durati
 import { lessonHasPracticeQuestions } from '@/lib/lesson/practice-drill';
 import { resolveLessonProgress } from '@/lib/lesson/progress-report.mjs';
 import { parsePlanTaskId } from '@/lib/plan/student-task';
+import { LessonLoadError } from '@/lib/ui/LessonSlideshow';
 import { LessonViewerInteractive } from './LessonViewerInteractive';
 
 export const dynamic = 'force-dynamic';
@@ -43,7 +42,8 @@ export default async function StudentLessonViewerPage({ params, searchParams }) 
   }
   if (profile.role === 'practice') redirect('/subscribe');
 
-  const [lessonResult, blocksResult, progressResult, canPractice] = await Promise.all([
+  const planTaskId = parsePlanTaskId(sp.planTask);
+  const results = await Promise.all([
     supabase
       .from('lessons')
       .select('id, title')
@@ -60,34 +60,18 @@ export default async function StudentLessonViewerPage({ params, searchParams }) 
       .eq('lesson_id', lessonId)
       .eq('student_id', user.id)
       .maybeSingle(),
-    lessonHasPracticeQuestions(supabase, lessonId),
-  ]);
+    lessonHasPracticeQuestions(supabase, lessonId).catch(() => false),
+  ]).catch(() => null);
 
-  const lesson = lessonResult.data;
-  if (!lesson) notFound();
-
-  const blocks = blocksResult.data ?? [];
-  const duration = formatLessonDuration(estimateLessonMinutes(blocks));
-
-  let progress = progressResult.data ?? null;
-
-  // First visit — create the row server-side so the runtime has a
-  // stable identity to write to. Failures here are non-fatal: the
-  // viewer still renders and the first write from the client will
-  // try again via loadOrCreateProgress in actions.js.
-  if (!progress) {
-    const { data: created } = await supabase
-      .from('lesson_progress')
-      .insert({
-        lesson_id: lessonId,
-        student_id: user.id,
-        completed_blocks: [],
-        check_answers: {},
-      })
-      .select('*')
-      .single();
-    progress = created ?? null;
+  // A failed progress read must not silently restart a lesson, and a
+  // failed block read is distinct from a successful empty result.
+  if (!results || results[0].error || results[1].error || results[2].error ||
+      !Array.isArray(results[1].data)) {
+    return <main><LessonLoadError exitHref={planTaskId ? '/plan' : '/learn'} /></main>;
   }
+  const [{ data: lesson }, { data: blocks }, { data: progress }, canPractice] = results;
+  if (!lesson) notFound();
+  const duration = formatLessonDuration(estimateLessonMinutes(blocks));
 
   // Only progress that points at blocks this lesson still has. Stale
   // ids (from a save that replaced the blocks) would otherwise inflate
@@ -105,7 +89,6 @@ export default async function StudentLessonViewerPage({ params, searchParams }) 
     return [blockId, submit];
   }));
 
-  const planTaskId = parsePlanTaskId(sp.planTask);
   const staleNotice = resolvedProgress.hasStale && !progress?.completed_at
     ? 'This lesson was updated since you last worked on it, so your earlier progress can’t be restored and it starts from the beginning.'
     : null;

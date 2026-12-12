@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IconTile } from '@/lib/ui/IconTile';
 import { Button } from '@/lib/ui/Button';
 import {
@@ -62,6 +62,11 @@ export function BuilderBlock({
   const [revision, setRevision] = useState(0);
   const [request, setRequest] = useState('');
   const [assist, setAssist] = useState<AssistState>({ status: 'idle' });
+  const activeAssist = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    activeAssist.current?.abort();
+    activeAssist.current = null;
+  }, []);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const isStale = assist.status === 'preview' && block.content !== assist.base;
   const mayUndo = assist.status === 'done' && block.content === assist.applied;
@@ -71,12 +76,24 @@ export function BuilderBlock({
     setRevision((n) => n + 1);
   }
 
+  function cancelAssist() {
+    activeAssist.current?.abort();
+    activeAssist.current = null;
+    setAssist({ status: 'idle' });
+  }
+
   async function runAssist() {
+    if (activeAssist.current) return;
+    const controller = new AbortController();
+    activeAssist.current = controller;
+    // The server has a shorter deadline. Cover interrupted connections too.
+    const timer = window.setTimeout(() => controller.abort(), 110_000);
     setAssist({ status: 'working' });
     const previous = block.content;
     try {
       const res = await fetch('/api/teacher/lessons/block-assist', {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           blockType: block.block_type,
@@ -86,6 +103,8 @@ export function BuilderBlock({
         }),
       });
       const body = await res.json().catch(() => null);
+      if (activeAssist.current !== controller) return;
+      controller.signal.throwIfAborted();
       if (!res.ok || !body?.ok || !body.data?.content) {
         setAssist({
           status: 'error',
@@ -99,7 +118,16 @@ export function BuilderBlock({
         suggested: mergeAssistedContent(previous, body.data.content),
       });
     } catch {
-      setAssist({ status: 'error', message: 'AI assist is unavailable right now. Your block was not changed.' });
+      if (activeAssist.current !== controller) return;
+      setAssist({
+        status: 'error',
+        message: controller.signal.aborted
+          ? 'AI assist took too long. Try again. Your block is unchanged.'
+          : 'AI assist is unavailable right now. Your block was not changed.',
+      });
+    } finally {
+      window.clearTimeout(timer);
+      if (activeAssist.current === controller) activeAssist.current = null;
     }
   }
 
@@ -239,6 +267,9 @@ export function BuilderBlock({
                       ? 'Suggest a question'
                       : 'Suggest changes'}
                 </button>
+                {assist.status === 'working' && (
+                  <button type="button" className={s.linkBtn} onClick={cancelAssist}>Cancel</button>
+                )}
                 {mayUndo && (
                   <button type="button" className={s.linkBtn} onClick={undoAssist}>
                     Undo AI changes

@@ -41,13 +41,14 @@ create table public.question_patterns (id uuid primary key);
 \ir ../../supabase/migrations/20260813125933_lesson_revision_workflow.sql
 \ir ../../supabase/migrations/20260813130135_lesson_revision_workflow_hardening.sql
 \ir ../../supabase/migrations/20261212002000_save_tutor_lesson_revision.sql
+\ir ../../supabase/migrations/20261212145116_checked_tutor_lesson_draft_save.sql
 
 insert into public.profiles values
   ('00000000-0000-0000-0000-000000000001'),
   ('00000000-0000-0000-0000-000000000002');
-insert into public.lesson_revisions (id, owner_id, title, description, kind, foundation_sequence)
+insert into public.lesson_revisions (id, owner_id, title, description, kind, foundation_sequence, updated_at)
 values ('00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000001',
-        'Prior title', 'Prior description', 'foundation', 9);
+        'Prior title', 'Prior description', 'foundation', 9, '2026-01-01T01:02:03.123456Z');
 insert into public.lesson_revisions (id, owner_id, title, state)
 values ('00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000001',
         'Submitted draft', 'submitted');
@@ -61,10 +62,13 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 do $$
 declare
   draft constant uuid := '00000000-0000-0000-0000-000000000101';
+  initial_version timestamptz;
+  saved_version timestamptz;
   block constant jsonb := '{"id":"00000000-0000-0000-0000-000000000203","sort_order":0,"block_type":"text","content":{"updated":true}}';
 begin
+  select updated_at into initial_version from public.lesson_revisions where id = draft;
   begin
-    perform public.save_tutor_lesson_revision(draft, jsonb_build_array(block, block), 'New title', null);
+    perform public.save_tutor_lesson_revision_checked(draft, initial_version, jsonb_build_array(block, block), 'New title', null);
     raise exception 'Duplicate insert unexpectedly succeeded';
   exception when unique_violation then
     null;
@@ -76,7 +80,29 @@ begin
     raise exception 'Failed insert did not preserve both metadata and blocks';
   end if;
 
-  perform public.save_tutor_lesson_revision(draft, jsonb_build_array(block), 'New title', null);
+  saved_version := public.save_tutor_lesson_revision_checked(draft, initial_version, jsonb_build_array(block), 'New title', null);
+  if saved_version is null or saved_version = initial_version
+    or saved_version is distinct from (select updated_at from public.lesson_revisions where id = draft) then
+    raise exception 'Save did not return the new revision timestamp';
+  end if;
+
+  -- The second tab still has the original version. Neither its title nor
+  -- its stale block list may replace the first tab's changes.
+  begin
+    perform public.save_tutor_lesson_revision_checked(draft, initial_version, '[]', 'Stale title', null, true);
+    raise exception 'Stale editor replaced the saved version';
+  exception when sqlstate 'PT409' then null;
+  end;
+  begin
+    perform public.save_tutor_lesson_revision_checked(draft, null, jsonb_build_array(block), 'Missing version');
+    raise exception 'Missing version allowed a save';
+  exception when sqlstate 'PT409' then null;
+  end;
+  begin
+    perform public.save_tutor_lesson_revision_checked(draft, saved_version, '[]', 'Only a rename');
+    raise exception 'Unconfirmed clear changed a populated draft';
+  exception when invalid_parameter_value then null;
+  end;
   if not exists (select 1 from public.lesson_revisions where id = draft
     and title = 'New title' and description is null and kind = 'foundation' and foundation_sequence = 9)
     or (select jsonb_agg(content) from public.lesson_revision_blocks where revision_id = draft)
@@ -85,7 +111,7 @@ begin
   end if;
 
   -- Advanced editor omits metadata and can intentionally save zero blocks.
-  perform public.save_tutor_lesson_revision(draft, '[]');
+  perform public.save_tutor_lesson_revision_checked(draft, saved_version, '[]', p_confirm_clear => true);
   if not exists (select 1 from public.lesson_revisions where id = draft
     and title = 'New title' and description is null and kind = 'foundation' and foundation_sequence = 9)
     or exists (select 1 from public.lesson_revision_blocks where revision_id = draft) then
@@ -93,7 +119,7 @@ begin
   end if;
 
   begin
-    perform public.save_tutor_lesson_revision('00000000-0000-0000-0000-000000000102', '[]');
+    perform public.save_tutor_lesson_revision_checked('00000000-0000-0000-0000-000000000102', now(), '[]');
     raise exception 'Submitted revision accepted a draft save';
   exception when insufficient_privilege then
     null;
@@ -106,7 +132,7 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002';
 do $$
 begin
   begin
-    perform public.save_tutor_lesson_revision('00000000-0000-0000-0000-000000000101', '[]');
+    perform public.save_tutor_lesson_revision_checked('00000000-0000-0000-0000-000000000101', now(), '[]');
     raise exception 'Another tutor could replace the draft';
   exception when insufficient_privilege then
     null;
@@ -119,7 +145,7 @@ set local test.is_demo = 'true';
 do $$
 begin
   begin
-    perform public.save_tutor_lesson_revision('00000000-0000-0000-0000-000000000101', '[]');
+    perform public.save_tutor_lesson_revision_checked('00000000-0000-0000-0000-000000000101', now(), '[]');
     raise exception 'A demo tutor could replace the draft';
   exception when insufficient_privilege then
     null;
@@ -130,7 +156,8 @@ $$;
 reset role;
 do $$
 begin
-  if has_function_privilege('anon', 'public.save_tutor_lesson_revision(uuid,jsonb,text,text)', 'execute') then
+  if has_function_privilege('anon', 'public.save_tutor_lesson_revision_checked(uuid,timestamptz,jsonb,text,text,boolean)', 'execute')
+    or has_function_privilege('anon', 'public.save_tutor_lesson_revision(uuid,jsonb,text,text)', 'execute') then
     raise exception 'Anonymous role can execute draft saver';
   end if;
 end;

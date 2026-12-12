@@ -7,10 +7,11 @@ import {
   ACT_AS_SESSION_HEADER,
   actAsHomePath,
   isActAsBlockedPath,
+  isSupabaseAuthCookie,
 } from './lib/act-as/core';
 import { resolveActAsOverlay } from './lib/act-as/overlay';
 import { PROXY_TIMEOUT_MS, createTimeoutFetch } from './lib/supabase/timeout-fetch';
-import { SESSION_CHECKED, SESSION_CHECK_HEADER, readSessionUser } from './lib/supabase/session-user';
+import { SESSION_CHECKED, SESSION_CHECK_HEADER, SESSION_SIGNED_OUT, readSessionUser } from './lib/supabase/session-user';
 import { createGatePasses } from './lib/gate-passes';
 
 // Every Supabase call in the proxy has a short time limit, and reads
@@ -177,9 +178,10 @@ const LEGACY_REDIRECTS = [
 // session. They must not arrive claiming that it did (the server would
 // then skip its own call to the auth server; lib/api/auth.ts).
 function passThroughUnchecked(request) {
-  if (!request.headers.has(SESSION_CHECK_HEADER)) return NextResponse.next();
+  const internal = [SESSION_CHECK_HEADER, ACT_AS_ACTOR_HEADER, ACT_AS_SESSION_HEADER, 'x-user-id'];
+  if (!internal.some((name) => request.headers.has(name))) return NextResponse.next();
   const headers = new Headers(request.headers);
-  headers.delete(SESSION_CHECK_HEADER);
+  for (const name of internal) headers.delete(name);
   return NextResponse.next({ request: { headers } });
 }
 
@@ -265,14 +267,12 @@ export async function proxy(request) {
     }
   );
 
-  // Who is signed in (and refresh the session if it has expired —
-  // important for Server Components). Page loads and other reads check
-  // the access token's signature here, with no call to the auth server.
-  // Anything that can change something (server actions, API writes),
-  // and any request carrying a sign-in-as cookie, asks the auth server,
-  // so a revoked session cannot write. See lib/supabase/session-user.ts.
+  // Keep routine navigation local. Check individual student records,
+  // staff APIs and admin pages live. Opening an ACT attempt can also
+  // score an expired section, even on a GET.
   const isRead = request.method === 'GET' || request.method === 'HEAD';
-  const sessionCheck = isRead && !request.cookies.get(ACT_AS_COOKIE)?.value ? 'local' : 'live';
+  const sensitiveRead = /^\/(?:admin|api\/(?:admin|teacher)|tutor\/(?:students|sessions)|practice\/test\/act\/attempt)(?:\/|$)/.test(pathname);
+  const sessionCheck = isRead && !sensitiveRead && !request.cookies.get(ACT_AS_COOKIE)?.value ? 'local' : 'live';
   const { user: sessionUser, error: sessionError } = await readSessionUser(supabase, sessionCheck);
   if (!sessionUser && isAuthUnavailable(sessionError)) {
     return withAuthCookies(serviceUnavailable(request));
@@ -328,6 +328,15 @@ export async function proxy(request) {
     }
   }
 
+  // The auth SDK clears some refused sessions but leaves other cookies
+  // intact. Do not forward those credentials to any downstream client.
+  // Keep PKCE, preference and other unrelated cookies for public routes.
+  if (!user) {
+    for (const { name } of request.cookies.getAll()) {
+      if (isSupabaseAuthCookie(name)) request.cookies.delete(name);
+    }
+  }
+
   // Snapshot after refresh/cleanup so Server Components read the updated
   // Cookie header and do not retry the same stale refresh token.
   const requestHeaders = new Headers(request.headers);
@@ -340,9 +349,8 @@ export async function proxy(request) {
   // above like any other.
   requestHeaders.delete(ACT_AS_ACTOR_HEADER);
   requestHeaders.delete(ACT_AS_SESSION_HEADER);
-  // Likewise only this proxy may say it has checked the session
-  // (lib/api/auth.ts then skips its own call to the auth server).
-  requestHeaders.set(SESSION_CHECK_HEADER, SESSION_CHECKED);
+  requestHeaders.delete('x-user-id');
+  requestHeaders.set(SESSION_CHECK_HEADER, user ? SESSION_CHECKED : SESSION_SIGNED_OUT);
   if (actingActorId) {
     requestHeaders.set(ACT_AS_ACTOR_HEADER, actingActorId);
     requestHeaders.set(ACT_AS_SESSION_HEADER, actingSealedSession);

@@ -11,7 +11,7 @@ export type AssignmentSummary = Pick<Tables<'assignments_v2'>,
   /** Some student's copy is marked reviewed but was never finished. */
   reviewedUnfinished: boolean;
   overdue: boolean;
-  single: { studentId: string; studentName: string; completedAt: string | null } | null;
+  single: { studentId: string; studentName: string; assignedAt: string; completedAt: string | null } | null;
 };
 
 export const PAGE_SIZE = 12;

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { Database } from '@/lib/types/database';
 import { requireUser } from '@/lib/api/auth';
+import { invalidatePracticeTests } from './invalidate';
 import { actSessionClock, pauseActClock, resumeActClock } from './act-session-clock';
 
 type SessionUpdate = Database['public']['Tables']['practice_sessions']['Update'];
@@ -53,7 +54,7 @@ export async function pauseActSession(sessionId: string, position: number, versi
     last_activity_at: new Date(now).toISOString(),
   });
   if (error || !data) return { ok: false, error: 'Could not confirm the pause. Refresh and try again.' };
-  revalidatePath('/practice/tests');
+  invalidatePracticeTests();
   revalidatePath(`/practice/s/${sessionId}/${position}`);
   return { ok: true };
 }
@@ -73,7 +74,7 @@ export async function resumeActSession(sessionId: string, pausedAt: string) {
       expires_at: new Date(Date.parse(session.expires_at) + pausedFor).toISOString(),
     });
     if (error || !data) return { ok: false, error: 'Could not confirm the resume. Refresh and try again.' };
-    revalidatePath('/practice/tests');
+    invalidatePracticeTests();
   }
   revalidatePath(href);
   redirect(href);

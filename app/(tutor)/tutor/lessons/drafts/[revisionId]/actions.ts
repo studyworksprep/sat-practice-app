@@ -37,6 +37,13 @@ function revisionIdFrom(formData: FormData) {
   return String(formData.get('lesson_id') || '').trim();
 }
 
+const STALE_DRAFT = 'This draft has changed. Copy your edits before reloading.';
+
+function expectedVersion(formData: FormData) {
+  // Do not round-trip through Date. Postgres can store microseconds.
+  return String(formData.get('expected_updated_at') ?? '').trim();
+}
+
 export async function updateRevisionMetadata(_prev: unknown, formData: FormData) {
   const revisionId = revisionIdFrom(formData);
   if (!revisionId) return actionFail('Draft id required.');
@@ -57,15 +64,18 @@ export async function updateRevisionMetadata(_prev: unknown, formData: FormData)
     ? parsedSequence
     : null;
 
-  const { error } = await ctx.supabase.from('lesson_revisions').update({
+  const expected = expectedVersion(formData);
+  if (!expected) return actionFail(STALE_DRAFT);
+  const { data, error } = await ctx.supabase.from('lesson_revisions').update({
     title,
     description,
     kind,
     foundation_sequence: foundationSequence,
-  }).eq('id', revisionId);
+  }).eq('id', revisionId).eq('updated_at', expected).select('updated_at').maybeSingle();
   if (error) return actionFail(`Failed: ${error.message}`);
+  if (!data) return actionFail(STALE_DRAFT);
   revalidateDraft(revisionId);
-  return actionOk({ savedAt: Date.now() });
+  return actionOk({ savedAt: Date.now(), updatedAt: data.updated_at });
 }
 
 // Parse, validate and replace a draft's blocks. Shared by the advanced
@@ -75,8 +85,11 @@ async function writeRevisionBlocks(
   ctx: Awaited<ReturnType<typeof tutorContext>>,
   revisionId: string,
   blocksJson: string,
+  formData: FormData,
   metadata?: { title: string; description: string | null },
 ) {
+  const expected = expectedVersion(formData);
+  if (!expected) return actionFail(STALE_DRAFT);
   let parsed: any[]; // eslint-disable-line @typescript-eslint/no-explicit-any
   try { parsed = JSON.parse(blocksJson); }
   catch (err) { return actionFail(`Could not parse blocks: ${err instanceof Error ? err.message : String(err)}`); }
@@ -101,14 +114,18 @@ async function writeRevisionBlocks(
     content: block?.content || {},
   }));
 
-  const { error } = await ctx.supabase.rpc('save_tutor_lesson_revision', {
+  const { data: updatedAt, error } = await ctx.supabase.rpc('save_tutor_lesson_revision_checked', {
+    p_expected_updated_at: expected,
+    p_confirm_clear: rows.length === 0 && formData.get('confirm_clear') === 'yes',
     p_revision_id: revisionId,
     p_blocks: rows,
     ...(metadata ? { p_title: metadata.title, p_description: metadata.description } : {}),
   });
+  if (error?.code === 'PT409') return actionFail(STALE_DRAFT);
   if (error) return actionFail(`Draft not saved: ${error.message}`);
+  if (!updatedAt) return actionFail('Reload this draft before making more edits.');
   revalidateDraft(revisionId);
-  return actionOk({ savedAt: Date.now(), blockCount: rows.length, warnings: validation.warnings ?? [] });
+  return actionOk({ savedAt: Date.now(), updatedAt, blockCount: rows.length, warnings: validation.warnings ?? [] });
 }
 
 export async function saveRevisionBlocks(_prev: unknown, formData: FormData) {
@@ -122,7 +139,7 @@ export async function saveRevisionBlocks(_prev: unknown, formData: FormData) {
     if (err instanceof ApiError) return err.toActionResult();
     return actionFail('Unable to save blocks.');
   }
-  return writeRevisionBlocks(ctx, revisionId, blocksJson);
+  return writeRevisionBlocks(ctx, revisionId, blocksJson, formData);
 }
 
 // The lesson builder's one Save button: the lesson's name and summary
@@ -144,7 +161,24 @@ export async function saveRevisionDraft(_prev: unknown, formData: FormData) {
     return actionFail('Unable to save the lesson.');
   }
 
-  return writeRevisionBlocks(ctx, revisionId, blocksJson, { title, description });
+  return writeRevisionBlocks(ctx, revisionId, blocksJson, formData, { title, description });
+}
+
+// Coverage saves separately. Only advance this editor's version if its
+// original snapshot is still current. A tag change in an older tab must
+// never grant permission to overwrite newer lesson content.
+async function finishCoverageChange(
+  ctx: Awaited<ReturnType<typeof tutorContext>>,
+  revisionId: string,
+  formData: FormData,
+) {
+  const expected = expectedVersion(formData);
+  const { data } = expected
+    ? await ctx.supabase.from('lesson_revisions').update({ updated_at: new Date().toISOString() })
+      .eq('id', revisionId).eq('updated_at', expected).select('updated_at').maybeSingle()
+    : { data: null };
+  revalidateDraft(revisionId);
+  return actionOk({ savedAt: Date.now(), updatedAt: data?.updated_at });
 }
 
 export async function addRevisionTopic(_prev: unknown, formData: FormData) {
@@ -174,9 +208,7 @@ export async function addRevisionTopic(_prev: unknown, formData: FormData) {
     if (error.code === '23505') return actionFail('That tag already exists.');
     return actionFail(`Failed: ${error.message}`);
   }
-  await ctx.supabase.from('lesson_revisions').update({ updated_at: new Date().toISOString() }).eq('id', revisionId);
-  revalidateDraft(revisionId);
-  return actionOk({ savedAt: Date.now() });
+  return finishCoverageChange(ctx, revisionId, formData);
 }
 
 export async function removeRevisionTopic(_prev: unknown, formData: FormData) {
@@ -192,9 +224,7 @@ export async function removeRevisionTopic(_prev: unknown, formData: FormData) {
   const { error } = await ctx.supabase.from('lesson_revision_topics')
     .delete().eq('id', topicId).eq('revision_id', revisionId);
   if (error) return actionFail(`Failed: ${error.message}`);
-  await ctx.supabase.from('lesson_revisions').update({ updated_at: new Date().toISOString() }).eq('id', revisionId);
-  revalidateDraft(revisionId);
-  return actionOk({ savedAt: Date.now() });
+  return finishCoverageChange(ctx, revisionId, formData);
 }
 
 // Techniques the draft teaches (lesson_revision_techniques). Copied
@@ -218,9 +248,7 @@ export async function addRevisionTechnique(_prev: unknown, formData: FormData) {
     if (error.code === '23505') return actionFail('That technique is already on this draft.');
     return actionFail(`Failed: ${error.message}`);
   }
-  await ctx.supabase.from('lesson_revisions').update({ updated_at: new Date().toISOString() }).eq('id', revisionId);
-  revalidateDraft(revisionId);
-  return actionOk({ savedAt: Date.now() });
+  return finishCoverageChange(ctx, revisionId, formData);
 }
 
 export async function removeRevisionTechnique(_prev: unknown, formData: FormData) {
@@ -236,9 +264,7 @@ export async function removeRevisionTechnique(_prev: unknown, formData: FormData
   const { error } = await ctx.supabase.from('lesson_revision_techniques')
     .delete().eq('revision_id', revisionId).eq('technique_id', techniqueId);
   if (error) return actionFail(`Failed: ${error.message}`);
-  await ctx.supabase.from('lesson_revisions').update({ updated_at: new Date().toISOString() }).eq('id', revisionId);
-  revalidateDraft(revisionId);
-  return actionOk({ savedAt: Date.now() });
+  return finishCoverageChange(ctx, revisionId, formData);
 }
 
 export async function deleteRevision(_prev: unknown, formData: FormData) {
@@ -251,8 +277,12 @@ export async function deleteRevision(_prev: unknown, formData: FormData) {
     if (err instanceof ApiError) return err.toActionResult();
     return actionFail('Unable to delete the draft.');
   }
-  const { error } = await ctx.supabase.from('lesson_revisions').delete().eq('id', revisionId);
+  const expected = expectedVersion(formData);
+  if (!expected) return actionFail(STALE_DRAFT);
+  const { data, error } = await ctx.supabase.from('lesson_revisions').delete()
+    .eq('id', revisionId).eq('updated_at', expected).select('id').maybeSingle();
   if (error) return actionFail(`Failed: ${error.message}`);
+  if (!data) return actionFail(STALE_DRAFT);
   redirect('/tutor/lessons');
 }
 
@@ -267,21 +297,25 @@ export async function submitRevision(formData: FormData) {
     if (err instanceof ApiError) return err.toActionResult();
     return actionFail('Unable to submit the draft.');
   }
-  const { data: blocks } = await ctx.supabase.from('lesson_revision_blocks')
-    .select('id, source_block_id, sort_order, block_type, content').eq('revision_id', revisionId).order('sort_order');
-  if (!blocks || blocks.length === 0) return actionFail('Add and save at least one block before submitting.');
+  const expected = expectedVersion(formData);
+  if (!expected) return actionFail(STALE_DRAFT);
+  const { data: blocks, count, error: blockError } = await ctx.supabase.from('lesson_revision_blocks')
+    .select('id, source_block_id, sort_order, block_type, content', { count: 'exact' }).eq('revision_id', revisionId).order('sort_order');
+  if (blockError || !blocks || blocks.length !== count) return actionFail('Could not load the entire draft. Please try again.');
+  if (blocks.length === 0) return actionFail('Add and save at least one block before submitting.');
   const validation = validateLessonBlocks(blocks);
   if (!validation.ok) return actionFail(`Fix validation errors before submitting: ${validation.errors.map((e: any) => e.message).join('; ')}`); // eslint-disable-line @typescript-eslint/no-explicit-any
 
-  const { error } = await ctx.supabase.from('lesson_revisions').update({
+  const { data, error } = await ctx.supabase.from('lesson_revisions').update({
     state: 'submitted',
     change_summary: summary,
     submitted_at: new Date().toISOString(),
     review_note: null,
     reviewer_id: null,
     reviewed_at: null,
-  }).eq('id', revisionId);
+  }).eq('id', revisionId).eq('updated_at', expected).select('id').maybeSingle();
   if (error) return actionFail(`Failed: ${error.message}`);
+  if (!data) return actionFail(STALE_DRAFT);
   redirect(`/tutor/lessons/drafts/${revisionId}?submitted=1`);
 }
 

@@ -39,6 +39,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { invalidatePracticeTests } from '@/lib/practice/invalidate';
 import { requireUser } from '@/lib/api/auth';
 import { actionFail, ApiError } from '@/lib/api/response';
 import { rateLimit } from '@/lib/api/rateLimit';
@@ -110,7 +111,7 @@ export async function startTestAttempt(_prev, formData) {
       p_time_multiplier: timeMultiplier,
     });
     if (error || !attemptId) return actionFail(error?.message ?? 'Could not start your test.');
-    revalidatePath('/dashboard');
+    invalidatePracticeTests();
     revalidatePath('/plan');
     return { ok: true, attemptId };
   }
@@ -175,6 +176,7 @@ export async function startTestAttempt(_prev, formData) {
     .single();
   if (moduleErr || !moduleAttempt) return actionFail(`Start failed: ${moduleErr?.message}`);
 
+  invalidatePracticeTests();
   return {
     ok: true,
     attemptId: attempt.id,
@@ -486,6 +488,7 @@ export async function pauseTestModule(_prev, formData) {
     })
     .eq('id', moduleAttemptId);
   if (error) return actionFail(error.message);
+  invalidatePracticeTests();
   return { ok: true };
 }
 
@@ -552,6 +555,7 @@ export async function resumeTestModule(_prev, formData) {
     })
     .eq('id', moduleAttemptId);
   if (error) return actionFail(error.message);
+  invalidatePracticeTests();
   return { ok: true, wasPaused: true, position: resumePosition };
 }
 
@@ -751,8 +755,8 @@ async function closeTestAttempt(supabase, attemptId) {
   // double calls (e.g. deriveFinishReturn's idempotent re-route).
   const closed = updatedRows?.[0];
   if (closed) {
+    invalidatePracticeTests();
     if (closed.plan_task_id) {
-      revalidatePath('/dashboard');
       revalidatePath('/plan');
     }
     await markPracticeTestAssignmentsCompletedIfDone(

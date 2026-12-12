@@ -61,6 +61,7 @@ export default async function TutorPracticeTestResultsPage({ params }) {
     if (act.ok && act.attempt.userId === studentId) {
       const [review, insights, { data: student }] = await Promise.all([
         loadPracticeTestReview(supabase, {
+          attemptId,
           studentId: act.attempt.userId,
           testType: 'act',
           testId: act.attempt.sourceTest,
@@ -96,6 +97,7 @@ export default async function TutorPracticeTestResultsPage({ params }) {
   const { ownerUserId, practiceTestId, finishedAt, status } = result.props;
   const review = status === 'completed' && ownerUserId
     ? await loadPracticeTestReview(supabase, {
+      attemptId,
       studentId: ownerUserId,
       testType: 'sat',
       testId: practiceTestId,

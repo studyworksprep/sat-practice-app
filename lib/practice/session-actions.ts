@@ -19,6 +19,7 @@
 
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { invalidatePracticeSessions, invalidatePracticeTests } from './invalidate';
 import { requireUser } from '@/lib/api/auth';
 import { actionFail, ApiError } from '@/lib/api/response';
 import { rateLimit } from '@/lib/api/rateLimit';
@@ -533,9 +534,10 @@ export async function submitPracticeSession(
       if (current?.status !== 'completed') return actionFail('Could not confirm that this session finished.');
     }
   }
-  revalidatePath('/dashboard');
-  revalidatePath('/practice/history');
-  if (sessionCriteria(session.filter_criteria)?.kind === 'srs_due') revalidatePath('/review');
+  invalidatePracticeSessions();
+  if (isActTest) invalidatePracticeTests();
+  else if (fc?.assignment_id) revalidatePath('/assignments');
+  if (fc?.kind === 'srs_due') revalidatePath('/review');
   if (session.plan_task_id) revalidatePath('/plan');
 
   // Assignment completion. Submit Set is the explicit "I'm done"
@@ -634,7 +636,10 @@ export async function abandonPracticeSession(
   if (!session) return actionFail('Session not found');
   if (session.user_id !== user.id) return actionFail('Session not found');
 
-  if (session.status !== 'in_progress') return { ok: true, sessionId };
+  if (session.status !== 'in_progress') {
+    invalidatePracticeSessions();
+    return { ok: true, sessionId };
+  }
 
   const { error } = await supabase
     .from('practice_sessions')
@@ -646,6 +651,7 @@ export async function abandonPracticeSession(
     .eq('status', 'in_progress');
   if (error) return actionFail(`Could not abandon session: ${error.message}`);
 
+  invalidatePracticeSessions();
   return { ok: true, sessionId };
 }
 

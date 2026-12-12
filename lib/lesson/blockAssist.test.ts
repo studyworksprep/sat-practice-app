@@ -11,6 +11,7 @@ import {
   pickAssistedBlock,
   plainText,
 } from './blockAssist.ts';
+import { gradeNumericCheck, withEditedNumericAnswer } from './numeric-check.mjs';
 import { generatedSpecToBlocks } from './generated-spec.mjs';
 import { validateLessonBlocks } from './lesson-validation.mjs';
 
@@ -144,4 +145,55 @@ test('AI suggestions cannot replace typing added while waiting or reviewing', ()
   assert.equal(accepted.applied, generated);
   assert.equal(undoBlockAssistSuggestion(generated, accepted), original);
   assert.equal(undoBlockAssistSuggestion(manualEdit, accepted), null);
+});
+
+test('editing a numeric key clears stale alternate answers and grading tolerance', () => {
+  const original = { id: 'stable', input: 'numeric', answer: '25/2', accept: ['12.5'], tolerance: 0.1 };
+  const changed = withEditedNumericAnswer(original, '4');
+  assert.equal(changed.id, original.id);
+  assert.equal(gradeNumericCheck(changed, '12.5'), false);
+  assert.equal(gradeNumericCheck(changed, '4.05'), false);
+  assert.equal(gradeNumericCheck(changed, '8/2'), true);
+  // Intermediate keystrokes must not erase the settings on an equivalent edit.
+  const retyped = withEditedNumericAnswer(withEditedNumericAnswer(original, ''), '12.50', original);
+  assert.deepEqual(retyped.accept, ['12.5']);
+  assert.equal(retyped.tolerance, 0.1);
+  assert.equal(gradeNumericCheck(retyped, '12.45'), true);
+  const reworded = mergeAssistedContent(original, { input: 'numeric', answer: 12.5, prompt: 'New prompt' });
+  assert.equal(reworded.tolerance, 0.1);
+  assert.deepEqual(reworded.accept, ['12.5']);
+  const suggested = mergeAssistedContent(original, { input: 'numeric', answer: 4, accept: ['12.5'], tolerance: 9 });
+  assert.equal(gradeNumericCheck(suggested, '12.5'), false);
+  assert.equal(suggested.tolerance, undefined);
+});
+
+test('AI numeric checks compile and grade without choices, including zero', async () => {
+  for (const answer of ['25/2', 0]) {
+    const content = { input: 'numeric', prompt: 'Find x.', answer, allow_retry: true, hint: 'Isolate x.' };
+    const mapped = await generatedSpecToBlocks({
+      title: 'Test', description: 'Test', blocks: [{ kind: 'raw_block', block_type: 'check', content }],
+    }, deps);
+    const block = pickAssistedBlock(mapped.blocks, 'check');
+    assert.ok(block?.content);
+    assert.equal(block.content.choices, undefined);
+    assert.equal(block.content.correct_index, undefined);
+    assert.equal(block.content.allow_retry, true);
+    assert.equal(gradeNumericCheck(block.content, answer === 0 ? '0' : '12.5'), true);
+    const errors = validateLessonBlocks([block]).errors.filter((e: { code: string }) => e.code !== 'dead_end_block');
+    assert.deepEqual(errors, []);
+  }
+});
+
+test('invalid numeric and mixed-format checks are dropped before reaching the editor', async () => {
+  for (const invalid of [
+    { answer: '1/0' }, { answer: '' }, { prompt: '' }, { tolerance: -1 },
+    { accept: ['not a number'] }, { choices: ['1', '2'] }, { correct_index: 0 },
+  ]) {
+    const content = { input: 'numeric', prompt: 'Find x.', answer: '1', ...invalid };
+    const mapped = await generatedSpecToBlocks({
+      title: 'Test', description: 'Test', blocks: [{ kind: 'raw_block', block_type: 'check', content }],
+    }, deps);
+    assert.equal(mapped.blocks.length, 0);
+    assert.ok(mapped.warnings.length > 0);
+  }
 });

@@ -60,6 +60,9 @@ export async function setAssignmentReviewed(
 
   revalidatePath(`/tutor/students/${studentId}`);
   revalidatePath('/tutor/assignments');
+  revalidatePath(`/tutor/assignments/${assignmentId}`);
+  revalidatePath('/tutor/dashboard');
+  revalidatePath('/tutor/roster');
   return actionOk({ reviewedAt: str(data, 'reviewed_at'), reviewedByName: str(data, 'reviewed_by_name') });
 }
 
@@ -93,6 +96,17 @@ export async function setPracticeWorkReviewed(
   } catch (e) {
     if (e instanceof ApiError) return e.toActionResult();
     return actionFail('Unexpected error');
+  }
+
+  // Only a finished set or test may receive a final review. Undo remains
+  // available for work that was marked before this rule was introduced.
+  if (input.reviewed) {
+    const source = kind === 'session' ? 'practice_sessions'
+      : kind === 'sat_test' ? 'practice_test_attempts_v2' : 'act_practice_test_attempts';
+    const completed = await supabase.from(source).select('id')
+      .eq('id', itemId).eq('user_id', studentId).eq('status', 'completed').maybeSingle();
+    if (completed.error) return actionFail('Could not verify completion. Try again.');
+    if (!completed.data) return actionFail('You can mark this work reviewed after the student finishes.');
   }
 
   const { data, error } = await supabase.rpc('set_practice_work_reviewed', {

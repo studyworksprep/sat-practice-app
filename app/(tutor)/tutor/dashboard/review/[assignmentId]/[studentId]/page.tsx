@@ -14,16 +14,17 @@ export default async function DashboardReviewPage({ params }: {
   // Use the signed-in client and verify both membership and visibility.
   const [assignmentResult, memberResult] = await Promise.all([
     supabase.from('assignments_v2')
-      .select('id, assignment_type, test_type, practice_test_id, act_source_test')
+      .select('id, assignment_type, test_type, practice_test_id, act_source_test, filter_criteria')
       .eq('id', assignmentId).is('deleted_at', null).maybeSingle(),
-    supabase.from('assignment_students_v2').select('completed_at')
+    supabase.from('assignment_students_v2').select('completed_at, created_at')
       .eq('assignment_id', assignmentId).eq('student_id', studentId).maybeSingle(),
   ]);
   if (assignmentResult.error) throw assignmentResult.error;
   if (memberResult.error) throw memberResult.error;
   if (!assignmentResult.data || !memberResult.data?.completed_at) notFound();
   const href = await resolveDashboardReport(
-    supabase, assignmentResult.data, studentId, memberResult.data.completed_at,
+    supabase, { ...assignmentResult.data, created_at: memberResult.data.created_at },
+    studentId, memberResult.data.completed_at,
   );
   if (href) redirect(href);
 

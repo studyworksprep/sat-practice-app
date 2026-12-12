@@ -16,7 +16,9 @@ import { expandToAttemptIds } from '@/lib/practice/weak-queue';
 import { belongsToActSession } from '@/lib/practice-test/act-report';
 import { sectionLabel } from '@/lib/practice/act-taxonomy';
 import { actAssignmentScopeLabel } from '@/lib/practice/act-assignment-scope';
-import { isPastDueDate, parseLocalOrIso } from '@/lib/formatters';
+import { isLateAssignment } from '@/lib/tutor/nav-badges';
+import { loadTestProgress } from '@/lib/tutor/assignment-tests';
+import { parseLocalOrIso } from '@/lib/formatters';
 import { buildLessonCheckRollup, resolveLessonProgress, tallyFirstTry } from '@/lib/lesson/progress-report.mjs';
 import { loadReviewState } from '@/lib/tutor/assignment-review-state';
 import { SingleAssignmentView } from './SingleAssignmentView';
@@ -100,7 +102,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
   // section below can show display_code + skill + per-question
   // cohort accuracy. Skipped when the assignment has no question
   // pool (lesson / practice-test types).
-  const [attemptRowsRes, questionMetaRes, sessionRowsRes, lessonBlocksRes, lessonProgressRes, actFormRowsRes] = await Promise.all([
+  const [attemptRowsRes, questionMetaRes, sessionRowsRes, lessonBlocksRes, lessonProgressRes, actFormRowsRes, testFor] = await Promise.all([
     attemptQuestionIds.length > 0 && studentIds.length > 0
       ? supabase
           .from(isAct ? 'act_attempts' : 'attempts')
@@ -126,7 +128,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
     // Powers the per-row "Report" link: when a student has at
     // least one session that was launched from this assignment,
     // the row gets a direct link to the latest one's review.
-    studentIds.length > 0
+    isQuestionLike && studentIds.length > 0
       ? supabase
           .from('practice_sessions')
           .select('id, user_id, status, created_at, filter_criteria')
@@ -155,6 +157,13 @@ export default async function TutorAssignmentDetailPage({ params }) {
     isAct
       ? supabase.from('act_forms').select('source_test, display_name')
       : Promise.resolve({ data: [] }),
+    loadTestProgress(supabase, assignment.assignment_type === 'practice_test'
+      ? (junctionRows ?? []).map(r => ({
+          ...assignment,
+          studentId: r.student_id,
+          assignedAt: r.created_at ?? assignment.created_at,
+          completedAt: r.completed_at,
+        })) : []),
   ]);
   const attemptRows = attemptRowsRes.data ?? [];
   const nameActForm = actFormNamer(actFormRowsRes.data ?? []);
@@ -276,6 +285,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
       profileHref,
       completedAt: r.completed_at ?? null,
       reviewedAt: r.reviewed_at ?? null,
+      test: testFor(assignment.id, r.student_id),
       done: stats.done,
       correct: stats.correct,
       lesson: lessonStatsByStudent.get(r.student_id) ?? null,
@@ -374,9 +384,9 @@ export default async function TutorAssignmentDetailPage({ params }) {
 
   // eslint-disable-next-line react-hooks/purity
   const nowMs = Date.now();
-  const isOverdue = Boolean(
-    assignment.due_date && isPastDueDate(assignment.due_date, nowMs),
-  );
+  const isOverdue = isLateAssignment({
+    ...assignment, assignment_students_v2: junctionRows ?? [],
+  }, nowMs);
   let dueInDays = null;
   if (assignment.due_date) {
     const due = parseLocalOrIso(assignment.due_date);

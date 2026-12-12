@@ -5,7 +5,7 @@ import { computeAdherence, type AdherenceTask } from '@/lib/plan/adherence';
 import { loadDashboardActivity } from '@/lib/tutor/load-dashboard-activity';
 import type { DashboardActivity } from '@/lib/tutor/dashboard-activity';
 import { ACTIVITY_LOOKBACK_DAYS, type StudentSignals } from '@/lib/tutor/dashboard-attention';
-import { isLateAssignment, type AssignmentRow } from '@/lib/tutor/nav-badges';
+import { assignmentSignals } from '@/lib/tutor/nav-badges';
 
 export interface TutorDashboardData {
   rawStudents: Array<RawStudentRow>;
@@ -102,9 +102,9 @@ export async function loadStudentSignals(
   supabase: TypedSupabaseClient,
   tutorId: string,
   students: SignalStudent[],
-): Promise<{ signals: StudentSignals[]; lateAssignments: number }> {
+): Promise<{ signals: StudentSignals[]; lateAssignments: number; scoresUnavailable: boolean }> {
   const ids = students.map((s) => s.id);
-  if (ids.length === 0) return { signals: [], lateAssignments: 0 };
+  if (ids.length === 0) return { signals: [], lateAssignments: 0, scoresUnavailable: false };
   const since = new Date(Date.now() - ACTIVITY_LOOKBACK_DAYS * 86_400_000).toISOString();
 
   const [plans, assignments, sessions, tests] = await Promise.all([
@@ -112,7 +112,7 @@ export async function loadStudentSignals(
       .select('student_id, test_type, test_date, plan_tasks(status, scheduled_date)')
       .in('student_id', ids).eq('status', 'active'),
     supabase.from('assignments_v2')
-      .select('due_date, archived_at, assignment_students_v2(student_id, completed_at)')
+      .select('due_date, archived_at, assignment_students_v2(student_id, completed_at, reviewed_at)')
       .eq('teacher_id', tutorId)
       .is('deleted_at', null)
       .is('archived_at', null),
@@ -131,7 +131,9 @@ export async function loadStudentSignals(
       .order('finished_at', { ascending: false })
       .limit(500),
   ]);
-  for (const r of [plans, assignments, sessions, tests]) if (r.error) throw r.error;
+  for (const r of [plans, assignments, sessions]) if (r.error) throw r.error;
+  // A missing SAT score must not suppress a student's overdue work or plan alerts.
+  if (tests.error) console.error('Latest practice scores unavailable', tests.error.message);
 
   const today = new Date().toISOString().slice(0, 10);
   const planByStudent = new Map<string, { behind: boolean; overdue: number; testDate: string | null }>();
@@ -155,22 +157,7 @@ export async function loadStudentSignals(
     planByStudent.set(plan.student_id, prev);
   }
 
-  const nowMs = Date.now();
-  let lateAssignments = 0;
-  const overdueByStudent = new Map<string, number>();
-  const openByStudent = new Map<string, number>();
-  const bump = (map: Map<string, number>, id: string) => map.set(id, (map.get(id) ?? 0) + 1);
-  for (const row of (assignments.data ?? []) as Array<AssignmentRow & {
-    assignment_students_v2: Array<{ student_id: string; completed_at: string | null }> | null;
-  }>) {
-    const late = isLateAssignment(row, nowMs);
-    if (late) lateAssignments += 1;
-    for (const m of row.assignment_students_v2 ?? []) {
-      if (m.completed_at) continue;
-      bump(openByStudent, m.student_id);
-      if (late) bump(overdueByStudent, m.student_id);
-    }
-  }
+  const { lateAssignments, overdueByStudent, openByStudent } = assignmentSignals(assignments.data ?? [], Date.now());
 
   const lastActive = new Map<string, string>();
   for (const s of sessions.data ?? []) {
@@ -197,5 +184,5 @@ export async function loadStudentSignals(
       goalScore: st.targetScore,
     };
   });
-  return { signals, lateAssignments };
+  return { signals, lateAssignments, scoresUnavailable: Boolean(tests.error) };
 }

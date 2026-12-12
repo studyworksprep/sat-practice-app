@@ -33,9 +33,8 @@ import { ApiError } from './response';
 import { logger } from './logger';
 import { ACT_AS_ACTOR_HEADER, isUuid } from '@/lib/act-as/core';
 import {
-  SESSION_CHECKED,
   SESSION_CHECK_HEADER,
-  readSessionUser,
+  readRequestUser,
   type SessionUser,
 } from '../supabase/session-user';
 
@@ -82,13 +81,7 @@ export interface ServiceRoleContext extends AuthContext {
 const getUserAndProfile = cache(async (): Promise<AuthContext> => {
   const supabase = await createClient();
   const requestHeaders = await headers();
-  // The proxy has already checked this request's session: live for
-  // anything that can write, locally for reads. Checking the token's
-  // signature again here costs no network call. A request the proxy
-  // did not check (its matcher and its file-extension rule let a few
-  // through) still gets the live call. See lib/supabase/session-user.ts.
-  const check = requestHeaders.get(SESSION_CHECK_HEADER) === SESSION_CHECKED ? 'local' : 'live';
-  const { user, error: userErr } = await readSessionUser(supabase, check);
+  const { user, error: userErr } = await readRequestUser(supabase, requestHeaders.get(SESSION_CHECK_HEADER));
 
   if (userErr) {
     throw new ApiError('Authentication failed', 401);
