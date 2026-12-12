@@ -524,7 +524,7 @@ export function LessonPackBuilder({
           <div className={s.paneHead}>
             <h2 className={s.paneTitle}>{TEST_LABEL[testType]} question library</h2>
             <span className={s.paneCount} aria-live="polite">
-              {searching ? 'Searching…' : `${library.total.toLocaleString()} match${library.total === 1 ? '' : 'es'}`}
+              {searching ? 'Searching…' : `${library.total.toLocaleString('en-US')} match${library.total === 1 ? '' : 'es'}`}
             </span>
           </div>
           <div className={s.filterBar}>
@@ -771,7 +771,7 @@ export function LessonPackBuilder({
               </div>
             </div>
           ) : (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <DndContext id="lesson-pack-order" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
               <SortableContext items={packQuestions.map((q) => q.id)} strategy={verticalListSortingStrategy}>
                 <ul className={s.rowList}>
                   {packQuestions.map((q, i) => {

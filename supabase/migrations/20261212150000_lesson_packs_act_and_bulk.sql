@@ -95,9 +95,13 @@ declare
   v_type text;
 begin
   select test_type into v_type from public.lesson_packs where id = new.pack_id;
-  if v_type is distinct from tg_argv[0] then
+  -- Not found also covers a pack the caller's RLS hides.
+  if v_type is null then
+    raise exception 'Lesson pack not found.' using errcode = 'check_violation';
+  end if;
+  if v_type <> tg_argv[0] then
     raise exception 'This is an % pack; it cannot hold % questions.',
-      upper(coalesce(v_type, '?')), upper(tg_argv[0])
+      upper(v_type), upper(tg_argv[0])
       using errcode = 'check_violation';
   end if;
   return new;
