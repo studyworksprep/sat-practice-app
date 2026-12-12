@@ -286,3 +286,14 @@ export function mergeAssistedContent(previous: Json, assisted: Json): Json {
   }
   return next;
 }
+
+// The builder replaces rather than mutates block content. Keep the exact
+// snapshot a suggestion was based on and never apply it to newer edits.
+export function applyBlockAssistSuggestion(current: Json, suggestion: { base: Json; suggested: Json }) {
+  if (current !== suggestion.base) return null;
+  return { previous: current, applied: suggestion.suggested };
+}
+
+export function undoBlockAssistSuggestion(current: Json, change: { previous: Json; applied: Json }) {
+  return current === change.applied ? change.previous : null;
+}

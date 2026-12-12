@@ -75,6 +75,7 @@ async function writeRevisionBlocks(
   ctx: Awaited<ReturnType<typeof tutorContext>>,
   revisionId: string,
   blocksJson: string,
+  metadata?: { title: string; description: string | null },
 ) {
   let parsed: any[]; // eslint-disable-line @typescript-eslint/no-explicit-any
   try { parsed = JSON.parse(blocksJson); }
@@ -91,7 +92,6 @@ async function writeRevisionBlocks(
 
   const rows = parsed.map((block, index) => ({
     id: typeof block?.id === 'string' && UUID_RE.test(block.id) ? block.id : randomUUID(),
-    revision_id: revisionId,
     source_block_id:
       typeof block?.source_block_id === 'string' && UUID_RE.test(block.source_block_id)
         ? block.source_block_id
@@ -101,14 +101,12 @@ async function writeRevisionBlocks(
     content: block?.content || {},
   }));
 
-  const { error: deleteError } = await ctx.supabase
-    .from('lesson_revision_blocks').delete().eq('revision_id', revisionId);
-  if (deleteError) return actionFail(`Failed to clear blocks: ${deleteError.message}`);
-  if (rows.length > 0) {
-    const { error } = await ctx.supabase.from('lesson_revision_blocks').insert(rows);
-    if (error) return actionFail(`Failed to insert blocks: ${error.message}`);
-  }
-  await ctx.supabase.from('lesson_revisions').update({ updated_at: new Date().toISOString() }).eq('id', revisionId);
+  const { error } = await ctx.supabase.rpc('save_tutor_lesson_revision', {
+    p_revision_id: revisionId,
+    p_blocks: rows,
+    ...(metadata ? { p_title: metadata.title, p_description: metadata.description } : {}),
+  });
+  if (error) return actionFail(`Draft not saved: ${error.message}`);
   revalidateDraft(revisionId);
   return actionOk({ savedAt: Date.now(), blockCount: rows.length, warnings: validation.warnings ?? [] });
 }
@@ -146,10 +144,7 @@ export async function saveRevisionDraft(_prev: unknown, formData: FormData) {
     return actionFail('Unable to save the lesson.');
   }
 
-  const { error } = await ctx.supabase.from('lesson_revisions')
-    .update({ title, description }).eq('id', revisionId);
-  if (error) return actionFail(`Failed: ${error.message}`);
-  return writeRevisionBlocks(ctx, revisionId, blocksJson);
+  return writeRevisionBlocks(ctx, revisionId, blocksJson, { title, description });
 }
 
 export async function addRevisionTopic(_prev: unknown, formData: FormData) {

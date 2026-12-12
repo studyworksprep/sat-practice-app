@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  applyBlockAssistSuggestion,
+  undoBlockAssistSuggestion,
   buildBlockAssistUserMessage,
   describeTutorInput,
   hasAssistMaterial,
@@ -128,4 +130,18 @@ test('merging keeps the block identity and hidden settings, and takes the new wo
   // A branching check cannot also be a retry gate.
   assert.equal(merged.allow_retry, undefined);
   assert.equal(merged.hint, undefined);
+});
+
+test('AI suggestions cannot replace typing added while waiting or reviewing', () => {
+  const original = { html: '<p>Original</p>' };
+  const manualEdit = { html: '<p>My newer edit</p>' };
+  const generated = { html: '<p>Suggested</p>' };
+  const suggestion = { base: original, suggested: generated };
+  assert.equal(applyBlockAssistSuggestion(manualEdit, suggestion), null);
+  const accepted = applyBlockAssistSuggestion(original, suggestion);
+  assert.ok(accepted);
+  assert.equal(accepted.previous, original);
+  assert.equal(accepted.applied, generated);
+  assert.equal(undoBlockAssistSuggestion(generated, accepted), original);
+  assert.equal(undoBlockAssistSuggestion(manualEdit, accepted), null);
 });

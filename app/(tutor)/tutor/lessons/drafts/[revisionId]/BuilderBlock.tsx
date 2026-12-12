@@ -14,7 +14,7 @@ import {
   SparklesIcon,
   TrashIcon,
 } from '@/lib/ui/icons';
-import { mergeAssistedContent } from '@/lib/lesson/blockAssist';
+import { applyBlockAssistSuggestion, mergeAssistedContent, undoBlockAssistSuggestion } from '@/lib/lesson/blockAssist';
 import { BlockPreview } from '@/app/(admin)/admin/lessons/[lessonId]/BlockPreview';
 import { BlockForm } from './BlockForms';
 import { kindFor, summarize, type Block, type Content } from './block-kinds';
@@ -25,7 +25,8 @@ export type AssistContext = { title: string; description: string; outline: strin
 type AssistState =
   | { status: 'idle' }
   | { status: 'working' }
-  | { status: 'done'; previous: Content }
+  | { status: 'preview'; base: Content; suggested: Content }
+  | { status: 'done'; previous: Content; applied: Content }
   | { status: 'error'; message: string };
 
 export function BuilderBlock({
@@ -62,6 +63,8 @@ export function BuilderBlock({
   const [request, setRequest] = useState('');
   const [assist, setAssist] = useState<AssistState>({ status: 'idle' });
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const isStale = assist.status === 'preview' && block.content !== assist.base;
+  const mayUndo = assist.status === 'done' && block.content === assist.applied;
 
   function replaceContent(next: Content) {
     onChange(next);
@@ -90,17 +93,30 @@ export function BuilderBlock({
         });
         return;
       }
-      replaceContent(mergeAssistedContent(previous, body.data.content));
-      setRequest('');
-      setAssist({ status: 'done', previous });
+      setAssist({
+        status: 'preview',
+        base: previous,
+        suggested: mergeAssistedContent(previous, body.data.content),
+      });
     } catch {
       setAssist({ status: 'error', message: 'AI assist is unavailable right now. Your block was not changed.' });
     }
   }
 
+  function applyAssist() {
+    if (assist.status !== 'preview') return;
+    const change = applyBlockAssistSuggestion(block.content, assist);
+    if (!change) return;
+    replaceContent(change.applied);
+    setRequest('');
+    setAssist({ status: 'done', ...change });
+  }
+
   function undoAssist() {
     if (assist.status !== 'done') return;
-    replaceContent(assist.previous);
+    const previous = undoBlockAssistSuggestion(block.content, assist);
+    if (!previous) return;
+    replaceContent(previous);
     setAssist({ status: 'idle' });
   }
 
@@ -201,8 +217,9 @@ export function BuilderBlock({
               </div>
               <p className={s.assistText}>
                 {block.block_type === 'question_link'
-                  ? 'Say what kind of question you want and the AI will pick one from the question bank.'
-                  : 'Type what you have, even rough notes. The AI reads this block and finishes it for you.'}
+                  ? 'Describe the kind of question you want. AI will suggest one from the question bank.'
+                  : 'Start with rough notes or an instruction. AI will suggest a version you can review before replacing this block.'}
+                {' AI uses this block, your instructions, and the lesson title, summary, and a short outline.'}
               </p>
               <textarea
                 className={s.assistInput}
@@ -219,10 +236,10 @@ export function BuilderBlock({
                   {assist.status === 'working'
                     ? 'Working on it…'
                     : block.block_type === 'question_link'
-                      ? 'Find a question'
-                      : 'Finish this block'}
+                      ? 'Suggest a question'
+                      : 'Suggest changes'}
                 </button>
-                {assist.status === 'done' && (
+                {mayUndo && (
                   <button type="button" className={s.linkBtn} onClick={undoAssist}>
                     Undo AI changes
                   </button>
@@ -230,11 +247,32 @@ export function BuilderBlock({
               </div>
               <div aria-live="polite">
                 {assist.status === 'working' && <p className={s.assistNote}>This usually takes under a minute.</p>}
+                {assist.status === 'preview' && (
+                  <p className={s.assistNote}>
+                    {isStale ? 'This block changed. Generate a new suggestion to apply AI changes.' : 'Suggestion ready. Your draft has not changed.'}
+                  </p>
+                )}
                 {assist.status === 'done' && (
-                  <p className={s.assistNote}>Updated. Read it over, and check the answer before you save.</p>
+                  <p className={s.assistNote}>
+                    {mayUndo ? 'Suggestion applied. Check it before you save.' : 'Newer edits are kept. AI Undo is no longer available for this block.'}
+                  </p>
                 )}
                 {assist.status === 'error' && <p className={s.assistError}>{assist.message}</p>}
               </div>
+              {assist.status === 'preview' && (
+                <div className={s.seen} role="region" aria-label="Suggested block">
+                  <span className={s.seenLabel}>Suggested block</span>
+                  <BlockPreview block={{ ...block, content: assist.suggested }} />
+                  <div className={s.assistActions}>
+                    {!isStale && (
+                      <Button type="button" size="sm" onClick={applyAssist}>Apply suggestion</Button>
+                    )}
+                    <Button type="button" size="sm" variant="secondary" onClick={() => setAssist({ status: 'idle' })}>
+                      Dismiss suggestion
+                    </Button>
+                  </div>
+                </div>
+              )}
             </aside>
           )}
         </div>
