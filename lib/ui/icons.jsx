@@ -661,3 +661,82 @@ export function ClipboardCheckIcon(props) {
     </SvgRoot>
   );
 }
+
+// ── Lesson builder (tutor lesson authoring) ────────────────────
+export function PlusIcon(props) {
+  return (
+    <SvgRoot strokeWidth={2} {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </SvgRoot>
+  );
+}
+
+export function PlayIcon(props) {
+  return (
+    <SvgRoot {...props}>
+      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <path d="M10 9.5v5l4.5-2.5z" />
+    </SvgRoot>
+  );
+}
+
+export function FlagIcon(props) {
+  return (
+    <SvgRoot {...props}>
+      <path d="M5 21V4" />
+      <path d="M5 4h11l-2 4 2 4H5" />
+    </SvgRoot>
+  );
+}
+
+export function GraphIcon(props) {
+  return (
+    <SvgRoot {...props}>
+      <path d="M4 4v16h16" />
+      <path d="M7 16c2.5 0 3-9 6-9s2.5 6 6 6" />
+    </SvgRoot>
+  );
+}
+
+export function TrashIcon(props) {
+  return (
+    <SvgRoot {...props}>
+      <path d="M4 7h16M10 11v6M14 11v6" />
+      <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+    </SvgRoot>
+  );
+}
+
+export function CopyIcon(props) {
+  return (
+    <SvgRoot {...props}>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+    </SvgRoot>
+  );
+}
+
+export function ArrowUpIcon(props) {
+  return (
+    <SvgRoot strokeWidth={2} {...props}>
+      <path d="M12 19V5M6 11l6-6 6 6" />
+    </SvgRoot>
+  );
+}
+
+export function ArrowDownIcon(props) {
+  return (
+    <SvgRoot strokeWidth={2} {...props}>
+      <path d="M12 5v14M6 13l6 6 6-6" />
+    </SvgRoot>
+  );
+}
+
+export function EyeIcon(props) {
+  return (
+    <SvgRoot {...props}>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </SvgRoot>
+  );
+}

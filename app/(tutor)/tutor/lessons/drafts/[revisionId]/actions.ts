@@ -68,18 +68,15 @@ export async function updateRevisionMetadata(_prev: unknown, formData: FormData)
   return actionOk({ savedAt: Date.now() });
 }
 
-export async function saveRevisionBlocks(_prev: unknown, formData: FormData) {
-  const revisionId = revisionIdFrom(formData);
-  const blocksJson = formData.get('blocks');
-  if (!revisionId) return actionFail('Draft id required.');
-  if (typeof blocksJson !== 'string') return actionFail('Blocks required.');
-  let ctx;
-  try { ctx = await editableRevision(revisionId); }
-  catch (err) {
-    if (err instanceof ApiError) return err.toActionResult();
-    return actionFail('Unable to save blocks.');
-  }
-
+// Parse, validate and replace a draft's blocks. Shared by the advanced
+// editor's "Save draft" (saveRevisionBlocks) and the lesson builder's
+// single save (saveRevisionDraft).
+async function writeRevisionBlocks(
+  ctx: Awaited<ReturnType<typeof tutorContext>>,
+  revisionId: string,
+  blocksJson: string,
+  metadata?: { title: string; description: string | null },
+) {
   let parsed: any[]; // eslint-disable-line @typescript-eslint/no-explicit-any
   try { parsed = JSON.parse(blocksJson); }
   catch (err) { return actionFail(`Could not parse blocks: ${err instanceof Error ? err.message : String(err)}`); }
@@ -95,7 +92,6 @@ export async function saveRevisionBlocks(_prev: unknown, formData: FormData) {
 
   const rows = parsed.map((block, index) => ({
     id: typeof block?.id === 'string' && UUID_RE.test(block.id) ? block.id : randomUUID(),
-    revision_id: revisionId,
     source_block_id:
       typeof block?.source_block_id === 'string' && UUID_RE.test(block.source_block_id)
         ? block.source_block_id
@@ -105,16 +101,50 @@ export async function saveRevisionBlocks(_prev: unknown, formData: FormData) {
     content: block?.content || {},
   }));
 
-  const { error: deleteError } = await ctx.supabase
-    .from('lesson_revision_blocks').delete().eq('revision_id', revisionId);
-  if (deleteError) return actionFail(`Failed to clear blocks: ${deleteError.message}`);
-  if (rows.length > 0) {
-    const { error } = await ctx.supabase.from('lesson_revision_blocks').insert(rows);
-    if (error) return actionFail(`Failed to insert blocks: ${error.message}`);
-  }
-  await ctx.supabase.from('lesson_revisions').update({ updated_at: new Date().toISOString() }).eq('id', revisionId);
+  const { error } = await ctx.supabase.rpc('save_tutor_lesson_revision', {
+    p_revision_id: revisionId,
+    p_blocks: rows,
+    ...(metadata ? { p_title: metadata.title, p_description: metadata.description } : {}),
+  });
+  if (error) return actionFail(`Draft not saved: ${error.message}`);
   revalidateDraft(revisionId);
   return actionOk({ savedAt: Date.now(), blockCount: rows.length, warnings: validation.warnings ?? [] });
+}
+
+export async function saveRevisionBlocks(_prev: unknown, formData: FormData) {
+  const revisionId = revisionIdFrom(formData);
+  const blocksJson = formData.get('blocks');
+  if (!revisionId) return actionFail('Draft id required.');
+  if (typeof blocksJson !== 'string') return actionFail('Blocks required.');
+  let ctx;
+  try { ctx = await editableRevision(revisionId); }
+  catch (err) {
+    if (err instanceof ApiError) return err.toActionResult();
+    return actionFail('Unable to save blocks.');
+  }
+  return writeRevisionBlocks(ctx, revisionId, blocksJson);
+}
+
+// The lesson builder's one Save button: the lesson's name and summary
+// plus every block. It writes only title and description on the draft
+// row, so the lesson type and foundation order an admin or the advanced
+// editor set are left as they are.
+export async function saveRevisionDraft(_prev: unknown, formData: FormData) {
+  const revisionId = revisionIdFrom(formData);
+  const blocksJson = formData.get('blocks');
+  if (!revisionId) return actionFail('Draft id required.');
+  if (typeof blocksJson !== 'string') return actionFail('Blocks required.');
+  const title = String(formData.get('title') || '').trim();
+  const description = String(formData.get('description') || '').trim() || null;
+  if (!title) return actionFail('Give the lesson a name before saving.');
+  let ctx;
+  try { ctx = await editableRevision(revisionId); }
+  catch (err) {
+    if (err instanceof ApiError) return err.toActionResult();
+    return actionFail('Unable to save the lesson.');
+  }
+
+  return writeRevisionBlocks(ctx, revisionId, blocksJson, { title, description });
 }
 
 export async function addRevisionTopic(_prev: unknown, formData: FormData) {
@@ -253,6 +283,12 @@ export async function submitRevision(formData: FormData) {
   }).eq('id', revisionId);
   if (error) return actionFail(`Failed: ${error.message}`);
   redirect(`/tutor/lessons/drafts/${revisionId}?submitted=1`);
+}
+
+// submitRevision for a useActionState form (the lesson builder), which
+// passes the previous state first and shows the returned error.
+export async function submitRevisionFromBuilder(_prev: unknown, formData: FormData) {
+  return submitRevision(formData);
 }
 
 function revalidateDraft(revisionId: string) {

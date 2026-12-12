@@ -8,6 +8,8 @@ import { Button } from '@/lib/ui/Button';
 import type { Json } from '@/lib/types';
 import { LessonSlideshow } from '@/lib/ui/LessonSlideshow';
 import { EditorClient } from '@/app/(admin)/admin/lessons/[lessonId]/EditorClient';
+import { PageHeader } from '@/lib/ui/PageHeader';
+import { LessonBuilder } from './LessonBuilder';
 import {
   addRevisionTopic,
   deleteRevision,
@@ -15,9 +17,12 @@ import {
   addRevisionTechnique,
   removeRevisionTechnique,
   saveRevisionBlocks,
+  saveRevisionDraft,
   submitRevision,
+  submitRevisionFromBuilder,
   updateRevisionMetadata,
 } from './actions';
+import s from './LessonBuilder.module.css';
 import a from '@/app/(admin)/admin.module.css';
 import f from '@/app/(admin)/forms.module.css';
 
@@ -67,7 +72,7 @@ export default async function TutorLessonDraftPage({
   searchParams,
 }: {
   params: Promise<{ revisionId: string }>;
-  searchParams: Promise<{ submitted?: string }>;
+  searchParams: Promise<{ submitted?: string; advanced?: string }>;
 }) {
   const { revisionId } = await params;
   const sp = (await searchParams) ?? {};
@@ -103,27 +108,39 @@ export default async function TutorLessonDraftPage({
   const revision = revisionData as unknown as DraftRevision;
 
   const editable = EDITABLE.has(revision.state);
+  // Tutors get the lesson builder. Managers can also open the same draft
+  // in the advanced editor admins use (block ids, branching, calculator
+  // presets, raw JSON) with ?advanced=1; admins never reach this page.
+  const canUseAdvanced = profile.role === 'manager';
+  const advanced = canUseAdvanced && sp.advanced === '1';
+  const draftHref = `/tutor/lessons/drafts/${revision.id}`;
   return (
-    <main className={a.container}>
-      <nav style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+    <main className={`${a.container} ${s.page}`}>
+      <nav className={s.pageNav}>
         <BackLink href="/tutor/lessons">Lesson library</BackLink>
-        {revision.base_lesson_id && (
-          <ActionLink href={`/tutor/lessons/${revision.base_lesson_id}/preview`}>Preview published source</ActionLink>
-        )}
+        <span className={s.pageNavLinks}>
+          {revision.base_lesson_id && (
+            <ActionLink href={`/tutor/lessons/${revision.base_lesson_id}/preview`}>See the published lesson</ActionLink>
+          )}
+          {editable && canUseAdvanced && (
+            <ActionLink href={advanced ? draftHref : `${draftHref}?advanced=1`}>
+              {advanced ? 'Simple builder' : 'Advanced editor'}
+            </ActionLink>
+          )}
+        </span>
       </nav>
 
-      <header className={a.header}>
-        <div className={a.eyebrow}>
-          {revision.base_lesson_id ? 'Lesson proposal' : 'New lesson proposal'} · {stateLabel(revision.state)}
-        </div>
-        <h1 className={a.h1}>{revision.title}</h1>
-        <p className={a.sub}>
-          {revision.base?.title ? `Based on “${revision.base.title}”. ` : ''}
-          {editable
-            ? 'Your changes are private until you submit them for admin review.'
-            : 'This version is read-only in its current workflow state.'}
-        </p>
-      </header>
+      <PageHeader
+        eyebrow={`${revision.base_lesson_id ? 'Lesson update' : 'New lesson'} · ${stateLabel(revision.state)}`}
+        title={revision.title}
+        description={
+          `${revision.base?.title ? `Based on “${revision.base.title}”. ` : ''}${
+            editable
+              ? 'Only you and admins can see this until you send it for review.'
+              : 'This lesson can’t be edited right now.'
+          }`
+        }
+      />
 
       {sp.submitted === '1' && <div style={S.success}>Submitted for admin review.</div>}
       {revision.state === 'approved' && revision.published_lesson_id && (
@@ -144,7 +161,29 @@ export default async function TutorLessonDraftPage({
         </section>
       )}
 
-      {editable ? (
+      {editable && !advanced ? (
+        <LessonBuilder
+          revision={{
+            id: revision.id,
+            title: revision.title,
+            description: revision.description,
+            change_summary: revision.change_summary,
+          }}
+          initialBlocks={(blocks ?? []) as unknown as React.ComponentProps<typeof LessonBuilder>['initialBlocks']}
+          topics={topics ?? []}
+          techniques={techniques}
+          techniqueCatalog={techniqueCatalog}
+          actions={{
+            saveDraft: saveRevisionDraft,
+            submit: submitRevisionFromBuilder,
+            deleteDraft: deleteRevision,
+            addTopic: addRevisionTopic,
+            removeTopic: removeRevisionTopic,
+            addTechnique: addRevisionTechnique,
+            removeTechnique: removeRevisionTechnique,
+          }}
+        />
+      ) : editable ? (
         <>
           <EditorClient
             lesson={{ ...revision, status: 'draft', visibility: 'private' }}

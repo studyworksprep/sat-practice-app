@@ -43,3 +43,6 @@ do $$ begin
   assert (select check_answers = '{}' and student_id = auth.uid() from lesson_progress);
 end $$;
 rollback;
+
+-- The tutor authoring fixture runs independently after student progress.
+\ir tutor-lesson-draft-save.sql

@@ -5478,6 +5478,15 @@ export type Database = {
         Returns: number
       }
       can_contribute: { Args: never; Returns: boolean }
+      save_tutor_lesson_revision: {
+        Args: {
+          p_blocks: Json
+          p_description?: string | null
+          p_revision_id: string
+          p_title?: string
+        }
+        Returns: undefined
+      }
       can_edit_lesson_revision: {
         Args: { p_revision_id: string }
         Returns: boolean

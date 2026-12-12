@@ -43,6 +43,17 @@ import, errors block the import; warnings do not.
 > are re-enabled by the reviewing admin after verifying the expected
 > expressions.
 
+> Related: **the tutor lesson builder** (`/tutor/lessons/drafts/[id]`) hides this
+> format behind plain forms, and its per-block **AI assist**
+> (`/api/teacher/lessons/block-assist`, `lib/lesson/blockAssist.ts`) asks the
+> model for one block as a spec entry (`text`, a `check` or `lesson_complete`
+> `raw_block`, `desmos_enter_expression`, or `question_suggestion`) and runs
+> it through the same compiler and validator. Review the result and choose
+> **Apply suggestion** to replace the block. If you edit the block while waiting
+> or reviewing, generate a fresh suggestion. **Save draft** stores the lesson
+> title, summary, and blocks together; a failed save leaves the last saved
+> version intact. Managers can still open the advanced editor (`?advanced=1`).
+
 > **Lesson revision standard (2026-11-11).** Use
 > [Lesson revision guidelines](lesson-revision-guidelines.md) for the
 > progression, pacing, and feedback established in Solving Equations by
