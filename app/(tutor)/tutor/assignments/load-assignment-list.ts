@@ -1,5 +1,5 @@
 import { isUuid } from '../../../../lib/act-as/core.ts';
-import { fetchAll, fetchAllCounted } from '../../../../lib/api/paginate.ts';
+import { fetchAllCounted } from '../../../../lib/api/paginate.ts';
 import { loadTestProgress, type TestProgress } from '../../../../lib/tutor/assignment-tests.ts';
 import { loadAssignmentPage } from './assignment-page.ts';
 import type { TypedSupabaseClient } from '@/lib/supabase/server';
