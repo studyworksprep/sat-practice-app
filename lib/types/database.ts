@@ -5982,6 +5982,9 @@ export type Database = {
         Args: { p_lesson: string; p_student: string }
         Returns: Json
       }
+      visible_recipient_assignment_ids: { Args: never; Returns: string[] }
+      visible_teacher_assignment_ids: { Args: never; Returns: string[] }
+      visible_user_ids: { Args: never; Returns: string[] }
     }
     Enums: {
       [_ in never]: never
