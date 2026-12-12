@@ -553,6 +553,33 @@ conflicts instead of silently duplicating — upsert on that pair),
 point `batch_id` at the batch row, and copy the batch's `pool`. Promoting a batch into the standard bank means
 updating `question_batches.pool` **and** its questions' `pool`.
 
+## Lesson packs
+
+A lesson pack is a tutor's hand-picked, ordered question list for one
+test (`lesson_packs.test_type`, `sat` or `act`). SAT packs keep their
+rows in `lesson_pack_questions` (FK to `questions_v2`), ACT packs in
+`lesson_pack_act_questions` (FK to `act_questions`). Triggers keep each
+row in the table that matches its pack, and a pack can change test only
+while it is empty. Owner-or-admin RLS on `lesson_packs` governs all of
+it; nothing here uses the service role.
+
+- `lesson_pack_items` (view): both junctions as one relation with an
+  `is_available` flag (SAT: published, not broken, not deleted; ACT:
+  not broken, not deleted). Assigning a pack snapshots the available
+  rows into `assignments_v2.question_ids` and takes `test_type` from
+  the pack.
+- `lesson_pack_overview` (view): one row per pack with question counts
+  and how often it has been assigned. The list page and the
+  new-assignment picker read it.
+- `lesson_pack_add_questions(pack, ids[])` and
+  `lesson_pack_set_order(pack, ids[])`: one-call writes used by the
+  builder. Adds skip duplicates, unavailable questions, lesson drills
+  and anything past the 200-question cap, and return the ids added.
+
+The builder's library search defaults to `pool = 'standard'`; choosing
+"Extra practice sets" is the deliberate by-id opt-in described above.
+`lesson_drill` questions are never offered.
+
 ## Who can read whose rows
 
 The visibility rule is: yourself; a tutor's students

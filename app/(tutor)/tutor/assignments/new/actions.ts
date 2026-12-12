@@ -65,7 +65,8 @@ type PayloadRow = {
 };
 
 type PayloadResult =
-  | { ok: true; row: PayloadRow }
+  // testType: set by payloads that know their own bank (lesson packs).
+  | { ok: true; row: PayloadRow; testType?: 'sat' | 'act' }
   | { ok: false; error: string };
 
 export async function createAssignment(
@@ -104,11 +105,12 @@ export async function createAssignment(
     return actionFail('Select an assignment type.');
   }
   // Which bank (Phase 4B). ACT assignments are question sets sampled
-  // from act_questions or a timed ACT form; lessons and lesson packs
-  // are SAT content.
-  const testType: 'sat' | 'act' = String(formData.get('test_type') || 'sat') === 'act' ? 'act' : 'sat';
-  if (testType === 'act' && !['questions', 'practice_test'].includes(assignmentType)) {
-    return actionFail('ACT assignments can be question sets or practice tests.');
+  // from act_questions, a timed ACT form, or an ACT lesson pack;
+  // lessons are SAT content. A lesson pack's test comes from the
+  // pack itself (below), never from the form.
+  let testType: 'sat' | 'act' = String(formData.get('test_type') || 'sat') === 'act' ? 'act' : 'sat';
+  if (testType === 'act' && !['questions', 'practice_test', 'lesson_pack'].includes(assignmentType)) {
+    return actionFail('ACT assignments can be question sets, practice tests or lesson packs.');
   }
 
   let title = String(formData.get('title') || '').trim() || null;
@@ -151,6 +153,7 @@ export async function createAssignment(
   if (!typePayload.ok) {
     return actionFail(typePayload.error);
   }
+  if (typePayload.testType) testType = typePayload.testType;
 
   // Lesson-pack assignments default their title to the pack's name
   // so every downstream read site (assignment lists, dashboards,
@@ -792,7 +795,7 @@ async function buildLessonPackPayload(
 
   const { data: pack } = await supabase
     .from('lesson_packs')
-    .select('id, teacher_id')
+    .select('id, teacher_id, test_type')
     .eq('id', packId)
     .maybeSingle();
   if (!pack) return { ok: false, error: 'Lesson pack not found.' };
@@ -804,19 +807,20 @@ async function buildLessonPackPayload(
   if (pack.teacher_id !== teacherId) {
     return { ok: false, error: 'You can only assign your own lesson packs.' };
   }
+  const packTestType: 'sat' | 'act' = pack.test_type === 'act' ? 'act' : 'sat';
 
-  // !inner drops junction rows whose underlying question has been
-  // unpublished or flagged broken since it was added to the pack,
-  // so a snapshot can never include a question that won't load for
-  // the student. The pack viewer applies the same filter, so the
-  // assignment matches what the tutor saw at the moment they hit
-  // create.
+  // lesson_pack_items covers both tests (SAT rows from
+  // lesson_pack_questions, ACT rows from lesson_pack_act_questions)
+  // and flags availability with the same rule the student pickers
+  // use. Questions that were unpublished, flagged broken or retired
+  // after they were added are left out, so a snapshot can never
+  // include a question that won't load for the student. The builder
+  // flags those rows, so the assignment matches what the tutor saw.
   const { data: rows, error } = await supabase
-    .from('lesson_pack_questions')
-    .select('question_id, position, question:questions_v2!inner(id)')
+    .from('lesson_pack_items')
+    .select('question_id, position')
     .eq('pack_id', packId)
-    .eq('question.is_published', true)
-    .eq('question.is_broken', false)
+    .eq('is_available', true)
     .order('position', { ascending: true });
   if (error) return { ok: false, error: `Failed to read pack: ${error.message}` };
 
@@ -837,11 +841,13 @@ async function buildLessonPackPayload(
 
   return {
     ok: true,
+    testType: packTestType,
     row: {
       lesson_pack_id: packId,
       question_ids: questionIds,
       filter_criteria: {
         type: 'lesson_pack',
+        ...(packTestType === 'act' ? { testType: 'act' } : {}),
         lesson_pack_id: packId,
         size: questionIds.length,
       },
