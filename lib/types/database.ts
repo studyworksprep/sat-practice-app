@@ -5482,7 +5482,7 @@ export type Database = {
         Args: {
           p_blocks: Json
           p_confirm_clear?: boolean
-          p_description?: string | null
+          p_description?: string
           p_expected_updated_at: string
           p_revision_id: string
           p_title?: string

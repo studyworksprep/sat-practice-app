@@ -119,7 +119,7 @@ async function writeRevisionBlocks(
     p_confirm_clear: rows.length === 0 && formData.get('confirm_clear') === 'yes',
     p_revision_id: revisionId,
     p_blocks: rows,
-    ...(metadata ? { p_title: metadata.title, p_description: metadata.description } : {}),
+    ...(metadata ? { p_title: metadata.title, p_description: metadata.description ?? undefined } : {}),
   });
   if (error?.code === 'PT409') return actionFail(STALE_DRAFT);
   if (error) return actionFail(`Draft not saved: ${error.message}`);

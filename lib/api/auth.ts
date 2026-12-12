@@ -79,8 +79,9 @@ export interface ServiceRoleContext extends AuthContext {
 // nav (layout: auth + profile + first_name; page: auth + profile);
 // now it's 2. The cache scope is per-request, so no cross-user leak.
 const getUserAndProfile = cache(async (): Promise<AuthContext> => {
-  const supabase = await createClient();
-  const requestHeaders = await headers();
+  // A cancelled prefetch may enter Next's after-response phase while
+  // the client is initializing. Capture request data before yielding.
+  const [requestHeaders, supabase] = await Promise.all([headers(), createClient()]);
   const { user, error: userErr } = await readRequestUser(supabase, requestHeaders.get(SESSION_CHECK_HEADER));
 
   if (userErr) {
