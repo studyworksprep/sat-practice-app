@@ -41,7 +41,7 @@ import { satResults } from '@/lib/marketing/results';
 // Screenshot filenames in /public/screenshots that back this deck:
 //   manager-team-roster.png     — team dashboard (all tutors + stats)
 //   manager-tutor-activity.png  — one tutor's training profile
-//   manager-roster-reports.png  — student performance by tutor
+//   score-report-introview.png  — reused; the score report tutors share
 //   teacher-dashboard-1.png     — reused; what tutors see per student
 //   teacher-student-detail-2a.png — reused; weighted mastery view
 //
@@ -90,8 +90,8 @@ const slides = [
   {
     content: (
       <SlideScreenshot
-        src="/screenshots/manager-roster-reports.png"
-        alt="Roster reports: student results by tutor"
+        src="/screenshots/score-report-introview.png"
+        alt="Score report: section scores, results by area, and top opportunities"
         title="The Same Reports Your Tutors Will Share With Students"
         description="These are the reports your tutors will use in every session: section scores, results for each area, and a ranked list of what to work on next. When new tutors train on these reports with real questions and real scores, they finish onboarding already comfortable with the tools they'll use every day."
       />

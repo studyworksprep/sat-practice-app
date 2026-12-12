@@ -179,11 +179,6 @@ const TUTOR_SHOTS: Shot[] = [
     filename: 'manager-tutor-activity.png',
     path: `/tutor/teachers/${DEMO_TUTOR_ID}`,
   },
-  {
-    filename: 'manager-roster-reports.png',
-    path: '/tutor/performance',
-    scrollTo: 'top',
-  },
 ];
 
 // NOTE: score-report-introview.png and score-report-bestview.png
