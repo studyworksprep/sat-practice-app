@@ -2,7 +2,7 @@
 // as the signed-in caller, using the same scope rules as test completion.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Tables } from '../types/database';
-import { fetchAll } from '../api/paginate.ts';
+import { fetchAllCounted } from '../api/paginate.ts';
 import { plansActAssignmentScope, satisfiesActAssignmentScope } from '../practice/act-assignment-scope.ts';
 
 export interface TestCopy {
@@ -61,13 +61,13 @@ export async function loadTestProgress(supabase: SupabaseClient<Database>, copie
       const forms = [...new Set(batch.map(c => formId(c)!))];
       const statuses = [...new Set(batch.map(c => c.completedAt ? 'completed' : 'in_progress'))];
       const order = [{ column: 'finished_at', ascending: false }, { column: 'id' }];
-      const attempts = await fetchAll<TestAttempt>(() => {
+      const attempts = await fetchAllCounted<TestAttempt>(selectOptions => {
         const query = type === 'act'
           ? supabase.from('act_practice_test_attempts')
-              .select('id, user_id, source_test, status, finished_at, format, sections')
+              .select('id, user_id, source_test, status, finished_at, format, sections', selectOptions)
               .in('source_test', forms).in('user_id', students).in('status', statuses)
           : supabase.from('practice_test_attempts_v2')
-              .select('id, user_id, practice_test_id, status, finished_at')
+              .select('id, user_id, practice_test_id, status, finished_at', selectOptions)
               .in('practice_test_id', forms).in('user_id', students).in('status', statuses);
         if (statuses.includes('in_progress')) return query;
         const earliest = batch.reduce((a, b) => Date.parse(a.assignedAt) < Date.parse(b.assignedAt) ? a : b);

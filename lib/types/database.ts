@@ -6003,6 +6003,17 @@ export type Database = {
         Args: { target_student_id: string }
         Returns: boolean
       }
+      tutor_assignment_page: {
+        Args: {
+          p_as_of: string
+          p_page: number
+          p_search: string
+          p_section: string
+          p_sort: string
+          p_teacher_id: string
+        }
+        Returns: Json
+      }
       unmark_lesson_covered: {
         Args: { p_lesson: string; p_student: string }
         Returns: Json

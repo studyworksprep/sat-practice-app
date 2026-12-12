@@ -78,7 +78,9 @@ export async function loadTutorDashboard(tutorId: string): Promise<TutorDashboar
       targetScore: st.target_sat_score,
       satTestDate: st.sat_test_date,
     })))
-      .then((r) => ({ ...r, signalsUnavailable: false }))
+      .then(({ signals, lateAssignments, unavailable }) => ({
+        signals, lateAssignments, signalsUnavailable: unavailable.plans || unavailable.assignments || unavailable.activity,
+      }))
       .catch((error) => {
         console.error('Tutor dashboard signals load failed', error);
         return { signals: [] as StudentSignals[], lateAssignments: 0, signalsUnavailable: true };
@@ -95,6 +97,19 @@ export interface SignalStudent {
   satTestDate: string | null;
 }
 
+// PostgREST resolves database failures to { error }, while a cancelled
+// or unavailable transport can reject. Preserve every independent result.
+async function readSignal<T>(name: string, query: PromiseLike<{ data: T | null; error: unknown }>) {
+  try {
+    const { data, error } = await query;
+    if (error || data == null) throw error ?? new Error('Missing data');
+    return { data, unavailable: false };
+  } catch {
+    console.error('Tutor signal unavailable', name);
+    return { data: null, unavailable: true };
+  }
+}
+
 /** Per-student signals for a roster: plan adherence, this tutor's open
  *  and overdue work, last practice, test date and latest SAT practice
  *  score. Shared by the dashboard and the roster. RLS-scoped reads. */
@@ -102,38 +117,39 @@ export async function loadStudentSignals(
   supabase: TypedSupabaseClient,
   tutorId: string,
   students: SignalStudent[],
-): Promise<{ signals: StudentSignals[]; lateAssignments: number; scoresUnavailable: boolean }> {
+): Promise<{ signals: StudentSignals[]; lateAssignments: number; unavailable: { plans: boolean; assignments: boolean; activity: boolean; scores: boolean } }> {
   const ids = students.map((s) => s.id);
-  if (ids.length === 0) return { signals: [], lateAssignments: 0, scoresUnavailable: false };
+  if (ids.length === 0) return { signals: [], lateAssignments: 0, unavailable: { plans: false, assignments: false, activity: false, scores: false } };
   const since = new Date(Date.now() - ACTIVITY_LOOKBACK_DAYS * 86_400_000).toISOString();
 
   const [plans, assignments, sessions, tests] = await Promise.all([
-    supabase.from('study_plans')
+    readSignal('plans', supabase.from('study_plans')
       .select('student_id, test_type, test_date, plan_tasks(status, scheduled_date)')
-      .in('student_id', ids).eq('status', 'active'),
-    supabase.from('assignments_v2')
+      .in('student_id', ids).eq('status', 'active')),
+    readSignal('assignments', supabase.from('assignments_v2')
       .select('due_date, archived_at, assignment_students_v2(student_id, completed_at, reviewed_at)')
       .eq('teacher_id', tutorId)
       .is('deleted_at', null)
-      .is('archived_at', null),
+      .is('archived_at', null)),
     // Newest first, so the first row per student is their last activity.
-    supabase.from('practice_sessions')
+    readSignal('activity', supabase.from('practice_sessions')
       .select('user_id, last_activity_at')
       .in('user_id', ids)
       .gte('last_activity_at', since)
       .order('last_activity_at', { ascending: false })
-      .limit(2000),
-    supabase.from('practice_test_attempts_v2')
+      .limit(2000)),
+    readSignal('scores', supabase.from('practice_test_attempts_v2')
       .select('user_id, composite_score, finished_at')
       .in('user_id', ids)
       .eq('status', 'completed')
       .not('composite_score', 'is', null)
       .order('finished_at', { ascending: false })
-      .limit(500),
+      .limit(500)),
   ]);
-  for (const r of [plans, assignments, sessions]) if (r.error) throw r.error;
-  // A missing SAT score must not suppress a student's overdue work or plan alerts.
-  if (tests.error) console.error('Latest practice scores unavailable', tests.error.message);
+  const unavailable = {
+    plans: plans.unavailable, assignments: assignments.unavailable,
+    activity: sessions.unavailable, scores: tests.unavailable,
+  };
 
   const today = new Date().toISOString().slice(0, 10);
   const planByStudent = new Map<string, { behind: boolean; overdue: number; testDate: string | null }>();
@@ -184,5 +200,5 @@ export async function loadStudentSignals(
       goalScore: st.targetScore,
     };
   });
-  return { signals, lateAssignments, scoresUnavailable: Boolean(tests.error) };
+  return { signals, lateAssignments, unavailable };
 }

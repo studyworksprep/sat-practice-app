@@ -1,24 +1,9 @@
 // Roster-wide performance aggregation for /tutor/performance.
 //
-// Calls two SQL RPCs (get_roster_skill_performance,
-// get_roster_weekly_trend) defined in
-// 20240101000033_roster_performance_rpcs.sql so the per-skill
-// aggregation + weekly trend bucketing happen DB-side. Earlier
-// versions of this loader fanned out chunked attempts queries
-// and aggregated in JS — that worked but cost real network +
-// CPU on bigger rosters (~10s on a 200-student manager). The
-// RPCs return ~30 + ~13 rows total instead of tens of thousands
-// of attempt rows.
-//
-// RLS still applies inside the RPCs (SECURITY INVOKER), so the
-// caller's roster ids are the only gate on whose data the RPC
-// sees. We pull rosterIds from student_practice_stats (also
-// RLS-scoped) before calling.
-//
-// The cohort student table on the page reads from profiles
-// directly so it can include archived students (the
-// student_practice_stats view excludes them); same RLS-via-
-// can_view scope applies. The Roster page uses the same shape.
+// The SAT skill heatmap has its own minimum sample size. The participation
+// tiles and volume chart use all SAT and ACT practice attempts in the
+// same rolling 30 days. Both aggregates apply the caller's row policies.
+// Archived students stay in the cohort table only.
 
 import { buildArchiveSummary } from '@/lib/practice/superscore';
 
@@ -46,7 +31,7 @@ export async function loadRosterPerformance(supabase) {
     .eq('role', 'student');
   if (profileErr) throw profileErr;
 
-  const rosterIds = (profileRows ?? []).map((p) => p.id).filter(Boolean);
+  const rosterIds = (profileRows ?? []).filter(p => p.is_active !== false).map((p) => p.id).filter(Boolean);
   const profileIds = (profileRows ?? []).map((p) => p.id).filter(Boolean);
 
   if (rosterIds.length === 0 && profileIds.length === 0) {
@@ -66,9 +51,8 @@ export async function loadRosterPerformance(supabase) {
   //    score lookups feed buildArchiveSummary for every student
   //    in the cohort, so a tutor sees the same starting / final
   //    summary they'd see on the per-student detail page.
-  const sinceIso = new Date(
-    Date.now() - PERFORMANCE_WINDOW_DAYS * 24 * 60 * 60 * 1000,
-  ).toISOString();
+  const until = new Date();
+  const sinceIso = new Date(until.getTime() - PERFORMANCE_WINDOW_DAYS * 86_400_000).toISOString();
 
   const [
     { data: skillRows, error: skillErr },
@@ -87,9 +71,9 @@ export async function loadRosterPerformance(supabase) {
         })
       : Promise.resolve({ data: [], error: null }),
     rosterIds.length > 0
-      ? supabase.rpc('get_roster_weekly_trend', {
+      ? supabase.rpc('get_roster_activity', {
           p_roster: rosterIds,
-          p_num_weeks: NUM_WEEKS,
+          p_until: until.toISOString(),
         })
       : Promise.resolve({ data: [], error: null }),
     // Per-skill mastery movement (§4.4): roster-average delta over
@@ -195,31 +179,15 @@ export async function loadRosterPerformance(supabase) {
     };
   });
 
-  const trend = (trendRows ?? []).map((r) => ({
+  const trend = rosterIds.length === 0 ? emptyTrend() : (trendRows ?? []).map((r) => ({
     startIso: r.start_iso,
     endIso: r.end_iso,
     attempts: Number(r.attempts ?? 0),
     correct: Number(r.correct ?? 0),
-    accuracy: r.accuracy == null ? null : Number(r.accuracy),
+    accuracy: Number(r.attempts) > 0 ? Number(r.correct) / Number(r.attempts) : null,
   }));
-
-  // Aggregate counts for the stats strip. The RPCs already
-  // gated on min-attempts + publish status, so totalAttempts
-  // here matches the heatmap-eligible total — different from
-  // the raw attempts row count, which is what we want for the
-  // user-facing card label.
-  const totalAttempts = skills.reduce((sum, sk) => sum + sk.attempts, 0);
-  const studentsWithActivity = trend.reduce(
-    (s, w) => s + (w.attempts > 0 ? 1 : 0),
-    0,
-  ) > 0
-    // We don't have distinct-student counts from the RPC; fall
-    // back to "any roster member with attempts in any week" as
-    // a proxy. Cheap and close enough for the stats strip; the
-    // skill heatmap's per-skill students_touched is the
-    // authoritative count where it matters.
-    ? rosterIds.length
-    : 0;
+  const totalAttempts = trend.reduce((sum, week) => sum + week.attempts, 0);
+  const studentsWithActivity = Number(trendRows?.[0]?.students_with_activity ?? 0);
 
   return {
     rosterSize: rosterIds.length,
@@ -240,7 +208,7 @@ function emptyTrend() {
   const now = Date.now();
   for (let i = 0; i < NUM_WEEKS; i += 1) {
     const endMs = now - (NUM_WEEKS - 1 - i) * 7 * 24 * 60 * 60 * 1000;
-    const startMs = endMs - 7 * 24 * 60 * 60 * 1000;
+    const startMs = Math.max(now - PERFORMANCE_WINDOW_DAYS * 86_400_000, endMs - 7 * 86_400_000);
     out.push({
       startIso: new Date(startMs).toISOString(),
       endIso: new Date(endMs).toISOString(),

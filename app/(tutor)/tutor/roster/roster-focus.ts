@@ -2,12 +2,29 @@
 // Plain module (no 'use client') so the Server Component page can
 // validate ?focus= against FOCUS_KEYS. The tiles live in RosterFocus.tsx.
 
-import { daysSince, daysUntil, IDLE_DAYS, TEST_SOON_DAYS } from '@/lib/tutor/dashboard-attention';
+import { daysSince, daysUntil, IDLE_DAYS, TEST_SOON_DAYS } from '../../../../lib/tutor/dashboard-attention.ts';
 import type { RosterStudent } from './RosterInteractive';
 
 export type Focus = 'behind' | 'overdue' | 'idle' | 'testSoon' | 'needsSub';
 
 export const FOCUS_KEYS: readonly Focus[] = ['behind', 'overdue', 'idle', 'testSoon', 'needsSub'];
+
+export type RosterUnavailable = {
+  plans: boolean; planDetails: boolean; assignments: boolean;
+  activity: boolean; scores: boolean; access: boolean;
+};
+
+export function unavailableFocus(missing: RosterUnavailable): Focus[] {
+  return FOCUS_KEYS.filter(key => {
+    switch (key) {
+      case 'behind':
+      case 'testSoon': return missing.plans;
+      case 'overdue': return missing.assignments;
+      case 'idle': return missing.activity;
+      case 'needsSub': return missing.access;
+    }
+  });
+}
 
 export function matchesFocus(st: RosterStudent, focus: Focus, nowMs: number): boolean {
   const sig = st.signals;

@@ -38,7 +38,7 @@ import { QuickEditModal } from './QuickEditModal';
 import { removeStudentFromRoster } from './membership-actions';
 import { updateStudentProfile } from './actions';
 import { FocusTiles, focusLabel } from './RosterFocus';
-import { matchesFocus, type Focus } from './roster-focus';
+import { matchesFocus, unavailableFocus, type RosterUnavailable, type Focus } from './roster-focus';
 import s from './Roster.module.css';
 
 interface PlanInfo { status: string; label: string; line: string; overdueCount: number }
@@ -134,12 +134,13 @@ function nameOf(st: RosterStudent): string {
   return [st.firstName, st.lastName].filter(Boolean).join(' ') || st.email || '—';
 }
 
-export function RosterInteractive({ students, canEdit, showFoundations = false, nowMs, initialFocus = null }: {
+export function RosterInteractive({ students, unavailable, canEdit, showFoundations = false, nowMs, initialFocus = null }: {
   students: RosterStudent[];
   canEdit: boolean;
   showFoundations?: boolean;
   nowMs: number;
   initialFocus?: Focus | null;
+  unavailable: RosterUnavailable;
 }) {
   const [query, setQuery] = useState('');
   const [focus, setFocus] = useState<Focus | null>(initialFocus);
@@ -157,7 +158,10 @@ export function RosterInteractive({ students, canEdit, showFoundations = false, 
   const term = query.trim().toLowerCase();
 
   const activeStudents = useMemo(() => students.filter((st) => st.isActive), [students]);
-  const focusOn = showPast ? null : focus;
+  const router = useRouter();
+  const [retrying, startRetry] = useTransition();
+  const missing = unavailableFocus(unavailable);
+  const focusOn = showPast || (focus && missing.includes(focus)) ? null : focus;
 
   const view = useMemo(() => {
     const rows = students
@@ -171,7 +175,18 @@ export function RosterInteractive({ students, canEdit, showFoundations = false, 
   return (
     <>
       {!showPast && activeCount > 0 && (
-        <FocusTiles students={activeStudents} focus={focus} onFocus={setFocus} nowMs={nowMs} />
+        <>
+          {Object.values(unavailable).some(Boolean) && (
+            <p role="status" className={s.warn}>
+              Some roster data is unavailable.{' '}
+              {focus && missing.includes(focus) && 'The selected filter is paused. '}
+              <button type="button" className={s.focusChip} disabled={retrying} onClick={() => startRetry(() => router.refresh())}>
+                {retrying ? 'Retrying…' : 'Retry'}
+              </button>
+            </p>
+          )}
+          <FocusTiles students={activeStudents} focus={focusOn} onFocus={setFocus} nowMs={nowMs} unavailable={missing} />
+        </>
       )}
       <div className={s.toolbar}>
         <label className={s.srOnly} htmlFor="roster-search">Search students</label>
@@ -222,7 +237,7 @@ export function RosterInteractive({ students, canEdit, showFoundations = false, 
       ) : showPast ? (
         <ArchivedTable students={view} canEdit={canEdit} />
       ) : (
-        <ActiveTable students={view} canEdit={canEdit} onEdit={setEditing} showFoundations={showFoundations} nowMs={nowMs} />
+        <ActiveTable unavailable={unavailable} students={view} canEdit={canEdit} onEdit={setEditing} showFoundations={showFoundations} nowMs={nowMs} />
       )}
 
       {editing && <QuickEditModal student={editing} onClose={() => setEditing(null)} />}
@@ -232,7 +247,8 @@ export function RosterInteractive({ students, canEdit, showFoundations = false, 
 
 // ──────────────────────────────────────────────────────────────
 
-function ActiveTable({ students, canEdit, onEdit, showFoundations, nowMs }: {
+function ActiveTable({ students, canEdit, onEdit, showFoundations, nowMs, unavailable }: {
+  unavailable: RosterUnavailable;
   students: RosterStudent[];
   canEdit: boolean;
   onEdit: (st: RosterStudent) => void;
@@ -276,13 +292,13 @@ function ActiveTable({ students, canEdit, onEdit, showFoundations, nowMs }: {
                   </div>
                 </div>
               </td>
-              <td className={`${s.td} ${s.nowrap}`}><LastActive at={st.signals?.lastActiveAt ?? null} known={st.signals != null} nowMs={nowMs} /></td>
-              <td className={s.td}><PlanCell st={st} /></td>
+              <td className={`${s.td} ${s.nowrap}`}>{unavailable.activity ? 'Unavailable' : <LastActive at={st.signals?.lastActiveAt ?? null} known={st.signals != null} nowMs={nowMs} />}</td>
+              <td className={s.td}>{unavailable.planDetails ? 'Unavailable' : <PlanCell st={st} />}</td>
               <td className={`${s.tdNum} ${s.nowrap}`}>
-                <ScoreCell score={st.signals?.latestScore ?? null} goal={st.targetScore} />
+                {unavailable.scores ? 'Unavailable' : <ScoreCell score={st.signals?.latestScore ?? null} goal={st.targetScore} />}
               </td>
-              <td className={`${s.td} ${s.nowrap}`}><TestCell date={st.signals?.testDate ?? null} nowMs={nowMs} /></td>
-              <td className={`${s.td} ${s.nowrap}`}><AssignmentsCell signals={st.signals ?? null} /></td>
+              <td className={`${s.td} ${s.nowrap}`}>{unavailable.plans ? 'Unavailable' : <TestCell date={st.signals?.testDate ?? null} nowMs={nowMs} />}</td>
+              <td className={`${s.td} ${s.nowrap}`}>{unavailable.assignments ? 'Unavailable' : <AssignmentsCell signals={st.signals ?? null} />}</td>
               {showFoundations && (
                 <td className={s.td}>
                   {st.foundations

@@ -74,7 +74,7 @@ function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-export function buildAttention(students: readonly StudentSignals[], nowMs: number): AttentionRow[] {
+export function buildAttention(students: readonly StudentSignals[], nowMs: number, unavailable?: { plans: boolean; activity: boolean }): AttentionRow[] {
   const rows: AttentionRow[] = [];
   for (const st of students) {
     const reasons: AttentionRow['reasons'] = [];
@@ -93,10 +93,10 @@ export function buildAttention(students: readonly StudentSignals[], nowMs: numbe
       weight += 30 + Math.min(st.overdueAssignments, 20);
     }
     const idle = daysSince(st.lastActiveAt, nowMs);
-    if (idle == null) {
+    if (idle == null && !unavailable?.activity) {
       reasons.push({ kind: 'idle', label: `No practice in ${ACTIVITY_LOOKBACK_DAYS}+ days`, tone: 'warn' });
       weight += 20 + ACTIVITY_LOOKBACK_DAYS / 3;
-    } else if (idle >= IDLE_DAYS) {
+    } else if (idle != null && idle >= IDLE_DAYS) {
       reasons.push({ kind: 'idle', label: `No practice in ${idle} days`, tone: 'warn' });
       weight += 20 + Math.min(idle, ACTIVITY_LOOKBACK_DAYS) / 3;
     }
@@ -108,7 +108,7 @@ export function buildAttention(students: readonly StudentSignals[], nowMs: numbe
       reasons.push({ kind: 'testSoon', label: untilTest === 0 ? 'Test today' : `Test in ${plural(untilTest, 'day')}`, tone: 'info' });
       weight += 10; // a near test makes the same gap more urgent
     }
-    if (!st.hasPlan) reasons.push({ kind: 'noPlan', label: 'No study plan', tone: 'info' });
+    if (!unavailable?.plans && !st.hasPlan) reasons.push({ kind: 'noPlan', label: 'No study plan', tone: 'info' });
 
     rows.push({ student: st, reasons, weight });
   }
