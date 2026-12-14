@@ -197,6 +197,9 @@ begin
 end;
 $$;
 reset role;
+
+\ir dashboard-attribution.sql
+
 do $$
 begin
   assert not has_function_privilege('anon', 'get_act_student_dashboard_stats(uuid,timestamptz,timestamptz)', 'execute'),

@@ -300,8 +300,10 @@ async function loadAssignmentsData(supabase, userId) {
     attemptQuestionIds.length
       ? supabase
           .from('attempts')
-          .select('question_id, is_correct, created_at')
+          .select('question_id, is_correct, created_at, context_id')
           .eq('user_id', userId)
+          .eq('context_type', 'assignment')
+          .neq('source', 'test_sim')
           .in('question_id', attemptQuestionIds)
           .order('created_at', { ascending: true })
       : Promise.resolve({ data: [] }),
@@ -326,14 +328,11 @@ async function loadAssignmentsData(supabase, userId) {
     (questionsRes ?? []).map((q) => [q.id, q.difficulty]),
   );
 
-  const firstAttemptByQid = new Map();
+  const firstAttemptByPair = new Map();
   for (const a of attemptsRes ?? []) {
-    const key = v2ByLegacy.get(a.question_id) ?? a.question_id;
-    if (!firstAttemptByQid.has(key)) {
-      firstAttemptByQid.set(key, a);
-    }
+    const key = `${a.context_id}:${v2ByLegacy.get(a.question_id) ?? a.question_id}`;
+    if (!firstAttemptByPair.has(key)) firstAttemptByPair.set(key, a);
   }
-  const attemptedSet = new Set(firstAttemptByQid.keys());
 
   const latestSessionByAssignment = new Map();
   for (const sess of sessionsRes ?? []) {
@@ -354,12 +353,13 @@ async function loadAssignmentsData(supabase, userId) {
     if (r.assignment_type === 'questions') {
       const qs = Array.isArray(r.question_ids) ? r.question_ids : [];
       r.total_count = qs.length;
-      r.done_count = qs.filter((qid) => attemptedSet.has(qid)).length;
+      r.done_count = 0;
 
       const buckets = { 1: { correct: 0, total: 0 }, 2: { correct: 0, total: 0 }, 3: { correct: 0, total: 0 } };
       for (const qid of qs) {
-        const attempt = firstAttemptByQid.get(qid);
+        const attempt = firstAttemptByPair.get(`${r.id}:${qid}`);
         if (!attempt) continue;
+        r.done_count += 1;
         const d = difficultyById.get(qid);
         const key = d === 1 || d === 2 || d === 3 ? d : 3;
         buckets[key].total += 1;

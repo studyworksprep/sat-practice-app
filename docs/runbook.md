@@ -184,8 +184,9 @@ continues to determine which student/metadata rows a tutor can see.
 
 `get_dashboard_recent_accuracy` replaces the dashboard's two capped recent
 history downloads with counts for at most 20 completed sessions and ten
-completed assignments. Session cards retain the latest answer after the
-session's creation time; assignment cards retain the latest answer overall.
+completed assignments. Session cards retain the latest answer in that
+session. Assignment cards use the latest answer linked to that assignment.
+Unlinked historical ACT rows retain a date-based fallback.
 Unlike the old globally capped history slices, older displayed work keeps
 its accuracy even when unrelated newer answers exceed the row limit.
 The function is restricted to the student's own items and is not a tutor
@@ -799,3 +800,32 @@ Operations:
   an error where the key is a placeholder. Rotating the key ends any
   open sessions; staff start again. `tests/e2e/act-as.teacher.spec.ts`
   covers the walk.
+
+## SAT and ACT answer attribution
+
+> Verified against development schema on 2026-12-14. Check migration status before deploying.
+
+Apply `20261214212840_practice_session_attribution.sql` first and
+`20261214212914_dashboard_attempt_attribution.sql` second, before releasing
+the new app. Verify the columns, both unique indexes, session validation
+triggers and dashboard function on the target. Regenerate database types.
+The first migration preserves the existing assignment removal rules and
+allows older clients to write during rollout. No history is backfilled.
+
+- A runner save uses the owning practice session, student and question.
+  The session has at most one saved response per item. In regular practice
+  the first answer stands. A timed ACT section permits changes to its own answer.
+- Reports about an assignment may combine multiple sessions within the same
+  assignment. Automatic completion checks answers from the current session.
+  Deliberate partial submission remains a separate action.
+- A session link can be null on a historical answer. Keep known assignment
+  links. Older ACT rows with no context or session use the previous time window.
+  Never reassign ambiguous history or guess a missing answer.
+- To verify, open assignments A and B with a shared item. Save different
+  choices and durations. Check resume, completed status, both reports and
+  the dashboard. Repeat with separate practice and a timed ACT section.
+  Use synthetic accounts. Check failed saves and duplicate-key errors.
+- If verification fails, stop the rollout and revert the application. Keep
+  the additive columns and recorded links. Prior builds lack session
+  attribution, so suspend overlapping work until the corrected version is
+  ready. Reconcile any disputed scores separately from the rollback.

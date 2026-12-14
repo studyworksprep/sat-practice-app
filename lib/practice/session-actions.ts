@@ -17,6 +17,7 @@
 
 'use server';
 
+import { sessionAttemptFilter } from '@/lib/practice/attempt-scope';
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { invalidatePracticeSessions, invalidatePracticeTests } from './invalidate';
@@ -191,6 +192,10 @@ export async function submitAnswer(
   }
   const sessionFloor = session.created_at ?? '1970-01-01T00:00:00Z';
 
+  const assignmentId = sessionCriteria(session.filter_criteria)?.assignment_id;
+  const scope = sessionAttemptFilter(session.id, isAct ? 'act' : 'sat', assignmentId);
+  const attribution = { practice_session_id: session.id, ...deriveAttemptContext(session) };
+
   let isCorrect = false;
   let questionType: QuestionType = 'mcq';
   let correctOptionIdOut: string | null = null;
@@ -204,9 +209,8 @@ export async function submitAnswer(
     if (!selectedOptionId) {
       return actionFail('Please select an option before submitting.');
     }
-    // Grade lookup, rationale fetch, and the first-attempt check all
-    // key off questionId alone — run them concurrently.
-    const [grade, { data: questionRow }, { data: existing }] = await Promise.all([
+    // Grade and load the first answer for this specific session in parallel.
+    const [grade, { data: questionRow }, { data: existing, error: lookupError }] = await Promise.all([
       gradeActMcq(supabase, questionId, String(selectedOptionId)),
       supabase
         .from('act_questions')
@@ -218,11 +222,13 @@ export async function submitAnswer(
         .select('id')
         .eq('user_id', user.id)
         .eq('question_id', questionId)
+        .or(scope)
         .gte('created_at', sessionFloor)
         .order('created_at', { ascending: true })
         .limit(1)
         .maybeSingle(),
     ]);
+    if (lookupError) return actionFail('Could not check previous answers. Please retry.');
     isCorrect = grade.isCorrect;
     correctOptionIdOut = grade.correctOptionId;
 
@@ -235,6 +241,7 @@ export async function submitAnswer(
     if (!existing) {
       const { error: insertErr } = await supabase.from('act_attempts').insert({
         user_id: user.id,
+        ...attribution,
         question_id: questionId,
         selected_option_id: String(selectedOptionId),
         is_correct: isCorrect,
@@ -242,6 +249,7 @@ export async function submitAnswer(
         time_spent_ms: timeSpentMs > 0 ? timeSpentMs : null,
       });
       if (insertErr) {
+        if (insertErr.code === '23505') return actionFail('Another tab saved this answer. Reload to see it.');
         return actionFail(`Failed to record attempt: ${insertErr.message}`);
       }
 
@@ -305,10 +313,8 @@ export async function submitAnswer(
     }
   } else {
     // SAT path. Look up the question from v2 — question_type +
-    // rationale_html + correct_answer (jsonb) all live on the single
-    // row. The first-attempt-wins check needs only questionId, so it
-    // runs concurrently with the question fetch.
-    const [{ data: question }, { data: existing }] = await Promise.all([
+    // rationale_html + correct_answer (jsonb) all live on the single row.
+    const [{ data: question }, { data: existing, error: lookupError }] = await Promise.all([
       supabase
         .from('questions_v2')
         .select('question_type, rationale_html, correct_answer')
@@ -319,11 +325,13 @@ export async function submitAnswer(
         .select('id')
         .eq('user_id', user.id)
         .eq('question_id', questionId)
+        .or(scope)
         .gte('created_at', sessionFloor)
         .order('created_at', { ascending: true })
         .limit(1)
         .maybeSingle(),
     ]);
+    if (lookupError) return actionFail('Could not check previous answers. Please retry.');
     if (!question) return actionFail('Question not found');
 
     const isSpr = question.question_type === 'spr';
@@ -350,16 +358,14 @@ export async function submitAnswer(
     // First-attempt-wins inside the session window (checked above,
     // concurrently with the question fetch).
     if (!existing) {
-      const attemptContext = deriveAttemptContext(session);
       const { error: insertErr } = await supabase.from('attempts').insert({
         user_id: user.id,
+        ...attribution,
         question_id: questionId,
         is_correct: isCorrect,
         selected_option_id: null,
         response_text: isSpr ? responseText : String(selectedOptionId),
         source: 'practice',
-        context_type: attemptContext.context_type,
-        context_id: attemptContext.context_id,
         // §3.2 hint usage. Only set when hints were used — mastery
         // (get_skill_mastery_asof) half-weights hint-assisted
         // corrects, and a null response_json means unassisted.
@@ -367,6 +373,7 @@ export async function submitAnswer(
         time_spent_ms: timeSpentMs > 0 ? timeSpentMs : null,
       });
       if (insertErr) {
+        if (insertErr.code === '23505') return actionFail('Another tab saved this answer. Reload to see it.');
         return actionFail(`Failed to record attempt: ${insertErr.message}`);
       }
 
@@ -405,12 +412,11 @@ export async function submitAnswer(
   // after() keeps the same semantics but runs it once the response
   // has been sent.
   {
-    const assignmentId = sessionCriteria(session.filter_criteria)?.assignment_id;
     if (assignmentId) {
       after(async () => {
         try {
           await markAssignmentCompletedIfDone(
-            supabase, user.id, assignmentId, sessionFloor, isAct ? 'act_attempts' : 'attempts',
+            supabase, user.id, assignmentId, sessionFloor, scope, isAct ? 'act_attempts' : 'attempts',
           );
         } catch {
           // Swallow — the student's attempt is recorded either way.
@@ -987,7 +993,7 @@ export async function injectEasierQuestion(
 //
 // "Completed" = the student has at least one attempt against every
 // question in the assignment's question_ids, made within the current
-// assignment-attempt window (created_at >= sessionFloor). Order-
+// session, using its ID and a bounded fallback for older records. Order-
 // independent, so skipping around or returning later both work
 // correctly.
 //
@@ -1023,6 +1029,7 @@ async function markAssignmentCompletedIfDone(
   userId: string,
   assignmentId: string,
   sessionFloor: string,
+  scope: string,
   // Which bank the assignment's question_ids live in: SAT
   // `attempts` (questions_v2 ids) or ACT `act_attempts`
   // (act_questions ids). The ids never collide, so the table is
@@ -1056,6 +1063,7 @@ async function markAssignmentCompletedIfDone(
     .select('question_id')
     .eq('user_id', userId)
     .in('question_id', questionIds)
+    .or(scope)
     .gte('created_at', sessionFloor);
 
   const distinct = new Set(

@@ -13,7 +13,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
-import { belongsToActSession } from '@/lib/practice-test/act-report';
+import { actAssignmentFilter, belongsToAssignment } from '@/lib/practice/assignment-attempt';
 import { sectionLabel } from '@/lib/practice/act-taxonomy';
 import { actAssignmentScopeLabel } from '@/lib/practice/act-assignment-scope';
 import { isLateAssignment } from '@/lib/tutor/nav-badges';
@@ -97,21 +97,20 @@ export default async function TutorAssignmentDetailPage({ params }) {
   // Only answers linked to this assignment count, after its issue date.
   const assignmentFloor = assignment.created_at ?? '1970-01-01T00:00:00Z';
 
-  // Two parallel reads: per-student attempts (latest wins for the
-  // correctness flag) and the question metadata so the Questions
-  // section below can show display_code + skill + per-question
-  // cohort accuracy. Skipped when the assignment has no question
-  // pool (lesson / practice-test types).
+  // Load a single set of candidates for the roster. Legacy ACT and
+  // simulation rows are resolved against the student's own session below.
+  const attempts = attemptQuestionIds.length && studentIds.length
+    ? supabase.from(isAct ? 'act_attempts' : 'attempts')
+        .select('user_id, question_id, is_correct, created_at, source, context_type, context_id, practice_session_id')
+        .in('user_id', studentIds)
+        .in('question_id', attemptQuestionIds)
+        .gte('created_at', assignmentFloor)
+        .order('created_at', { ascending: false })
+    : null;
   const [attemptRowsRes, questionMetaRes, sessionRowsRes, lessonBlocksRes, lessonProgressRes, actFormRowsRes, testFor] = await Promise.all([
-    attemptQuestionIds.length > 0 && studentIds.length > 0
-      ? supabase
-          .from(isAct ? 'act_attempts' : 'attempts')
-          .select('user_id, question_id, is_correct, created_at, source')
-          .in('user_id', studentIds)
-          .in('question_id', attemptQuestionIds)
-          .match(isAct ? {} : { context_type: 'assignment', context_id: assignmentId })
-          .gte('created_at', assignmentFloor)
-          .order('created_at', { ascending: false })
+    attempts
+      ? isAct ? attempts.or(actAssignmentFilter(assignment.id))
+        : attempts.match({ context_type: 'assignment', context_id: assignment.id })
       : Promise.resolve({ data: [] }),
     questionIds.length > 0
       ? (isAct
@@ -211,10 +210,9 @@ export default async function TutorAssignmentDetailPage({ params }) {
   const firstAttemptByPair = new Map();
   for (let i = attemptRows.length - 1; i >= 0; i -= 1) {
     const r = attemptRows[i];
-    if (isAct) {
-      const session = reportSessionByUser.get(r.user_id);
-      if (!belongsToActSession(r.source, session?.id, session?.filter_criteria?.source === 'test_sim')) continue;
-    }
+    const session = reportSessionByUser.get(r.user_id);
+    const simulatedSession = session?.filter_criteria?.source === 'test_sim' ? session.id : null;
+    if (!belongsToAssignment(r, assignment.id, isAct, simulatedSession)) continue;
     const qKey = v2ByLegacy.get(r.question_id) ?? r.question_id;
     const key = `${r.user_id}::${qKey}`;
     if (!firstAttemptByPair.has(key)) firstAttemptByPair.set(key, r);

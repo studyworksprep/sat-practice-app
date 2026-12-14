@@ -11,6 +11,7 @@
 // is just a mode filter and a URL prefix, so the cost of a small
 // duplicate page is lower than the cost of a premature abstraction.
 
+import { matchesSessionAttempt } from '@/lib/practice/attempt-scope';
 import { redirect } from 'next/navigation';
 import { ActionLink } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
@@ -60,7 +61,7 @@ export default async function TutorTrainingHistoryPage() {
   if (allQuestionIds.length > 0) {
     const { data } = await supabase
       .from('attempts')
-      .select('question_id, is_correct, created_at')
+      .select('question_id, is_correct, created_at, practice_session_id, context_type, context_id, source')
       .eq('user_id', user.id)
       .in('question_id', allQuestionIds)
       .gte('created_at', oldestCreatedAt)
@@ -190,6 +191,7 @@ function buildRow(session, allAttempts) {
   for (const a of allAttempts) {
     if (!qidSet.has(a.question_id)) continue;
     if (a.created_at < session.created_at) continue;
+    if (!matchesSessionAttempt(a, session.id, 'sat', session.filter_criteria?.assignment_id)) continue;
     if (!firstByQid.has(a.question_id)) firstByQid.set(a.question_id, a);
   }
 

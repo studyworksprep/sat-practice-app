@@ -17,6 +17,16 @@ settings or live policies were inspected.
 | 3 | Current ability to restore data and files is unmeasured | Dated isolated restore, measured loss window and elapsed time against agreed targets |
 | 4 | Several history checks run separately from standard CI | Reproducible isolated setup and a recorded pass for the affected changes |
 
+### Implementation update, 2026-12-14
+
+The session attribution change addresses findings 1a and 1b for new work.
+[Save and completion tests](../lib/practice/session-attribution.test.mjs) reproduce
+both opening orders, the missing item in a partial assignment, a retry, separate
+practice and a timed ACT edit. [SQL checks](../tests/sql/practice-session-attribution.sql)
+cover removal order, identity validation and duplicates. Follow the
+[release checks](runbook.md#sat-and-act-answer-attribution) before closing the
+findings. Historical ACT answers without a reliable origin remain ambiguous.
+
 ## 1. Authorization and student isolation
 
 **Evidence.** [The SQL fixture](../tests/sql/visibility-rls.sql) compares six

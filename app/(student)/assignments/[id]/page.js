@@ -34,7 +34,7 @@ import { satisfiesActAssignmentScope, actAssignmentScopeLabel } from '@/lib/prac
 
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
-import { belongsToActSession } from '@/lib/practice-test/act-report';
+import { actAssignmentFilter, belongsToAssignment } from '@/lib/practice/assignment-attempt';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
 import { formatDate, isPastDueDate, parseLocalOrIso } from '@/lib/formatters';
 import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
@@ -160,6 +160,14 @@ export default async function AssignmentDetailPage({ params }) {
         ? { allIds: questionIds, v2ByLegacy: new Map() }
         : await expandToAttemptIds(supabase, questionIds);
       const assignmentFloor = assignment.created_at ?? '1970-01-01T00:00:00Z';
+      const simulatedSession = latestSession?.filter_criteria?.source === 'test_sim' ? latestSession.id : null;
+      const attempts = supabase
+        .from(isAct ? 'act_attempts' : 'attempts')
+        .select('question_id, is_correct, created_at, source, context_type, context_id, practice_session_id')
+        .eq('user_id', user.id)
+        .in('question_id', attemptQuestionIds)
+        .gte('created_at', assignmentFloor)
+        .order('created_at', { ascending: false });
       const [qRes, aRes] = await Promise.all([
         isAct
           ? supabase
@@ -170,19 +178,13 @@ export default async function AssignmentDetailPage({ params }) {
               .from('questions_v2')
               .select('id, domain_name, skill_name, difficulty')
               .in('id', questionIds),
-        supabase
-          .from(isAct ? 'act_attempts' : 'attempts')
-          .select('question_id, is_correct, created_at, source')
-          .eq('user_id', user.id)
-          .in('question_id', attemptQuestionIds)
-          .match(isAct ? {} : { context_type: 'assignment', context_id: assignment.id })
-          .gte('created_at', assignmentFloor)
-          .order('created_at', { ascending: false }),
+        isAct ? attempts.or(actAssignmentFilter(assignment.id))
+          : attempts.match({ context_type: 'assignment', context_id: assignment.id }),
       ]);
       const byId = new Map((qRes.data ?? []).map((q) => [q.id, q]));
       const latestByQ = new Map();
       for (const a of aRes.data ?? []) {
-        if (isAct && !belongsToActSession(a.source, latestSession?.id, latestSession?.filter_criteria?.source === 'test_sim')) continue;
+        if (!belongsToAssignment(a, assignment.id, isAct, simulatedSession)) continue;
         const key = v2ByLegacy.get(a.question_id) ?? a.question_id;
         if (!latestByQ.has(key)) latestByQ.set(key, a);
       }

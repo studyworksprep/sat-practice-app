@@ -16,6 +16,8 @@ import Link from 'next/link';
 import { ActionLink } from '@/lib/ui/ActionLink';
 import { requireUser } from '@/lib/api/auth';
 import { fetchAll } from '@/lib/supabase/fetchAll';
+import { matchesSessionAttempt } from '@/lib/practice/attempt-scope';
+import { belongsToAssignment } from '@/lib/practice/assignment-attempt';
 import { buildWeakQueue } from '@/lib/practice/weak-queue';
 import { StudyCountdown } from '@/lib/practice/StudyCountdown';
 import { formatDate, isPastDueDate } from '@/lib/formatters';
@@ -149,7 +151,10 @@ export default async function TutorTrainingDashboardPage() {
       return aDue - bDue;
     })
     .slice(0, 5);
-  const completedAssignments = allAssignments.filter((a) => a.student_completed_at);
+  const completedAssignments = allAssignments
+    .filter((a) => a.student_completed_at)
+    .sort((a, b) => Date.parse(b.student_completed_at) - Date.parse(a.student_completed_at))
+    .slice(0, RECENT_FINISHED_PER_TYPE);
 
   // Single attempts read scoped to relevant question ids (for the
   // "recently finished" accuracy lines on session/assignment cards).
@@ -167,16 +172,18 @@ export default async function TutorTrainingDashboardPage() {
     ? await fetchAll((from, to) =>
         supabase
           .from('attempts')
-          .select('question_id, is_correct, created_at')
+          .select('question_id, is_correct, created_at, source, practice_session_id, context_type, context_id')
           .eq('user_id', user.id)
           .in('question_id', allQids)
+          .order('created_at')
+          .order('id')
           .range(from, to),
       )
     : [];
 
   // Latest assignment-linked session per assignment id — same
   // pattern as the student dashboard.
-  const completedAssignmentIds = completedAssignments.slice(0, RECENT_FINISHED_PER_TYPE).map((a) => a.id);
+  const completedAssignmentIds = completedAssignments.map((a) => a.id);
   const { data: assignmentSessionRows } = completedAssignmentIds.length > 0
     ? await supabase
         .from('practice_sessions')
@@ -204,7 +211,7 @@ export default async function TutorTrainingDashboardPage() {
     const firstByQid = new Map();
     for (const a of recentAttemptsRaw ?? []) {
       if (!qidSet.has(a.question_id)) continue;
-      if (a.created_at < sess.created_at) continue;
+      if (a.created_at < sess.created_at || !matchesSessionAttempt(a, sess.id, 'sat')) continue;
       if (!firstByQid.has(a.question_id)) firstByQid.set(a.question_id, a);
     }
     let attemptCorrect = 0;
@@ -252,14 +259,14 @@ export default async function TutorTrainingDashboardPage() {
       href: `/practice/test/attempt/${t.id}/results`,
     });
   }
-  for (const a of completedAssignments.slice(0, RECENT_FINISHED_PER_TYPE)) {
+  for (const a of completedAssignments) {
     const sessionId = latestSessionByAssignment.get(a.id) ?? null;
     let metric = 'Completed';
     if (a.assignment_type === 'questions' && Array.isArray(a.question_ids)) {
       const qidSet = new Set(a.question_ids);
       const firstByQid = new Map();
       for (const at of recentAttemptsRaw ?? []) {
-        if (!qidSet.has(at.question_id)) continue;
+        if (!qidSet.has(at.question_id) || !belongsToAssignment(at, a.id, false)) continue;
         if (!firstByQid.has(at.question_id)) firstByQid.set(at.question_id, at);
       }
       let assCorrect = 0;

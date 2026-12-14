@@ -1,3 +1,5 @@
+import type { AttemptIdentity } from '../../../../lib/practice/attempt-scope.ts';
+import { belongsToAssignment } from '../../../../lib/practice/assignment-attempt.ts';
 import { isUuid } from '../../../../lib/act-as/core.ts';
 import { fetchAllCounted } from '../../../../lib/api/paginate.ts';
 import { loadTestProgress, type TestProgress } from '../../../../lib/tutor/assignment-tests.ts';
@@ -73,7 +75,7 @@ async function loadActAttempts(supabase: TypedSupabaseClient, questionsByStudent
   for (let i = 0; i < filters.length; i += concurrency) {
     const results = await Promise.all(filters.slice(i, i + concurrency).map(filter =>
       fetchAllCounted(selectOptions => supabase.from('act_attempts')
-        .select('user_id, question_id, is_correct, created_at', selectOptions)
+        .select('user_id, question_id, is_correct, created_at, source, context_type, context_id, practice_session_id', selectOptions)
         .or(filter), { order: chronological })));
     for (const batch of results) for (const attempt of batch) attempts.push(attempt);
   }
@@ -92,11 +94,11 @@ async function loadVisibleCards(supabase: TypedSupabaseClient, teacherId: string
       .eq('teacher_id', teacherId).is('deleted_at', null)
       .in('id', rows.map((row) => row.id)).throwOnError() : { data: [] },
     satIds.length ? fetchAllCounted(selectOptions => supabase.from('attempts')
-      .select('context_id, user_id, question_id, is_correct, created_at', selectOptions)
+      .select('context_id, context_type, user_id, question_id, is_correct, created_at, source', selectOptions)
       .eq('context_type', 'assignment').in('context_id', satIds),
     { order: chronological }) : [],
     sessionRows.length ? fetchAllCounted(selectOptions => supabase.from('practice_sessions')
-      .select('id, created_at, user_id, assignment_id:filter_criteria->>assignment_id', selectOptions)
+      .select('id, created_at, user_id, assignment_id:filter_criteria->>assignment_id, source:filter_criteria->>source', selectOptions)
       .in('user_id', [...new Set(sessionRows.map((row) => row.single.studentId))])
       .in('filter_criteria->>assignment_id', sessionRows.map((row) => row.id))
       // A session for an assignment cannot predate it. The date bound is
@@ -131,16 +133,18 @@ async function loadVisibleCards(supabase: TypedSupabaseClient, teacherId: string
     loadActAttempts(supabase, actQuestionsByStudent),
   ]);
 
-  // Each question occurs in exactly one batch per student, so each
-  // key's attempts are chronological even when ACT batches run apart.
-  type Attempt = Pick<Tables<'attempts'>, 'user_id' | 'question_id' | 'created_at' | 'is_correct'> & { context_id?: string | null };
+  // Keep the banks separate. ACT's legacy window and simulation source
+  // are checked alongside explicit assignment context at the card below.
+  // Each question occurs in one batch per student, in chronological order.
+  type Attempt = Pick<Tables<'attempts'>, 'user_id' | 'question_id' | 'created_at' | 'is_correct'> & AttemptIdentity;
   const attemptsByQuestion = new Map<string, Attempt[]>();
-  const allAttempts: Attempt[] = [...satAttempts, ...actAttempts];
-  for (const attempt of allAttempts) {
-    const key = `${attempt.context_id ?? 'act'}:${attempt.user_id}:${attempt.question_id}`;
-    const attempts = attemptsByQuestion.get(key);
-    if (attempts) attempts.push(attempt);
-    else attemptsByQuestion.set(key, [attempt]);
+  for (const [bank, rows] of [['sat', satAttempts], ['act', actAttempts]] as const) {
+    for (const attempt of rows) {
+      const key = `${bank}:${attempt.user_id}:${attempt.question_id}`;
+      const attempts = attemptsByQuestion.get(key);
+      if (attempts) attempts.push(attempt);
+      else attemptsByQuestion.set(key, [attempt]);
+    }
   }
 
   type Card = AssignmentSummary & (typeof details.data)[number] & {
@@ -155,13 +159,17 @@ async function loadVisibleCards(supabase: TypedSupabaseClient, teacherId: string
       const uid = row.single.studentId;
       const session = sessionByPair.get(`${row.id}:${uid}`);
       const isAct = row.test_type === 'act';
-      const since = isAct ? session?.created_at : row.created_at;
+      const simulation = session?.source === 'test_sim' ? session.id : null;
       const questions = hasQuestions(row) ? detail.question_ids ?? [] : [];
       let done = 0;
       let correct = 0;
       for (const id of questions) {
-        const attempts = attemptsByQuestion.get(`${isAct ? 'act' : row.id}:${uid}:${id}`);
-        const first = attempts?.find((attempt) => !since || attempt.created_at >= since);
+        const attempts = attemptsByQuestion.get(`${isAct ? 'act' : 'sat'}:${uid}:${id}`);
+        const first = attempts?.find((attempt) => {
+          if (!belongsToAssignment(attempt, row.id, isAct, simulation)) return false;
+          const since = isAct && attempt.context_type == null ? session?.created_at : row.created_at;
+          return !since || attempt.created_at >= since;
+        });
         if (first) {
           done += 1;
           if (first.is_correct) correct += 1;

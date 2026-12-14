@@ -70,9 +70,8 @@ export default async function TutorTrainingAssignmentDetailPage({ params }) {
   // For questions-type assignments, load per-question status from
   // attempts (latest attempt wins for correctness).
   //
-  // Floor: any attempt by this trainee on the assignment's questions
-  // at-or-after the assignment's created_at counts, regardless of
-  // context. Mirrors the student detail page and the tutor preview.
+  // The same question can appear in several assignments and in
+  // independent training. Only this assignment's answers count.
   let questionRows = null;
   if (assignment.assignment_type === 'questions') {
     const questionIds = Array.isArray(assignment.question_ids) ? assignment.question_ids : [];
@@ -93,6 +92,9 @@ export default async function TutorTrainingAssignmentDetailPage({ params }) {
           .from('attempts')
           .select('question_id, is_correct, created_at')
           .eq('user_id', user.id)
+          .eq('context_type', 'assignment')
+          .eq('context_id', assignment.id)
+          .neq('source', 'test_sim')
           .in('question_id', attemptQuestionIds)
           .gte('created_at', assignmentFloor)
           .order('created_at', { ascending: false }),

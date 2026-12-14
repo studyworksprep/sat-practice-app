@@ -188,23 +188,22 @@ function makeEmptyVM(questionId: string): QuestionVM {
   };
 }
 
-/** Load the last attempt for one (user, ACT question) pair, optionally
- *  bounded by an assignment-session start timestamp. Mirrors the SAT
- *  loader's lastAttempt logic but reads `act_attempts` instead of
- *  `attempts`. */
+type AttemptScope = { since: string; filter: string };
+
+/** Scope pre-fill before ordering and limiting, including for tutor training. */
 export async function loadActLastAttempt(
   supabase: SB,
   userId: string,
   questionId: string,
-  since: string | null,
+  scope: AttemptScope,
 ): Promise<ActAttemptRow | null> {
-  let q = supabase
+  const { data } = await supabase
     .from('act_attempts')
     .select('id, question_id, selected_option_id, is_correct, created_at')
     .eq('user_id', userId)
-    .eq('question_id', questionId);
-  if (since) q = q.gte('created_at', since);
-  const { data } = await q
+    .eq('question_id', questionId)
+    .gte('created_at', scope.since)
+    .or(scope.filter)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -218,7 +217,7 @@ export async function loadActSessionAttempts(
   supabase: SB,
   userId: string,
   questionIds: string[],
-  since: string | null,
+  scope: AttemptScope | null,
 ): Promise<Array<{ question_id: string; is_correct: boolean; created_at: string }>> {
   if (questionIds.length === 0) return [];
   let q = supabase
@@ -226,7 +225,7 @@ export async function loadActSessionAttempts(
     .select('question_id, is_correct, created_at')
     .eq('user_id', userId)
     .in('question_id', questionIds);
-  if (since) q = q.gte('created_at', since);
+  if (scope) q = q.gte('created_at', scope.since).or(scope.filter);
   const { data } = await q.order('created_at', { ascending: false });
   return (data ?? []) as Array<{ question_id: string; is_correct: boolean; created_at: string }>;
 }

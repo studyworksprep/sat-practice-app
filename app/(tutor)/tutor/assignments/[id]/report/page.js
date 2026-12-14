@@ -23,6 +23,7 @@ import { requireUser } from '@/lib/api/auth';
 import { QUESTION_STATS_ROLES } from '@/lib/practice/question-stats';
 import { applyWatermark } from '@/lib/content/watermark';
 import { extractMcqCorrectId, formatSprCorrect } from '@/lib/practice/correct-answer';
+import { belongsToAssignment } from '@/lib/practice/assignment-attempt';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
 import { inferLayoutMode } from '@/lib/ui/question-layout';
 import { loadQuestionNotesByQuestion } from '@/lib/practice/load-question-notes';
@@ -164,7 +165,7 @@ export default async function TutorAssignmentGroupReportPage({ params }) {
     studentIds.length > 0 && attemptQuestionIds.length > 0
       ? supabase
           .from('attempts')
-          .select('user_id, question_id, is_correct, created_at')
+          .select('user_id, question_id, is_correct, created_at, source, context_type, context_id')
           .in('user_id', studentIds)
           .in('question_id', attemptQuestionIds)
           .eq('context_type', 'assignment')
@@ -174,12 +175,33 @@ export default async function TutorAssignmentGroupReportPage({ params }) {
       : Promise.resolve({ data: [] }),
   ]);
 
+  // Only consult session metadata for students with simulated answers.
+  // An ordinary submission and a simulation must not share credit.
+  const simulations = new Map();
+  const candidates = [...new Set((attemptRows ?? [])
+    .filter(row => row.source === 'test_sim').map(row => row.user_id))];
+  if (candidates.length) {
+    const { data: sessions, error } = await supabase.from('practice_sessions')
+      .select('id, user_id, source:filter_criteria->>source')
+      .eq('filter_criteria->>assignment_id', assignment.id)
+      .eq('status', 'completed')
+      .in('user_id', candidates)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    for (const session of sessions ?? []) {
+      if (!simulations.has(session.user_id)) {
+        simulations.set(session.user_id, session.source === 'test_sim' ? session.id : null);
+      }
+    }
+  }
+
   // First in-window attempt per (student, question) wins. attempts
   // returned ascending so the first .set hit is the earliest. Both
   // sides (assignment qids and attempt qids) get normalized through
   // v2ByLegacy so v1- and v2-era ids line up on the same key.
   const firstByPair = new Map();
   for (const a of attemptRows ?? []) {
+    if (!belongsToAssignment(a, assignment.id, false, simulations.get(a.user_id))) continue;
     const qKey = v2ByLegacy.get(a.question_id) ?? a.question_id;
     const key = `${a.user_id}::${qKey}`;
     if (!firstByPair.has(key)) firstByPair.set(key, a);
