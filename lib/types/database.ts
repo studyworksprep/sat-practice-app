@@ -1935,6 +1935,49 @@ export type Database = {
           },
         ]
       }
+      lesson_pack_act_questions: {
+        Row: {
+          added_at: string
+          pack_id: string
+          position: number
+          question_id: string
+        }
+        Insert: {
+          added_at?: string
+          pack_id: string
+          position: number
+          question_id: string
+        }
+        Update: {
+          added_at?: string
+          pack_id?: string
+          position?: number
+          question_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_pack_act_questions_pack_id_fkey"
+            columns: ["pack_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_pack_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_pack_act_questions_pack_id_fkey"
+            columns: ["pack_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_packs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_pack_act_questions_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "act_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_pack_questions: {
         Row: {
           added_at: string
@@ -1959,6 +2002,13 @@ export type Database = {
             foreignKeyName: "lesson_pack_questions_pack_id_fkey"
             columns: ["pack_id"]
             isOneToOne: false
+            referencedRelation: "lesson_pack_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_pack_questions_pack_id_fkey"
+            columns: ["pack_id"]
+            isOneToOne: false
             referencedRelation: "lesson_packs"
             referencedColumns: ["id"]
           },
@@ -1978,6 +2028,7 @@ export type Database = {
           id: string
           name: string
           teacher_id: string
+          test_type: string
           updated_at: string
         }
         Insert: {
@@ -1986,6 +2037,7 @@ export type Database = {
           id?: string
           name: string
           teacher_id: string
+          test_type?: string
           updated_at?: string
         }
         Update: {
@@ -1994,6 +2046,7 @@ export type Database = {
           id?: string
           name?: string
           teacher_id?: string
+          test_type?: string
           updated_at?: string
         }
         Relationships: [
@@ -5360,6 +5413,55 @@ export type Database = {
           },
         ]
       }
+      lesson_pack_items: {
+        Row: {
+          added_at: string | null
+          is_available: boolean | null
+          pack_id: string | null
+          position: number | null
+          question_id: string | null
+          test_type: string | null
+        }
+        Relationships: []
+      }
+      lesson_pack_overview: {
+        Row: {
+          assignment_count: number | null
+          available_count: number | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          last_assigned_at: string | null
+          name: string | null
+          question_count: number | null
+          teacher_id: string | null
+          test_type: string | null
+          updated_at: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_packs_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_packs_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_packs_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "student_practice_stats"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       profile_cards: {
         Row: {
           first_name: string | null
@@ -5447,6 +5549,14 @@ export type Database = {
       edit_study_plan: {
         Args: { p_edit: Json; p_plan_id: string }
         Returns: number
+      }
+      lesson_pack_add_questions: {
+        Args: { p_pack_id: string; p_question_ids: string[] }
+        Returns: string[]
+      }
+      lesson_pack_set_order: {
+        Args: { p_pack_id: string; p_question_ids: string[] }
+        Returns: undefined
       }
       write_study_plan_draft: {
         Args: {

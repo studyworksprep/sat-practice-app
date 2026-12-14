@@ -96,6 +96,14 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: dashboard-test-only
 
+      - name: Lesson pack writes, single-test rule and ownership
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/lesson-packs.sql
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: dashboard-test-only
+
       - name: Official score domain permissions
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/official-score-domains.sql
         env:

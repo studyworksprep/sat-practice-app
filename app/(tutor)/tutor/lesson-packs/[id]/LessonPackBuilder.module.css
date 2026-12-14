@@ -578,3 +578,204 @@
   color: var(--fg2);
   font-variant-numeric: tabular-nums;
 }
+
+/* =============================================================
+   2026-12 rebuild: SAT/ACT switch, clickable rows, full-question
+   preview, save state, undo banner, pack arrange bar.
+============================================================= */
+
+/* ---------- Header toolbar ---------- */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+.toolbarSpacer { flex: 1; }
+.toolbarHint { font-size: 12px; color: var(--fg3); }
+.saveState {
+  font-size: 12px;
+  color: var(--fg3);
+  font-variant-numeric: tabular-nums;
+}
+.assignedNote {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fg3);
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 1px;
+  background: var(--border-strong);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.segmented button {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  color: var(--fg2);
+  background: var(--bg-white);
+  border: none;
+  cursor: pointer;
+}
+.segmented button:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: -2px; }
+.segmented button:disabled { cursor: not-allowed; color: var(--fg3); background: var(--color-slate-50); }
+.segmented .segOn,
+.segmented .segOn:disabled { background: var(--color-app-primary); color: var(--color-white); }
+
+.assignBtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-white);
+  background: var(--color-app-accent);
+  border: 1px solid var(--color-app-accent);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.assignBtn:hover { background: var(--color-app-accent-hover); }
+.assignBtnOff,
+.assignBtnOff:hover {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: var(--color-app-accent);
+}
+
+/* ---------- Banners (error, undo, unavailable) ---------- */
+
+.banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--fg1);
+  background: var(--color-slate-50);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.banner > span:first-child { flex: 1; min-width: 200px; }
+.banner[data-tone='error'] {
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+  font-weight: 600;
+}
+.banner[data-tone='warn'] {
+  margin: 8px 8px 0;
+  border-style: dashed;
+  border-color: var(--color-danger);
+}
+.bannerBtn,
+.linkBtn {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  color: var(--color-app-accent);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* ---------- Rows ---------- */
+
+/* The whole row body opens the preview. */
+button.rowMeta {
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+button.rowMeta:focus-visible { outline: 2px solid var(--color-app-accent); outline-offset: 2px; }
+button.rowMeta:hover .code { text-decoration: underline; }
+.disclosure { color: var(--fg3); font-size: 12px; }
+.code { font-family: inherit; }
+
+.row[data-added] { background: var(--color-slate-50); }
+.row[data-unavailable] { border-style: dashed; border-color: var(--color-danger); }
+.rowList[data-busy] { opacity: 0.6; transition: opacity var(--dur-fast) var(--ease-std); }
+
+.unavailableBadge {
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border-radius: var(--radius-pill);
+}
+
+.inPackBtn,
+.moveBtn {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  white-space: nowrap;
+  color: var(--fg2);
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.inPackBtn { color: var(--color-success); }
+.inPackBtn:hover:not(:disabled),
+.moveBtn:hover:not(:disabled) { border-color: var(--color-app-accent); color: var(--color-app-accent); }
+.inPackBtn:disabled,
+.moveBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+.moveBtn { padding: 4px 7px; }
+
+/* ---------- Pack arrange bar ---------- */
+
+.packBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--color-slate-50);
+}
+.mix { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------- Full-question preview ---------- */
+
+.preview {
+  max-height: min(70vh, 640px);
+  padding: 8px 10px 12px;
+  border-style: solid;
+  background: var(--bg-white);
+}
+.previewBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.pagination { flex-wrap: wrap; }
+
+@media (max-width: 560px) {
+  .rowMain { flex-wrap: wrap; }
+  .rowActions { margin-left: auto; }
+  .select { max-width: 100%; }
+}

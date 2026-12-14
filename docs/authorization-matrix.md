@@ -95,7 +95,7 @@ Runs on every matched request. Detected: session refresh only.
 | `app/(tutor)/tutor/assignments/new/catalog-actions.ts` | `loadActCatalog` | requireRole[admin|manager|teacher] |
 | `app/(tutor)/tutor/assignments/new/template-actions.ts` | `deleteAssignmentTemplate` | requireRole[admin|manager|teacher] |
 | `app/(tutor)/tutor/dashboard/notification-actions.ts` | `openTutorNotification` | requireRole[admin|manager|teacher] |
-| `app/(tutor)/tutor/lesson-packs/actions.ts` | `createPack`, `renamePack`, `deletePack`, `addQuestionToPack`, `removeQuestionFromPack`, `reorderPackQuestions`, `searchQuestions`, `listDomainsAndSkills`, `listConceptTags` | requireUser + rateLimit |
+| `app/(tutor)/tutor/lesson-packs/actions.ts` | `createPack`, `renamePack`, `deletePack`, `duplicatePack`, `setPackTestType`, `addQuestionsToPack`, `removeQuestionsFromPack`, `reorderPackQuestions`, `restoreQuestionsToPack`, `searchQuestions`, `getQuestionPreview` | requireRole[admin|manager|teacher] + assertWriter + rateLimit |
 | `app/(tutor)/tutor/lessons/actions.ts` | `createNewLessonDraft`, `proposeLessonEdit` | requireRole[manager|teacher] + assertWriter |
 | `app/(tutor)/tutor/lessons/drafts/[revisionId]/actions.ts` | `updateRevisionMetadata`, `saveRevisionBlocks`, `saveRevisionDraft`, `addRevisionTopic`, `removeRevisionTopic`, `addRevisionTechnique`, `removeRevisionTechnique`, `deleteRevision`, `submitRevision`, `submitRevisionFromBuilder` | requireRole[manager|teacher] + assertWriter |
 | `app/(tutor)/tutor/roster/actions.ts` | `updateStudentProfile` | requireRole[admin|manager|teacher] + requireServiceRole |

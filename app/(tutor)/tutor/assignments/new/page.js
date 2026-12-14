@@ -79,7 +79,6 @@ export default async function NewAssignmentPage({ searchParams }) {
     { data: taxonomyRows },
     { data: practiceTests },
     { data: lessonPacksRaw },
-    { data: lessonPackQuestionRows },
     { data: teacherJunctions },
     lessonCatalog,
     { data: templateRows },
@@ -105,20 +104,16 @@ export default async function NewAssignmentPage({ searchParams }) {
       .eq('is_published', true)
       .is('deleted_at', null)
       .order('name', { ascending: true }),
-    // Lesson packs owned by this teacher. RLS on lesson_packs is
-    // owner-only, so we don't need an explicit teacher_id filter,
-    // but adding it lets admins (who can see every pack) still get
-    // an empty list here rather than a cross-tutor menu.
+    // Lesson packs owned by this teacher, with their assignable
+    // question counts, from the lesson_pack_overview rollup (one
+    // query; it used to be a packs read plus a junction scan
+    // bucketed here). RLS is owner-or-admin; the explicit teacher_id
+    // filter keeps admins from seeing a cross-tutor menu.
     supabase
-      .from('lesson_packs')
-      .select('id, name, updated_at')
+      .from('lesson_pack_overview')
+      .select('id, name, test_type, available_count')
       .eq('teacher_id', user.id)
       .order('updated_at', { ascending: false }),
-    // One bulk junction query so we can show each pack's question
-    // count in the picker without N+1.
-    supabase
-      .from('lesson_pack_questions')
-      .select('pack_id'),
     // Embed the teacher profile through the FK so the Trainees
     // picker fills from this one query instead of a junction read
     // followed by a second profiles IN-lookup.
@@ -138,22 +133,23 @@ export default async function NewAssignmentPage({ searchParams }) {
     actCatalogRequest,
   ]);
 
-  // Bucket junction rows by pack id so the picker shows "12
-  // questions" next to each option.
-  const countByPack = new Map();
-  for (const r of lessonPackQuestionRows ?? []) {
-    countByPack.set(r.pack_id, (countByPack.get(r.pack_id) ?? 0) + 1);
-  }
   const lessonPacks = (lessonPacksRaw ?? [])
     .map((p) => ({
       id: p.id,
       name: p.name,
-      questionCount: countByPack.get(p.id) ?? 0,
+      testType: p.test_type === 'act' ? 'act' : 'sat',
+      // Only questions that are still available get assigned, so
+      // that is the count the picker shows.
+      questionCount: p.available_count ?? 0,
     }))
-    // Empty packs aren't assignable (server action would reject
-    // them too), so drop them from the picker entirely rather than
-    // letting a tutor pick one and bounce off a validation error.
+    // Packs with nothing assignable are left out (the server action
+    // would reject them too).
     .filter((p) => p.questionCount > 0);
+
+  // "Assign" on a pack links here with ?pack=<id>: open on the Lesson
+  // pack type with that pack (and its test) already chosen.
+  const packParam = typeof params.pack === 'string' ? params.pack : null;
+  const initialPack = lessonPacks.find((p) => p.id === packParam) ?? null;
 
   // Teacher rows arrive embedded on the junction query. profiles
   // RLS via can_view(id) covers the manager → teacher path; the
@@ -290,7 +286,8 @@ export default async function NewAssignmentPage({ searchParams }) {
         // client-side navigation (e.g. picking a template). Keying
         // by the prefill source forces a remount whenever the
         // recipe changes.
-        key={templateParam ?? fromStudentParam ?? 'blank'}
+        key={templateParam ?? fromStudentParam ?? initialPack?.id ?? 'blank'}
+        initialPack={initialPack}
         students={students}
         teachers={teachers}
         domains={domains}

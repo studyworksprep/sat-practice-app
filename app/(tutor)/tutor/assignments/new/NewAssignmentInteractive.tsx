@@ -48,7 +48,7 @@ import { InfoTip } from '@/lib/ui/InfoTip';
 import styles from './NewAssignmentInteractive.module.css';
 
 type PracticeTestOption = { id: string; label: string };
-type LessonPackOption = { id: string; name: string; questionCount: number };
+type LessonPackOption = { id: string; name: string; questionCount: number; testType: 'sat' | 'act' };
 type AssignmentType = 'questions' | 'practice_test' | 'lesson' | 'lesson_pack';
 
 /** Server-resolved one-click prefill (§4.3): a template or a
@@ -75,6 +75,8 @@ interface Props {
   domains: DomainTaxonomy[];
   practiceTests: PracticeTestOption[];
   lessonPacks: LessonPackOption[];
+  /** Set when the form is opened from a pack's Assign button. */
+  initialPack?: LessonPackOption | null;
   lessons?: LessonCatalogItem[];
   templates?: TemplateOption[];
   initialActCatalog?: ActAssignmentCatalog | null;
@@ -90,7 +92,7 @@ const TYPE_OPTIONS: Array<{ value: AssignmentType; label: string; act: boolean }
   { value: 'questions', label: 'Questions', act: true },
   { value: 'practice_test', label: 'Practice test', act: true },
   { value: 'lesson', label: 'Lesson', act: false },
-  { value: 'lesson_pack', label: 'Lesson pack', act: false },
+  { value: 'lesson_pack', label: 'Lesson pack', act: true },
 ];
 
 const STEP3_TITLE: Record<AssignmentType, string> = {
@@ -126,6 +128,7 @@ export function NewAssignmentInteractive({
   domains,
   practiceTests,
   lessonPacks,
+  initialPack = null,
   lessons = [],
   templates = [],
   initialActCatalog = null,
@@ -149,13 +152,13 @@ export function NewAssignmentInteractive({
   const availableActSections = actForms.find(form => form.sourceTest === actSourceTest)?.sections ?? ACT_SECTIONS;
 
   const hasTeachers = teachers.length > 0;
-  const [assignmentType, setAssignmentType] = useState<AssignmentType>('questions');
+  const [assignmentType, setAssignmentType] = useState<AssignmentType>(initialPack ? 'lesson_pack' : 'questions');
 
-  // Which bank (Phase 4B). ACT offers question sets and practice
-  // tests; lessons and lesson packs are SAT content, so switching to
-  // ACT with one of those selected falls back to a question set.
+  // Which bank (Phase 4B). ACT offers question sets, practice tests
+  // and ACT lesson packs; lessons are SAT content, so switching to
+  // ACT with a lesson selected falls back to a question set.
   const [testType, setTestType] = useState<'sat' | 'act'>(
-    prefill?.testType === 'act' ? 'act' : 'sat',
+    initialPack ? initialPack.testType : prefill?.testType === 'act' ? 'act' : 'sat',
   );
   const [actSelected, setActSelected] = useState<Set<string>>(() => {
     if (prefill?.testType !== 'act') return new Set();
@@ -273,7 +276,9 @@ export function NewAssignmentInteractive({
   const [title, setTitle] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [practiceTestId, setPracticeTestId] = useState('');
-  const [lessonPackId, setLessonPackId] = useState('');
+  const [lessonPackId, setLessonPackId] = useState(initialPack?.id ?? '');
+  // A pack belongs to one test; the picker lists the current test's.
+  const packsForTest = lessonPacks.filter((p) => p.testType === testType);
 
   const visiblePeople = target === 'trainees' ? teachers : students;
   const peopleNoun = target === 'trainees' ? 'trainee' : 'student';
@@ -398,9 +403,11 @@ export function NewAssignmentInteractive({
   const switchTestType = (next: 'sat' | 'act') => {
     setTestType(next);
     if (next === 'act') ensureActCatalog();
-    if (next === 'act' && (assignmentType === 'lesson' || assignmentType === 'lesson_pack')) {
+    if (next === 'act' && assignmentType === 'lesson') {
       setAssignmentType('questions');
     }
+    // The chosen pack belongs to the other test.
+    if (next !== testType) setLessonPackId('');
   };
   const toggleActCategory = (section: string, category: string, subcategory?: string) => {
     const key = actKey(section, category, subcategory);
@@ -628,7 +635,12 @@ export function NewAssignmentInteractive({
                     name="assignment_type"
                     value={t.value}
                     checked={assignmentType === t.value}
-                    onChange={() => setAssignmentType(t.value)}
+                    onChange={() => {
+                      setAssignmentType(t.value);
+                      // Opened on an ACT pack, the ACT catalog was never
+                      // needed; fetch it when another ACT type is chosen.
+                      if (testType === 'act' && t.value !== 'lesson_pack') ensureActCatalog();
+                    }}
                     className={styles.pillInput}
                   />
                   {t.label}
@@ -802,16 +814,16 @@ export function NewAssignmentInteractive({
           )}
 
           {assignmentType === 'lesson_pack' && (
-            lessonPacks.length === 0 ? (
+            packsForTest.length === 0 ? (
               <p className={styles.empty}>
-                You don&apos;t have any lesson packs with questions yet. <Link href="/tutor/lesson-packs">Create one →</Link>
+                You don&apos;t have any {testType.toUpperCase()} lesson packs with questions yet. <Link href="/tutor/lesson-packs">Create one →</Link>
               </p>
             ) : (
               <label className={styles.field}>
                 <span className={styles.fieldLabel}>Pack</span>
                 <select name="lesson_pack_id" className={styles.select} value={lessonPackId} onChange={(e) => setLessonPackId(e.target.value)}>
                   <option value="" disabled>Select a pack…</option>
-                  {lessonPacks.map((p) => (
+                  {packsForTest.map((p) => (
                     <option key={p.id} value={p.id}>{p.name} · {p.questionCount} question{p.questionCount === 1 ? '' : 's'}</option>
                   ))}
                 </select>
