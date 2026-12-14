@@ -13,6 +13,7 @@
 
 'use client';
 
+import { useState } from 'react';
 import { Button } from '@/lib/ui/Button';
 import { useConfirm } from '@/lib/ui/ConfirmDialog';
 import {
@@ -58,7 +59,18 @@ const rowBox = {
   background: 'var(--card)',
 };
 
-export function DesmosBlockEditor({ content, onChange }) {
+// Keep separators visible while typing: normalizing on every keystroke
+// otherwise eats Enter, commas and partial numbers in controlled list fields.
+function ListField({ value, onChange, parse, multiline, ...props }) {
+  const [text, setText] = useState(null);
+  const Field = multiline ? TextAreaField : TextField;
+  return <Field {...props} value={text ?? value} onChange={(raw) => {
+    setText(raw);
+    onChange(parse(raw));
+  }} onBlur={() => setText(null)} />;
+}
+
+export function DesmosBlockEditor({ content, onChange, tutor = false }) {
   const [confirm, confirmDialog] = useConfirm();
   const data = cleanupDesmosContent({
     ...content,
@@ -106,6 +118,24 @@ export function DesmosBlockEditor({ content, onChange }) {
     }
   }
 
+  function changeMode(mode) {
+    if (!tutor || mode !== 'compare_expressions') {
+      patchNested('validation.mode', mode);
+      return;
+    }
+    // A new compare activity needs two expressions. A simple activity
+    // otherwise carries its one-expression cap into this mode.
+    patch({
+      goal: { ...data.goal, type: 'multi_expression', required_count: 2 },
+      validation: {
+        ...data.validation,
+        mode,
+        test_values: data.validation.test_values?.length ? data.validation.test_values : [-2, 0, 2],
+        state_rules: { ...data.validation.state_rules, min_expressions: 2, max_expressions: 2 },
+      },
+    });
+  }
+
   const exprs = data.initial_expressions || [];
   const targetedHints = data.feedback?.targeted_hints || [];
   const attemptHints = data.feedback?.attempt_based_hints || [];
@@ -113,6 +143,7 @@ export function DesmosBlockEditor({ content, onChange }) {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      {!tutor && (<>
       <Section title="Start from a template" hint="Templates replace the whole block. Edit the fields below afterward.">
         <div className={f.row}>
           <Button variant="secondary" size="sm" onClick={() => applyTemplate('enter', 'Enter expression')}>Enter expression</Button>
@@ -133,14 +164,17 @@ export function DesmosBlockEditor({ content, onChange }) {
         <MathTextArea label="Caption (HTML)" value={data.caption_html} onChange={(v) => patch({ caption_html: v })} rows={2} />
       </Section>
 
-      <Section title="Initial expressions" hint="Expressions pre-loaded into the calculator when the slide opens.">
+      </>)}
+      {tutor && data.initial_state ? (
+        <p className={f.formHint}>The captured starting graph takes precedence over the expression list. Remove it to edit the list instead.</p>
+      ) : <Section title="Initial expressions" hint="Expressions pre-loaded into the calculator when the slide opens.">
         {exprs.map((expr, index) => (
           <div key={expr.id || index} style={rowBox}>
-            <TextField label="Expression id" value={expr.id} onChange={(v) => {
+            {!tutor && <TextField label="Expression id" value={expr.id} onChange={(v) => {
               const list = [...exprs];
               list[index] = { ...list[index], id: v };
               patch({ initial_expressions: list });
-            }} />
+            }} />}
             <TextAreaField label="LaTeX" value={expr.latex} onChange={(v) => {
               const list = [...exprs];
               list[index] = { ...list[index], latex: v };
@@ -167,28 +201,34 @@ export function DesmosBlockEditor({ content, onChange }) {
           </div>
         ))}
         <div>
-          <Button variant="secondary" size="sm" onClick={() => patch({ initial_expressions: [...exprs, { id: `expr_${exprs.length + 1}`, latex: '', hidden: false }] })}>
+          <Button variant="secondary" size="sm" onClick={() => patch({ initial_expressions: [...exprs, { id: crypto.randomUUID(), latex: '', hidden: false }] })}>
             + Add expression
           </Button>
         </div>
-      </Section>
+      </Section>}
 
       <Section title="Goal">
         <SelectField label="Goal type" value={data.goal?.type || 'enter_expression'} onChange={(v) => patchNested('goal.type', v)} options={['enter_expression', 'multi_expression']} />
         <NumberField label="Required count" value={data.goal?.required_count ?? 1} onChange={(v) => patchNested('goal.required_count', Number(v || 1))} />
         {data.goal?.type === 'multi_expression' && (
-          <TextField label="Roles (comma-separated)" value={Array.isArray(data.goal?.roles) ? data.goal.roles.join(',') : ''} onChange={(v) => patchNested('goal.roles', parseCommaSeparatedList(v))} />
+          <ListField parse={parseCommaSeparatedList} label="Roles (comma-separated)" value={Array.isArray(data.goal?.roles) ? data.goal.roles.join(',') : ''} onChange={(v) => patchNested('goal.roles', v)} />
         )}
       </Section>
 
       <Section title="Validation">
-        <SelectField label="Mode" value={mode} onChange={(v) => patchNested('validation.mode', v)} options={['normalized', 'equivalent', 'state', 'compare_expressions']} />
+        <SelectField label="Checking method" value={mode} onChange={changeMode}
+          options={[
+            { value: 'normalized', label: 'Match the expression as written' },
+            { value: 'equivalent', label: 'Accept mathematically equivalent expressions' },
+            { value: 'state', label: 'Check expressions and sliders against the rules below' },
+            { value: 'compare_expressions', label: 'Compare two student expressions' },
+          ]} />
         {(mode === 'normalized' || mode === 'equivalent') && (
-          <TextAreaField label="Expected expressions (one per line)" value={(data.validation?.expected || []).join('\n')} onChange={(v) => patchNested('validation.expected', parseLineSeparatedList(v))} rows={3} mono />
+          <ListField multiline parse={parseLineSeparatedList} label="Expected expressions (one per line)" value={(data.validation?.expected || []).join('\n')} onChange={(v) => patchNested('validation.expected', v)} rows={3} mono />
         )}
         {(mode === 'equivalent' || mode === 'compare_expressions') && (
           <>
-            <TextField label="Test values (comma-separated numbers)" value={(data.validation?.test_values || []).join(', ')} onChange={(v) => patchNested('validation.test_values', parseNumberList(v))} />
+            <ListField parse={parseNumberList} label="Test values (comma-separated numbers)" value={(data.validation?.test_values || []).join(', ')} onChange={(v) => patchNested('validation.test_values', v)} />
             <NumberField label="Tolerance" value={data.validation?.tolerance ?? 0.000001} step="0.000001" onChange={(v) => patchNested('validation.tolerance', Number(v || 0.000001))} />
           </>
         )}
@@ -203,13 +243,13 @@ export function DesmosBlockEditor({ content, onChange }) {
           <NumberField label="Max expressions" value={data.validation?.state_rules?.max_expressions ?? ''} onChange={(v) => patchNested('validation.state_rules.max_expressions', Number(v || 0))} />
         </div>
         <CheckboxField label="require_visible_only" checked={data.validation?.state_rules?.require_visible_only} onChange={(c) => patchNested('validation.state_rules.require_visible_only', c)} />
-        <TextField label="must_include_variables (comma-separated)" value={(data.validation?.state_rules?.must_include_variables || []).join(', ')} onChange={(v) => patchNested('validation.state_rules.must_include_variables', parseCommaSeparatedList(v))} />
-        <TextField label="must_not_include_variables (comma-separated)" value={(data.validation?.state_rules?.must_not_include_variables || []).join(', ')} onChange={(v) => patchNested('validation.state_rules.must_not_include_variables', parseCommaSeparatedList(v))} />
-        <TextField label="required_sliders (comma-separated)" value={(data.validation?.state_rules?.required_sliders || []).join(', ')} onChange={(v) => patchNested('validation.state_rules.required_sliders', parseCommaSeparatedList(v))} />
+        <ListField parse={parseCommaSeparatedList} label="must_include_variables (comma-separated)" value={(data.validation?.state_rules?.must_include_variables || []).join(', ')} onChange={(v) => patchNested('validation.state_rules.must_include_variables', v)} />
+        <ListField parse={parseCommaSeparatedList} label="must_not_include_variables (comma-separated)" value={(data.validation?.state_rules?.must_not_include_variables || []).join(', ')} onChange={(v) => patchNested('validation.state_rules.must_not_include_variables', v)} />
+        <ListField parse={parseCommaSeparatedList} label="required_sliders (comma-separated)" value={(data.validation?.state_rules?.required_sliders || []).join(', ')} onChange={(v) => patchNested('validation.state_rules.required_sliders', v)} />
         <CheckboxField label="require_slider_creation" checked={data.validation?.state_rules?.require_slider_creation} onChange={(c) => patchNested('validation.state_rules.require_slider_creation', c)} />
         <CheckboxField label="require_slider_movement" checked={data.validation?.state_rules?.require_slider_movement} onChange={(c) => patchNested('validation.state_rules.require_slider_movement', c)} />
         <CheckboxField label="forbid_default_slider_values_on_submit" checked={data.validation?.state_rules?.forbid_default_slider_values_on_submit} onChange={(c) => patchNested('validation.state_rules.forbid_default_slider_values_on_submit', c)} />
-        <TextAreaField label="slider_initial_values (key: value per line)" value={sliderInitialValuesToText(data.validation?.state_rules?.slider_initial_values || {})} onChange={(v) => patchNested('validation.state_rules.slider_initial_values', parseSliderInitialValuesText(v))} rows={2} mono />
+        <ListField multiline parse={parseSliderInitialValuesText} label="slider_initial_values (key: value per line)" value={sliderInitialValuesToText(data.validation?.state_rules?.slider_initial_values || {})} onChange={(v) => patchNested('validation.state_rules.slider_initial_values', v)} rows={2} mono />
       </Section>
 
       <Section title="Feedback">
@@ -283,7 +323,7 @@ export function DesmosBlockEditor({ content, onChange }) {
         <CheckboxField label="Require success to continue" checked={data.progression?.require_success !== false} onChange={(c) => patchNested('progression.require_success', c)} />
       </Section>
 
-      <Section title="Workflow / context" hint="Only needed for multi-step interactive workflows.">
+      {!tutor && <Section title="Workflow / context" hint="Only needed for multi-step interactive workflows.">
         <TextField label="workflow_id" value={data.workflow_id} onChange={(v) => patch({ workflow_id: v })} />
         <div className={f.grid}>
           <NumberField label="step_index" value={data.step_index ?? ''} onChange={(v) => patch({ step_index: v ? Number(v) : null })} />
@@ -292,6 +332,7 @@ export function DesmosBlockEditor({ content, onChange }) {
         <TextField label="step_label" value={data.step_label} onChange={(v) => patch({ step_label: v })} />
         <CheckboxField label="inherit_from_previous_workflow_desmos" checked={data.inherit_from_previous_workflow_desmos} onChange={(c) => patch({ inherit_from_previous_workflow_desmos: c })} />
       </Section>
+      }
       {confirmDialog}
     </div>
   );

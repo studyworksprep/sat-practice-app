@@ -43,9 +43,11 @@ type Content = { id?: string; validation?: Validation } & Record<string, unknown
 export function DesmosEditor({
   content,
   onChange,
+  tutor = false,
 }: {
   content: Content;
   onChange: (next: Content) => void;
+  tutor?: boolean;
 }) {
   const calcRef = useRef<DesmosCalc | null>(null);
   const [captured, setCaptured] = useState<string[] | null>(null);
@@ -67,7 +69,7 @@ export function DesmosEditor({
 
   function onCalcReady(calc: DesmosCalc | null) {
     calcRef.current = calc;
-    if (!calc) return;
+    if (!calc || tutor) return;
     // Seed the calculator from the current target so capture is
     // iterative — but only if the admin's graph is blank (DesmosPanel
     // may have restored an in-progress graph from localStorage).
@@ -144,35 +146,41 @@ export function DesmosEditor({
     <div style={S.wrap}>
       <section style={S.capture}>
         <div className={f.subhead} style={{ margin: 0 }}>
-          Author by demonstration
+          {tutor ? 'Starting graph and answer target' : 'Author by demonstration'}
         </div>
-        <p className={f.formHint}>
+        {tutor ? (
+          <p className={f.formHint}>
+            Build the graph students should start with, including sliders, and capture it.
+            To set an answer instead, enter only the expressions you want checked and capture the target.
+            Changes in this calculator are not saved until captured.
+          </p>
+        ) : <p className={f.formHint}>
           Build the target graph in the calculator below, then capture it. Capture
           fills <code>validation.expected</code> and the min/max expression counts the
           learner is checked against. Current check mode: <code>{mode}</code>.
-        </p>
+        </p>}
 
-        <div style={S.calcHost}>
+        <div style={DESMOS_API_KEY ? S.calcHost : undefined}>
           {DESMOS_API_KEY ? (
             <DesmosPanel
               isOpen
-              storageKey={`lesson-desmos-author:${blockId}`}
+              storageKey={tutor ? undefined : `lesson-desmos-author:${blockId}`}
               initialState={(content.initial_state as Record<string, unknown>) ?? null}
               initialExpressions={Array.isArray(content.initial_expressions) ? content.initial_expressions : []}
               onCalcReady={onCalcReady}
             />
           ) : (
             <div style={S.noKey}>
-              <strong>Desmos can’t load.</strong> The <code>NEXT_PUBLIC_DESMOS_API_KEY</code>{' '}
+              <strong>Desmos can’t load.</strong> {tutor ? 'You can still edit expressions and checking rules below.' : <>The <code>NEXT_PUBLIC_DESMOS_API_KEY</code>{' '}
               environment variable is not set, so the calculator script initialises without a key
               and refuses to render — in both this editor and the student preview. Set the key in
-              your environment (see <code>.env.example</code>) and reload.
+              your environment (see <code>.env.example</code>) and reload.</>}
             </div>
           )}
         </div>
 
         <div style={S.captureRow}>
-          <Button type="button" variant="primary" size="sm" onClick={captureNow} disabled={!DESMOS_API_KEY}>
+          <Button type="button" variant="primary" size="sm" onClick={captureNow} disabled={!DESMOS_API_KEY || (tutor && mode !== 'normalized' && mode !== 'equivalent')}>
             Capture target state from graph
           </Button>
           <Button type="button" variant="secondary" size="sm" onClick={captureStartingGraph} disabled={!DESMOS_API_KEY}>
@@ -197,7 +205,7 @@ export function DesmosEditor({
         ) : null}
       </section>
 
-      <DesmosBlockEditor content={content} onChange={emit} />
+      <DesmosBlockEditor content={content} onChange={emit} tutor={tutor} />
     </div>
   );
 }

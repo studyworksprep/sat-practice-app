@@ -7,7 +7,8 @@
 
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { withEditedNumericAnswer } from '@/lib/lesson/numeric-check.mjs';
 import { RichTextEditor } from '@/app/(admin)/admin/lessons/[lessonId]/RichTextEditor';
 import { QuestionPicker } from '@/app/(admin)/admin/lessons/[lessonId]/QuestionPicker';
@@ -16,6 +17,11 @@ import { Toggle } from '@/lib/ui/Toggle';
 import { PlusIcon, TrashIcon } from '@/lib/ui/icons';
 import type { Block, Content } from './block-kinds';
 import s from './LessonBuilder.module.css';
+
+const DesmosEditor = dynamic(
+  () => import('@/app/(admin)/admin/lessons/[lessonId]/DesmosEditor').then((module) => module.DesmosEditor),
+  { loading: () => <p className={s.hint}>Loading calculator settings…</p> },
+);
 
 type FormProps = {
   block: Block;
@@ -91,7 +97,7 @@ function VideoForm({ block, onChange }: FormProps) {
   );
 }
 
-function QuickQuestionForm({ block, onChange }: FormProps) {
+function QuickQuestionForm({ block, revision, onChange }: FormProps) {
   const c = block.content;
   const numeric = c.input === 'numeric';
   const beforeEdit = useRef<Content | null>(null);
@@ -167,21 +173,24 @@ function QuickQuestionForm({ block, onChange }: FormProps) {
       </div>
 
       {numeric ? (
-        <label className={s.field}>
-          <span className={s.fieldLabel}>Correct answer</span>
-          <input
-            className={`${s.input} ${s.inputShort}`}
-            type="text"
-            value={String(c.answer ?? '')}
-            placeholder="12.5 or 25/2"
-            onFocus={() => { beforeEdit.current = c; }}
-            onBlur={() => { beforeEdit.current = null; }}
-            onChange={(e) => onChange(withEditedNumericAnswer(c, e.target.value, beforeEdit.current ?? c))}
-          />
-          <span className={s.hint}>
-            A number, decimal or fraction, the way a student would type it. Matching fractions and decimals both count.
-          </span>
-        </label>
+        <>
+          <label className={s.field}>
+            <span className={s.fieldLabel}>Correct answer</span>
+            <input
+              className={`${s.input} ${s.inputShort}`}
+              type="text"
+              value={String(c.answer ?? '')}
+              placeholder="12.5 or 25/2"
+              onFocus={() => { beforeEdit.current = c; }}
+              onBlur={() => { beforeEdit.current = null; }}
+              onChange={(e) => onChange(withEditedNumericAnswer(c, e.target.value, beforeEdit.current ?? c))}
+            />
+            <span className={s.hint}>
+              A number, decimal or fraction, the way a student would type it. Matching fractions and decimals both count.
+            </span>
+          </label>
+          <NumericGrading key={revision} content={c} onChange={onChange} />
+        </>
       ) : (
         <div className={s.field}>
           <span className={s.fieldLabel}>Answer choices</span>
@@ -256,6 +265,60 @@ function QuickQuestionForm({ block, onChange }: FormProps) {
   );
 }
 
+function NumericGrading({ content, onChange }: { content: Content; onChange: (next: Content) => void }) {
+  const [toleranceDraft, setToleranceDraft] = useState<string | null>(null);
+  const answers = Array.isArray(content.accept) ? content.accept.map(String) : [];
+  function changeAnswers(next: string[]) {
+    const updated = { ...content };
+    if (next.length) updated.accept = next;
+    else delete updated.accept;
+    onChange(updated);
+  }
+  return (
+    <details className={s.extraControls}>
+      <summary>Accepted answers and rounding</summary>
+      <div className={s.extraFields}>
+        <p className={s.hint}>Equivalent fractions and decimals already count. Add another answer only if it should also be accepted.</p>
+        {answers.map((answer, index) => (
+          <div key={index} className={s.choice}>
+            <label className={`${s.field} ${s.choiceField}`}>
+              <span className={s.fieldLabel}>Additional answer {index + 1}</span>
+              <input className={s.input} type="text" value={answer}
+                onChange={(e) => changeAnswers(answers.map((value, i) => i === index ? e.target.value : value))}
+              />
+            </label>
+            <button type="button" className={s.iconBtn} aria-label={`Remove additional answer ${index + 1}`}
+              onClick={() => changeAnswers(answers.filter((_, i) => i !== index))}
+            >
+              <TrashIcon size={16} />
+            </button>
+          </div>
+        ))}
+        <button type="button" className={s.linkBtn} onClick={() => changeAnswers([...answers, ''])}>
+          <PlusIcon size={14} /> Add an accepted answer
+        </button>
+        <label className={s.field}>
+          <span className={s.fieldLabel}>Rounding tolerance <span className={s.optional}>optional</span></span>
+          <input className={`${s.input} ${s.inputShort}`} type="text" inputMode="decimal"
+            placeholder="0.01" value={toleranceDraft ?? String(content.tolerance ?? '')}
+            onBlur={() => setToleranceDraft(null)}
+            onChange={(e) => {
+              const value = e.target.value;
+              setToleranceDraft(value);
+              const next = { ...content };
+              if (!value.trim()) delete next.tolerance;
+              else next.tolerance = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim()) && Number.isFinite(Number(value))
+                ? Number(value) : value;
+              onChange(next);
+            }}
+          />
+          <span className={s.hint}>How far a response can be from an accepted answer. Use 0 or leave blank for exact grading.</span>
+        </label>
+      </div>
+    </details>
+  );
+}
+
 function PracticeQuestionForm({ block, revision, onChange }: FormProps) {
   return (
     <div className={s.field}>
@@ -271,6 +334,7 @@ const escapeHtml = (text: string) =>
 const AUTO_SOLUTION = /^<p>Type <strong>[^<]*<\/strong> into the calculator\.<\/p>$/;
 
 function GraphingForm({ block, revision, onChange }: FormProps) {
+  const [advanced, setAdvanced] = useState(false);
   const c = block.content;
   const validation = (c.validation ?? {}) as Content;
   const feedback = (c.feedback ?? {}) as Content;
@@ -294,6 +358,31 @@ function GraphingForm({ block, revision, onChange }: FormProps) {
     fb.reveal_solution_after_attempts = fb.reveal_solution_after_attempts ?? 3;
     fb.solution_html = `<p>Type <strong>${escapeHtml(expression.trim())}</strong> into the calculator.</p>`;
     return { ...next, feedback: fb };
+  }
+
+  function updateAdvancedSetup(next: Content) {
+    const rules = (next.validation ?? {}) as Content;
+    const nextFeedback = (next.feedback ?? {}) as Content;
+    const solution = str(nextFeedback.solution_html);
+    const targets = Array.isArray(rules.expected) ? rules.expected : [];
+    const target = targets.length === 1 ? String(targets[0]).trim() : '';
+    // Keep a generated one-expression solution in sync with changes made in
+    // either editor. Never carry it into a different checking mode, or touch
+    // instructions the author wrote.
+    if (solution && AUTO_SOLUTION.test(solution) && solution === str(feedback.solution_html)) {
+      if (rules.mode === 'equivalent' && target && target !== expected[0]) {
+        onChange(withWayOut(next, target, ((next.progression ?? {}) as Content).require_success === true));
+        return;
+      }
+      if ((rules.mode !== validation.mode || (expected.length === 1 && !target)) && (rules.mode !== 'equivalent' || !target)) {
+        const rest = { ...nextFeedback };
+        delete rest.solution_html;
+        delete rest.reveal_solution_after_attempts;
+        onChange({ ...next, feedback: rest });
+        return;
+      }
+    }
+    onChange(next);
   }
 
   return (
@@ -356,10 +445,17 @@ function GraphingForm({ block, revision, onChange }: FormProps) {
         </>
       ) : (
         <p className={s.note}>
-          This activity has a custom calculator setup. You can change its title and instructions here; the setup stays
-          as it is.
+          This activity has custom settings. Open Calculator setup to edit how it works.
         </p>
       )}
+      <details className={s.extraControls} onToggle={(e) => setAdvanced(e.currentTarget.open)}>
+        <summary>Calculator setup</summary>
+        {advanced && (
+          <div className={s.extraFields}>
+            <DesmosEditor key={revision} content={c} tutor onChange={updateAdvancedSetup} />
+          </div>
+        )}
+      </details>
     </>
   );
 }

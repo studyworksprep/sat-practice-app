@@ -18,6 +18,7 @@ import { applyBlockAssistSuggestion, mergeAssistedContent, undoBlockAssistSugges
 import { BlockPreview } from '@/app/(admin)/admin/lessons/[lessonId]/BlockPreview';
 import { FigureEditor } from '@/app/(admin)/admin/lessons/[lessonId]/FigureEditor';
 import { BlockForm } from './BlockForms';
+import { BranchingFields } from './BranchingFields';
 import { kindFor, summarize, type Block, type Content } from './block-kinds';
 import s from './LessonBuilder.module.css';
 
@@ -32,6 +33,7 @@ type AssistState =
 
 export function BuilderBlock({
   block,
+  blocks,
   index,
   count,
   open,
@@ -44,6 +46,7 @@ export function BuilderBlock({
   onDelete,
 }: {
   block: Block;
+  blocks: Block[];
   index: number;
   count: number;
   open: boolean;
@@ -223,6 +226,9 @@ export function BuilderBlock({
         <div className={s.blockBody}>
           <div className={s.form}>
             <BlockForm block={block} revision={revision} onChange={onChange} />
+            {(block.block_type === 'check' || block.block_type === 'desmos_interactive') && (
+              <BranchingFields block={block} blocks={blocks} index={index} onChange={onChange} />
+            )}
             <FigureEditor content={block.content} onChange={onChange} label="Pinned image" />
             {(block.block_type === 'check' || block.block_type === 'video') && (
               <div className={s.seen}>
