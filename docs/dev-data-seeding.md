@@ -1,10 +1,12 @@
 # Development data seeding
 
+> **Status: Living.** Project references verified against the seed script on 2026-12-14.
+
 These utilities populate `studyworks-dev` with a small, useful data set without copying production users or student activity.
 
 ## Safety boundaries
 
-- The source project is fixed to production ref `noqtadytxyslkoetchrs`.
+- The source project is fixed to production ref `yggbqwlvscuzuqqpwzpj`.
 - The destination project is fixed to development ref `ikzhizgsawzjpuuznfid`.
 - Only the 58 question IDs in `scripts/seed-question-ids.txt` and their concept-tag links are copied.
 - Staff identity fields are nulled, counters restart at zero, and rendered/derived columns are omitted.
@@ -18,7 +20,7 @@ Never place a Supabase secret or legacy `service_role` key in a repository file,
 Set these environment variables using the secret-management method for your shell or development environment:
 
 ```text
-PROD_SUPABASE_URL=https://noqtadytxyslkoetchrs.supabase.co
+PROD_SUPABASE_URL=https://yggbqwlvscuzuqqpwzpj.supabase.co
 PROD_SUPABASE_SECRET_KEY=...
 DEV_SUPABASE_URL=https://ikzhizgsawzjpuuznfid.supabase.co
 DEV_SUPABASE_SECRET_KEY=...

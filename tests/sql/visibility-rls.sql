@@ -12,6 +12,7 @@
 --      the full before/after record to be identical, row for row.
 --   5. Pin visible_user_ids() to can_view_from() and list_visible_users()
 --      so the three statements of the visibility rule cannot drift.
+--   6. Check visibility after roster and manager links change.
 --
 -- Empty disposable PostgreSQL database only; everything rolls back.
 \set ON_ERROR_STOP on
@@ -402,6 +403,46 @@ begin
   end loop;
 end;
 $$;
+
+-- Exercise changing relationships, including a second path through a shared
+-- student. Check both loss AND retention of access on the next snapshot.
+-- Assignment ownership has its own rules, independent of this roster check.
+create procedure public.check_shared_student(p_phase text, p_viewers text[])
+language plpgsql as $
+declare
+  r record;
+  got text[];
+  want text[];
+begin
+  select array_agg(name order by name) into want from unnest(p_viewers) as x(name);
+  for r in select * from (values
+    ('profiles', 'stu_2'), ('study_plans', 'plan_2'),
+    ('plan_tasks', 'task_2_1'), ('plan_tasks', 'task_2_2'),
+    ('practice_sessions', 'ps_stu_2')
+  ) as rows_to_check(tbl, row_key) loop
+    select array_agg(s.viewer order by s.viewer) into got
+    from public.vis_snapshot s
+    where s.phase = p_phase and s.tbl = r.tbl and s.row_key = r.row_key;
+    if got is distinct from want then
+      raise exception '[%] viewers of %.%: expected %, got %', p_phase, r.tbl, r.row_key, want, got;
+    end if;
+  end loop;
+end;
+$;
+
+call public.check_shared_student('after', array['admin', 'mgr_a', 'tutor_a', 'tutor_b', 'stu_2']);
+
+-- The manager retains visibility through tutor_b after tutor_a is removed.
+delete from public.teacher_student_assignments
+where teacher_id = u('tutor_a') and student_id = u('stu_2');
+call public.take_snapshot('roster changed');
+call public.check_shared_student('roster changed', array['admin', 'mgr_a', 'tutor_b', 'stu_2']);
+
+-- Ending the manager's remaining path keeps the direct tutor and student.
+delete from public.manager_teacher_assignments
+where manager_id = u('mgr_a') and teacher_id = u('tutor_b');
+call public.take_snapshot('team changed');
+call public.check_shared_student('team changed', array['admin', 'tutor_b', 'stu_2']);
 
 rollback;
 \echo 'visibility-rls: all checks passed'

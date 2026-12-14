@@ -11,8 +11,9 @@ track roster performance; managers oversee and train tutors.
 
 ## Orientation
 
-- `CLAUDE.md` — current operating state + rules for new work. Read
-  this first.
+- [Engineering standard](AGENTS.md) — start here for development and review.
+- [Assessment register](docs/engineering-reviews.md) — findings, evidence and next checks.
+- [Architecture context](CLAUDE.md) — implementation conventions for this repository.
 - `docs/architecture-plan.md` — the v1→v2 rebuild design (historical
   record; the rebuild is substantively complete).
 - `docs/upgrade-plan-2026-07.md` — the current, verified upgrade
@@ -54,7 +55,7 @@ Useful scripts:
 ```bash
 npm run lint          # eslint
 npm run typecheck     # tsc --noEmit (CI-enforced)
-npm run test:unit     # lib/lesson unit suites (CI-enforced)
+npm run test:unit     # all lib/**/*.test.{mjs,ts} suites in CI
 npm run test:e2e      # Playwright (needs a seeded dev project; see
                       # playwright.config.ts header for the dev users)
 npm run validate-lessons
