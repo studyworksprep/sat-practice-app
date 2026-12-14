@@ -16,6 +16,7 @@ import {
 } from '@/lib/ui/icons';
 import { applyBlockAssistSuggestion, mergeAssistedContent, undoBlockAssistSuggestion } from '@/lib/lesson/blockAssist';
 import { BlockPreview } from '@/app/(admin)/admin/lessons/[lessonId]/BlockPreview';
+import { FigureEditor } from '@/app/(admin)/admin/lessons/[lessonId]/FigureEditor';
 import { BlockForm } from './BlockForms';
 import { kindFor, summarize, type Block, type Content } from './block-kinds';
 import s from './LessonBuilder.module.css';
@@ -222,6 +223,7 @@ export function BuilderBlock({
         <div className={s.blockBody}>
           <div className={s.form}>
             <BlockForm block={block} revision={revision} onChange={onChange} />
+            <FigureEditor content={block.content} onChange={onChange} label="Pinned image" />
             {(block.block_type === 'check' || block.block_type === 'video') && (
               <div className={s.seen}>
                 <span className={s.seenLabel}>What students see</span>

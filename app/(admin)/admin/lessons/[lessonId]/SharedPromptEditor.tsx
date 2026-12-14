@@ -10,10 +10,11 @@ import s from './SharedPromptEditor.module.css';
 export type SharedPrompt = { id: string; title: string; html: string };
 type Block = { id?: string; block_type?: string; content?: Record<string, unknown> };
 
-export function SharedPromptEditor({ blocks, prompts, activeId, onOpen, onClose, onApply }: {
+export function SharedPromptEditor({ blocks, prompts, activeId, onOpen, onClose, onApply, visualOnly = false }: {
   blocks: Block[];
   prompts: ReadonlyMap<string, SharedPrompt>;
   activeId: string | null | undefined;
+  visualOnly?: boolean;
   onOpen: (id: string | null) => void;
   onClose: () => void;
   onApply: (prompt: SharedPrompt, selectedIds: Set<string>) => void;
@@ -30,6 +31,7 @@ export function SharedPromptEditor({ blocks, prompts, activeId, onOpen, onClose,
           blocks={blocks}
           prompts={prompts}
           prompt={activePrompt}
+          visualOnly={visualOnly}
           onClose={onClose}
           onApply={onApply}
         />
@@ -48,10 +50,11 @@ export function SharedPromptEditor({ blocks, prompts, activeId, onOpen, onClose,
   );
 }
 
-function PromptDraft({ blocks, prompts, prompt, onApply, onClose }: {
+function PromptDraft({ blocks, prompts, prompt, onApply, onClose, visualOnly }: {
   blocks: Block[];
   prompts: ReadonlyMap<string, SharedPrompt>;
   prompt?: SharedPrompt;
+  visualOnly: boolean;
   onApply: (prompt: SharedPrompt, selectedIds: Set<string>) => void;
   onClose: () => void;
 }) {
@@ -88,7 +91,7 @@ function PromptDraft({ blocks, prompts, prompt, onApply, onClose }: {
       </label>
       <div className={s.promptRow}>
         <strong>Prompt content</strong>
-        <Button type="button" variant="secondary" size="sm" onClick={() => setEditHtml(!editHtml)}>{editHtml ? 'Use visual editor' : 'Edit HTML'}</Button>
+        {!visualOnly && <Button type="button" variant="secondary" size="sm" onClick={() => setEditHtml(!editHtml)}>{editHtml ? 'Use visual editor' : 'Edit HTML'}</Button>}
       </div>
       {editHtml ? (
         <textarea aria-label="Prompt HTML" className={f.input} rows={6} value={html} onChange={(event) => setHtml(event.target.value)} />

@@ -17,7 +17,10 @@ import { IconTile } from '@/lib/ui/IconTile';
 import { EyeIcon, LayersIcon, PencilIcon, PlusIcon, TargetIcon, ClipboardCheckIcon } from '@/lib/ui/icons';
 import { LessonSlideshow } from '@/lib/ui/LessonSlideshow';
 import { describeLessonTopicRows, untaggedLessonTagOptions } from '@/lib/lesson/catalog';
-import { createStarterBlock, duplicateBlock, recomputeSortOrders, removeBlockAt } from '@/lib/lesson/editor-utils.mjs';
+import {
+  createStarterBlock, duplicateBlock, indexSharedPrompts, recomputeSortOrders, removeBlockAt, setSharedPromptOnBlocks,
+} from '@/lib/lesson/editor-utils.mjs';
+import { SharedPromptEditor, type SharedPrompt } from '@/app/(admin)/admin/lessons/[lessonId]/SharedPromptEditor';
 import { validateLessonBlocks } from '@/lib/lesson/lesson-validation.mjs';
 import { BuilderBlock, type AssistContext } from './BuilderBlock';
 import {
@@ -144,6 +147,9 @@ export function LessonBuilder({
   // block would take, or null when it is closed.
   const [addAt, setAddAt] = useState<number | null>(null);
   const [preview, setPreview] = useState(false);
+  const [activePromptId, setActivePromptId] = useState<string | null>();
+  const editingPrompt = activePromptId !== undefined;
+  const sharedPrompts = useMemo(() => indexSharedPrompts(blocks), [blocks]);
 
   const snapshot = (t: string, d: string, b: Block[]) => JSON.stringify({ t, d, b });
   // Starts equal to what was loaded (ids included), so the page does not
@@ -170,14 +176,14 @@ export function LessonBuilder({
 
   // Leaving with unsaved work loses it: the save replaces every block.
   useEffect(() => {
-    if (!dirty) return undefined;
+    if (!dirty && !editingPrompt) return undefined;
     const handler = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [dirty]);
+  }, [dirty, editingPrompt]);
 
   // The same check the server runs before it saves. Its messages are
   // written for the advanced editor, so the page shows the plain ones
@@ -247,11 +253,18 @@ export function LessonBuilder({
     outline: blocks.map((b, i) => `${i + 1}. ${kindFor(b.block_type).label}: ${summarize(b, 120) || '(empty)'}`),
   });
 
-  const cannotSave = !title.trim()
-    ? 'Give the lesson a name to save it.'
-    : !validation.ok
-      ? `Finish block ${blocksWithProblems.map((b) => blocks.indexOf(b) + 1).join(', ') || '(see above)'} to save.`
-      : null;
+  function applySharedPrompt(prompt: SharedPrompt, selectedIds: Set<string>) {
+    setBlocks((previous) => setSharedPromptOnBlocks(previous, prompt, selectedIds) as Block[]);
+    setActivePromptId(undefined);
+  }
+
+  const cannotSave = editingPrompt
+    ? 'Apply or cancel the open shared prompt before saving.'
+    : !title.trim()
+      ? 'Give the lesson a name to save it.'
+      : !validation.ok
+        ? `Finish block ${blocksWithProblems.map((b) => blocks.indexOf(b) + 1).join(', ') || '(see above)'} to save.`
+        : null;
 
   return (
     <div className={s.builder}>
@@ -290,7 +303,7 @@ export function LessonBuilder({
           sub="Students go through these one at a time, top to bottom."
           action={
             blocks.length > 0 ? (
-              <Button type="button" variant="secondary" size="sm" onClick={() => setPreview((v) => !v)}>
+              <Button type="button" variant="secondary" size="sm" disabled={editingPrompt} onClick={() => setPreview((v) => !v)}>
                 <EyeIcon size={15} /> {preview ? 'Back to editing' : 'Preview as a student'}
               </Button>
             ) : undefined
@@ -303,6 +316,15 @@ export function LessonBuilder({
           </div>
         ) : (
           <div className={s.blocks}>
+            <SharedPromptEditor
+              blocks={blocks}
+              prompts={sharedPrompts}
+              activeId={activePromptId}
+              onOpen={setActivePromptId}
+              onClose={() => setActivePromptId(undefined)}
+              onApply={applySharedPrompt}
+              visualOnly
+            />
             {blocks.length === 0 && addAt === null && (
               <div className={s.empty}>
                 <IconTile icon={LayersIcon} palette="navy" size="lg" />
@@ -369,7 +391,7 @@ export function LessonBuilder({
         <span className={s.saveStatus} aria-live="polite">
           {saveState?.ok === false && !saving ? (
             <span className={s.saveError}>{plainSaveError(saveState.error)}</span>
-          ) : dirty ? (
+          ) : dirty || editingPrompt ? (
             cannotSave ?? 'You have unsaved changes.'
           ) : (
             'All changes saved.'
@@ -382,13 +404,15 @@ export function LessonBuilder({
         summary={revision.change_summary ?? ''}
         action={actions.submit}
         blocked={
-          dirty
-            ? 'Save your draft first.'
-            : blocks.length === 0
-              ? 'Add at least one block first.'
-              : blocksWithProblems.length > 0
-                ? `Finish the ${blocksWithProblems.length === 1 ? 'block' : 'blocks'} marked “Needs attention” first.`
-                : null
+          editingPrompt
+            ? 'Apply or cancel the open shared prompt first.'
+            : dirty
+              ? 'Save your draft first.'
+              : blocks.length === 0
+                ? 'Add at least one block first.'
+                : blocksWithProblems.length > 0
+                  ? `Finish the ${blocksWithProblems.length === 1 ? 'block' : 'blocks'} marked “Needs attention” first.`
+                  : null
         }
       />
 

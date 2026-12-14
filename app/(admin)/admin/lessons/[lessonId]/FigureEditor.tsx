@@ -18,8 +18,10 @@ type Figure = {
 export function FigureEditor({
   content,
   onChange,
+  label = 'Pinned figure',
 }: {
   content: Record<string, unknown>;
+  label?: string;
   onChange: (next: Record<string, unknown>) => void;
 }) {
   const raw = content.figure;
@@ -43,7 +45,7 @@ export function FigureEditor({
   return (
     <details style={S.wrap}>
       <summary style={S.summary}>
-        Pinned figure{hasFigure ? ' ✓' : ''}
+        {label}{hasFigure ? ' ✓' : ''}
       </summary>
       <div style={S.body}>
         <p className={f.formHint} style={{ margin: 0 }}>
@@ -75,18 +77,18 @@ export function FigureEditor({
           hint="Optional, shown under the image."
         />
         {hasFigure ? (
-          <>
-            <div style={S.previewHost}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={figure.src} alt={figure.alt ?? ''} style={S.previewImg} />
-            </div>
-            <div>
-              <Button type="button" variant="remove" size="sm" onClick={removeFigure}>
-                Remove figure
-              </Button>
-            </div>
-          </>
+          <div style={S.previewHost}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={figure.src} alt={figure.alt ?? ''} style={S.previewImg} />
+          </div>
         ) : null}
+        {raw != null && (
+          <div>
+            <Button type="button" variant="remove" size="sm" onClick={removeFigure}>
+              Remove {label === 'Pinned image' ? 'image' : 'figure'}
+            </Button>
+          </div>
+        )}
       </div>
     </details>
   );

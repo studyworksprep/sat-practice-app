@@ -169,5 +169,10 @@ export function blockProblems(block: Block): string[] {
       problems.push('Type what students should enter.');
     }
   }
+  if (c.figure && typeof c.figure === 'object') {
+    const figure = c.figure as Content;
+    if (typeof figure.src !== 'string' || !figure.src.trim()) problems.push('Enter the pinned image URL or remove the image.');
+    if (typeof figure.alt !== 'string' || !figure.alt.trim()) problems.push('Describe the pinned image in Alt text.');
+  }
   return problems;
 }
