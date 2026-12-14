@@ -162,7 +162,7 @@ export async function createReadingCoachDraft(
         title: spec.title,
         genre: spec.genre,
         difficulty: spec.difficulty,
-        source_metadata: spec.source as unknown as Json,
+        source_metadata: spec.source as unknown as NonNullable<Json>,
         created_by: userId,
       })
       .select('id')
@@ -181,7 +181,7 @@ export async function createReadingCoachDraft(
       passage_html: spec.passageHtml,
       task_type: spec.taskType,
       processing_mode: spec.processingMode,
-      rubric: storedRubricFromSpec(spec) as unknown as Json,
+      rubric: storedRubricFromSpec(spec) as unknown as NonNullable<Json>,
       created_by: userId,
     })
     .select('id')
@@ -303,7 +303,7 @@ export async function publishReadingCoachVersion(
       title: meta.title,
       genre: meta.genre,
       difficulty: meta.difficulty,
-      source_metadata: meta.source as unknown as Json,
+      source_metadata: meta.source as unknown as NonNullable<Json>,
       updated_at: new Date().toISOString(),
     })
     .eq('id', version.item_id);

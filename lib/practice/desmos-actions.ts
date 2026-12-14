@@ -69,7 +69,7 @@ export async function saveDesmosState({
         question_id: resolved.id,
         // Desmos getState() output is plain JSON-serializable data;
         // the cast narrows Record<string, unknown> to the column type.
-        state_json: stateJson as Json,
+        state_json: stateJson as NonNullable<Json>,
         saved_by: profile.id,
         updated_at: new Date().toISOString(),
         test_type: resolved.testType,

@@ -48,7 +48,7 @@ export default async function AdminReadingCoachItemPage({
   const choices = preview
     ? await getReadingCoachVersionChoices(supabase, preview.id)
     : [];
-  const rubric = (preview?.rubric ?? null) as StoredVersionRubric | null;
+  const rubric = (preview?.rubric ?? null) as unknown as StoredVersionRubric | null;
   const source = item.source_metadata as unknown as ReadingCoachSource | null;
 
   const latestDraft = versions.find((x) => x.published_at === null) ?? null;

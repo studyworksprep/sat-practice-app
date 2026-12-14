@@ -109,7 +109,7 @@ export async function adjustPlanAction(
   };
   const { error: planErr } = await supabase
     .from('study_plans')
-    .update({ goal_score: target, test_date: testDate, config: config as unknown as Json })
+    .update({ goal_score: target, test_date: testDate, config: config as unknown as NonNullable<Json> })
     .eq('id', plan.id);
   if (planErr) return actionFail(planErr.message);
 
