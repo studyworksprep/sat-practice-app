@@ -11,7 +11,8 @@ settings or live policies were inspected.
 
 | Priority | Finding | Evidence needed to close |
 | --- | --- | --- |
-| 1 | One answer can appear in two ordinary ACT reports | Explicit attribution across save, reporting and assignment management, with overlap tests |
+| 1a | Overlapping SAT and ACT sessions can share one saved answer | Independent answers, time and automatic completion for each assignment |
+| 1b | One answer can appear in two ordinary ACT reports | Explicit attribution across save, reporting and assignment management, with overlap tests |
 | 2 | A roster change needs verification across layers | Passing database transition test and active staff session and manager browser tests |
 | 3 | Current ability to restore data and files is unmeasured | Dated isolated restore, measured loss window and elapsed time against agreed targets |
 | 4 | Several history checks run separately from standard CI | Reproducible isolated setup and a recorded pass for the affected changes |
@@ -44,6 +45,47 @@ the student and authorized colleague still see the same work. The current
 project. Check the browser execution step and individual skips before signing off.
 
 ## 2. Historical integrity and scoring
+
+### Reproduced with synthetic data — overlapping SAT and ACT saves
+
+**Highest priority.** In both subjects, the second submission received feedback
+but no separate answer was saved. Both one-question assignments were marked
+complete. This is independent of the ACT report issue below. A report that
+correctly filters by assignment still cannot display a missing answer.
+
+The experiment ran [submitAnswer and the auto-completion helper](../lib/practice/session-actions.ts)
+against a synthetic in-memory database. It modeled the filters, first matching
+row, inserts, time increments and completion updates. Authentication, grading,
+rate limiting, review scheduling and session-closing dependencies were isolated.
+Deferred callbacks ran after each response. This checks the application decisions,
+not live database triggers, user frequency or the full browser path.
+
+1. Give the same student two ordinary one-question assignments with one shared
+   question. Open session A at 10:00 and B at 10:01.
+2. At 10:03 submit the correct choice in A with 17 seconds of time. At 10:05
+   submit a different, wrong choice in B with 11 seconds.
+3. Repeat for both subjects with B opened at 10:04 as the control.
+
+| Subject | B opened | Saved rows and time | Assignments marked complete |
+| --- | --- | --- | --- |
+| SAT | Before A answered | One correct, 28 s, attributed to A | Both |
+| ACT | Before A answered | One correct, 28 s, ordinary practice | Both |
+| SAT and ACT, separately | After A answered | One correct, 17 s and one incorrect, 11 s | Both |
+
+The existing-answer lookup and automatic completion use student, question and
+a lower bound on time. The SAT insert includes assignment context, but those
+checks do not use it. A previous answer can therefore satisfy another open
+session's lookup. The first change should distinguish each session's attempt
+and preserve assignment attribution. Repeating a submission in the **same**
+session must still respect first-answer rules. Verify separately that a changed
+answer in a timed section is confined to that section.
+
+**Acceptance test.** Run both opening orders on both subjects, including a
+retry and a separate practice session. Check actual saved responses, time,
+completion and reports. Also test a two-question assignment where only one
+answer belongs to it. The missing question must prevent automatic completion.
+Preserve deliberate partial submission as a separate operation. Do not infer
+missing responses from elapsed time or change historical scores automatically.
 
 ### Reproduced with synthetic data — overlapping ACT reports
 
