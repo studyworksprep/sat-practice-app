@@ -143,7 +143,7 @@ async function claimEvent(
     event_type: event.type,
     api_version: event.api_version ?? null,
     stripe_created_at: new Date(event.created * 1000).toISOString(),
-    payload: event as unknown as Json,
+    payload: event as unknown as NonNullable<Json>,
     attempts: 1,
   });
 

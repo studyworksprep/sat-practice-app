@@ -143,7 +143,7 @@ export async function startActAs(
     p_target: targetId,
     p_secret_hash: await sha256Hex(secret),
     p_session_cookies: [await sealSession(jar.toJSON(), secret, serverSecret)],
-    p_return_path: returnPath,
+    p_return_path: returnPath ?? undefined,
   });
   if (beginErr || !isUuid(sessionId)) {
     await discardSession();
