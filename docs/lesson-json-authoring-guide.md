@@ -1109,9 +1109,15 @@ algebra.
 
 ---
 
+To keep a diagram visible beside a particular slide, open **Pinned image** in
+the tutor’s block editor. Enter the image URL, descriptive alt text, and
+an optional caption. For the same image on multiple slides, pin it to each
+slide that uses it, or put it inside a shared prompt for those slides.
+Preview as a student before saving the draft.
+
 ### 3h. Shared prompts — show the same question, passage, or table on selected slides
 
-In the lesson canvas, open **Shared prompts → Add shared prompt**. Enter a
+In the lesson canvas or the tutor’s Lesson blocks section, open **Shared prompts → Add shared prompt**. Enter a
 title and write or paste the content (use **Table** for an editable table).
 Check every slide that should show it, then click **Apply prompt** and
 save the lesson. Each slide can show one shared prompt. Edit a prompt in
