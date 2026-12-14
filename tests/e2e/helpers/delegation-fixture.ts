@@ -33,6 +33,17 @@ export function delegationFixture(baseURL: string | undefined) {
       role, first_name: 'Test', last_name: role, is_active: true,
       subscription_exempt: true, welcome_email_sent_at: new Date().toISOString(),
     }).eq('id', id).select('id').single().throwOnError();
+    if (role === 'student') {
+      // Preserve the student's own subscription eligibility independently
+      // of staff visibility. A plain roster link does not grant a plan.
+      await db.from('entitlements').insert({
+        user_id: id, plan: 'full', source: 'manual', status: 'active',
+        expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+        note: 'Temporary delegated-session browser fixture',
+      }).throwOnError();
+      const { data } = await db.rpc('has_plan', { p_user: id, p_min_plan: 'full' }).throwOnError();
+      if (data !== true) throw new Error('Synthetic student needs an active full plan');
+    }
     return { id, email, password };
   }
 
@@ -90,7 +101,7 @@ export function delegationFixture(baseURL: string | undefined) {
 
   async function cleanup() {
     const errors: unknown[] = [];
-    // Attempts have no user FK. Profiles, notes, sessions and relationships
+    // Attempts have no user FK. Profiles, notes, entitlements, sessions and links
     // cascade on removal of these fresh auth identities.
     if (attempts.length) {
       try {
