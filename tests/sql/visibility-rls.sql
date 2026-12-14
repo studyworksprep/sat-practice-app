@@ -408,7 +408,7 @@ $$;
 -- student. Check both loss AND retention of access on the next snapshot.
 -- Assignment ownership has its own rules, independent of this roster check.
 create procedure public.check_shared_student(p_phase text, p_viewers text[])
-language plpgsql as $
+language plpgsql as $shared$
 declare
   r record;
   got text[];
@@ -428,7 +428,7 @@ begin
     end if;
   end loop;
 end;
-$;
+$shared$;
 
 call public.check_shared_student('after', array['admin', 'mgr_a', 'tutor_a', 'tutor_b', 'stu_2']);
 
