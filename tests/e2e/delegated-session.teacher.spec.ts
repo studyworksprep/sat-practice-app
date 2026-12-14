@@ -12,7 +12,8 @@ async function login(browser: Browser, baseURL: string, user: { email: string; p
   await page.getByLabel(/email/i).fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: /^log in$/i }).click();
-  await page.waitForURL(url => !url.pathname.includes('/login'), { timeout: 30_000 });
+  await page.waitForURL(url => ['/dashboard', '/tutor/dashboard'].includes(url.pathname),
+    { timeout: 30_000 });
   return page;
 }
 
@@ -51,6 +52,24 @@ test('manager and tutor lose delegated saves and reports when each relationship 
   try {
     const { manager, tutor, colleague, student, other, own, outside } = await fixture.setup();
     const profile = `/tutor/students/${student.id}`;
+    const owner = await open(student);
+    const reportPath = `/practice/test/attempt/${own.id}/results`;
+    async function checkStudentReport() {
+      // Reopen from the student's own SAT history on each side of the change.
+      // This catches a missing list row as well as a broken report link.
+      await owner.goto('/practice/tests?test=sat');
+      await expect(owner).toHaveURL(/\/practice\/tests(?:\?|$)/);
+      const link = owner.locator(`a[href="${reportPath}"]`);
+      await expect(link).toBeVisible({ timeout: 20_000 });
+      await expect(owner.getByRole('row').filter({ has: link })).toContainText(String(own.score));
+      await link.click();
+      await expect(owner).toHaveURL(url => url.pathname === reportPath, { timeout: 20_000 });
+      await expect(owner.getByText('Composite score', { exact: true })).toBeVisible({ timeout: 20_000 });
+      await expect(owner.getByText(String(own.score), { exact: true })).toBeVisible();
+      await expect(owner.getByRole('region', { name: /signed in as/i })).toHaveCount(0);
+    }
+    await test.step('the student opens their own SAT score before staff delegation', checkStudentReport);
+    await owner.goto('about:blank');
     const managerPage = await open(manager);
     await test.step('a manager can download only the supervised report', async () => {
       await managerPage.goto(`${profile}/tests`);
@@ -118,8 +137,9 @@ test('manager and tutor lose delegated saves and reports when each relationship 
         await retained.goto(report.path);
         await visibleReport(retained, report.score);
       }
-      const owner = await open(student);
-      await owner.goto(`/practice/test/attempt/${own.id}/results`);
+      await checkStudentReport();
+      await owner.reload();
+      await expect(owner).toHaveURL(url => url.pathname === reportPath);
       await visibleReport(owner, own.score);
     });
   } finally {
