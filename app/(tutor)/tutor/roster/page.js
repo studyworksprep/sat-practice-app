@@ -60,13 +60,13 @@ export default async function TutorRosterPage(props) {
     .eq('role', 'student')
     .order('last_name', { ascending: true, nullsFirst: false })
     .order('first_name', { ascending: true, nullsFirst: false })
-    .then((result) => result);
+    .throwOnError().then((result) => result);
   const followUpsRead = profilesRead.then(({ data }) => loadFollowUps(supabase, user.id, data ?? []));
 
   const [
     { data: rows },
     followUps,
-    { data: planRows },
+    { data: planRows, error: planError },
     { lessons: foundationLessons, progress: foundationRows },
     { data: inviteRows },
     { data: me },
@@ -164,7 +164,7 @@ export default async function TutorRosterPage(props) {
 
   // How each active student has access. Best-effort: a failed read
   // shows no badges.
-  const { accessRows, accessErr, officialRows, practiceRows, signals } = followUps;
+  const { accessRows, accessErr, officialRows, practiceRows, signals, unavailable } = followUps;
   const accessById = new Map();
   if (accessErr) console.error('Roster access status load failed', accessErr.message);
   for (const row of accessRows ?? []) {
@@ -201,7 +201,7 @@ export default async function TutorRosterPage(props) {
   const signalsById = new Map(signals.map((sig) => [sig.id, sig]));
   // eslint-disable-next-line react-hooks/purity -- request-time snapshot
   const nowMs = Date.now();
-  const weightById = new Map(buildAttention(signals, nowMs).map((r) => [r.student.id, r.weight]));
+  const weightById = new Map(buildAttention(signals, nowMs, unavailable).map((r) => [r.student.id, r.weight]));
 
   const needsPlanCount = [...accessById.values()].filter((b) => b.tone === 'warn').length;
 
@@ -240,6 +240,7 @@ export default async function TutorRosterPage(props) {
       />
       <RosterInteractive
         students={students}
+        unavailable={{ ...unavailable, planDetails: Boolean(planError), access: Boolean(accessErr) }}
         canEdit={['teacher', 'manager', 'admin'].includes(profile.role)}
         showFoundations={foundationLessons.length > 0}
         nowMs={nowMs}
@@ -257,7 +258,7 @@ async function loadFollowUps(supabase, tutorId, profileRows) {
   const inactiveIds = profileRows.filter((p) => !isActive(p)).map((p) => p.id);
   const none = { data: [], error: null };
 
-  const [access, official, practice, { signals }] = await Promise.all([
+  const [access, official, practice, { signals, unavailable }] = await Promise.all([
     // How each active student has access (roster_plan_status, migration
     // 20261114115405). Invited students subscribe themselves, and until
     // they do they can't open practice, lessons or assignments, so the
@@ -293,7 +294,7 @@ async function loadFollowUps(supabase, tutorId, profileRows) {
       satTestDate: p.sat_test_date ?? null,
     }))).catch((error) => {
       console.error('Roster signals load failed', error);
-      return { signals: [] };
+      return { signals: [], unavailable: { activity: true, scores: true, plans: true, assignments: true } };
     }),
   ]);
   return {
@@ -301,7 +302,7 @@ async function loadFollowUps(supabase, tutorId, profileRows) {
     accessErr: access.error,
     officialRows: official.data,
     practiceRows: practice.data,
-    signals,
+    signals, unavailable,
   };
 }
 

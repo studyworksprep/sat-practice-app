@@ -44,7 +44,7 @@ function requiredEnv(name: string): string {
 }
 
 export async function createClient(): Promise<TypedSupabaseClient> {
-  const cookieStore = await cookies();
+  const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
   // "Sign in as" (lib/act-as/core.ts): while a staff member is acting
   // as someone else, the proxy passes the target's session, sealed, in
   // a request header. This client then reads its session from there,
@@ -55,7 +55,6 @@ export async function createClient(): Promise<TypedSupabaseClient> {
   // A header that does not open (it takes the cookie's secret and the
   // server key) leaves an empty jar: signed out, never the staff
   // member's own session by mistake.
-  const requestHeaders = await headers();
   // Count this request's Supabase calls and log the total once the
   // response is out (lib/api/request-timing.ts).
   const timing = getRequestTiming();

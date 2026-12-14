@@ -27,6 +27,8 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { invalidatePracticeTests } from '@/lib/practice/invalidate';
 import { requireUser } from '@/lib/api/auth';
 import { actionFail, actionOk, ApiError } from '@/lib/api/response';
 import { rateLimit } from '@/lib/api/rateLimit';
@@ -161,6 +163,7 @@ export async function startActPracticeTest(
     return actionFail(`Failed to start test: ${insertErr?.message ?? 'unknown'}`);
   }
 
+  invalidatePracticeTests();
   redirect(attemptPath((attempt as { id: string }).id));
 }
 
@@ -254,6 +257,8 @@ export async function startActSection(
     destination = `/practice/s/${sessionId}/0`;
   }
 
+  invalidatePracticeTests();
+  revalidatePath(attemptPath(attemptId));
   redirect(destination);
 }
 
@@ -274,17 +279,22 @@ export async function abandonActPracticeTest(
   if (!attemptId) return actionFail('attempt_id required');
   const attempt = await loadOwnActAttempt(supabase, user.id, attemptId);
   if (!attempt) return actionFail('Test not found.');
-  if (attempt.status !== 'in_progress') return actionOk();
+  if (attempt.status !== 'in_progress') {
+    invalidatePracticeTests();
+    revalidatePath(attemptPath(attemptId));
+    return actionOk();
+  }
 
   const now = new Date().toISOString();
   const plan = parsePlan(attempt.sections);
   const cur = plan[attempt.current_section_index ?? 0];
   if (cur?.session_id) {
-    await supabase
+    const { error: sessionError } = await supabase
       .from('practice_sessions')
       .update({ status: 'abandoned', last_activity_at: now })
       .eq('id', cur.session_id)
       .eq('status', 'in_progress');
+    if (sessionError) return actionFail('Could not close the current section. Try again.');
   }
   const { data: updated, error } = await supabase
     .from('act_practice_test_attempts')
@@ -294,5 +304,7 @@ export async function abandonActPracticeTest(
     .select('id');
   if (error) return actionFail(error.message);
   if (!updated || updated.length === 0) return actionFail('Test is no longer in progress.');
+  invalidatePracticeTests();
+  revalidatePath(attemptPath(attemptId));
   return actionOk();
 }

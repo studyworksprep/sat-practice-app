@@ -94,13 +94,13 @@ export default async function TutorPerformancePage({ searchParams }) {
         <TintTile
           icon={RosterIcon}
           palette="navy"
-          label="Students in roster"
+          label="Current students"
           value={data.rosterSize}
           meter={data.rosterSize > 0 ? Math.round((data.studentsWithActivity / data.rosterSize) * 100) : null}
           sub={
             data.studentsWithActivity === 0
               ? 'No practice activity yet'
-              : `${data.studentsWithActivity} active in window`
+              : `${data.studentsWithActivity} practiced in the last ${data.windowDays} days`
           }
           href="/tutor/roster"
           action="Roster"
@@ -110,19 +110,19 @@ export default async function TutorPerformancePage({ searchParams }) {
           palette="violet"
           label="Lookback window"
           value={`${data.windowDays}d`}
-          sub="Practice attempts only"
+          sub="SAT and ACT practice"
         />
         <TintTile
           icon={ProgressIcon}
           palette="cyan"
           label="Attempts in window"
           value={data.totalAttempts.toLocaleString()}
-          sub={data.rosterSize > 0 ? `${Math.round(data.totalAttempts / Math.max(1, data.studentsWithActivity))} per active student` : 'No students yet'}
+          sub={data.studentsWithActivity > 0 ? `${Math.round(data.totalAttempts / data.studentsWithActivity)} per active student` : 'No practice in this period'}
         />
         <TintTile
           icon={PerformanceIcon}
           palette={weakSkillCount > 0 ? 'danger' : 'success'}
-          label="Skills under 60%"
+          label="SAT skills under 60%"
           value={weakSkillCount}
           sub={sortedSkills.length === 0 ? 'Not enough activity yet' : `of ${sortedSkills.length} skills with activity`}
           emphasis={weakSkillCount > 0}
@@ -148,7 +148,7 @@ export default async function TutorPerformancePage({ searchParams }) {
                 are gaps: the line skips over them rather than dipping to 0%.
               </InfoTip>
             </h2>
-            <p className={s.cardHint}>Weekly accuracy and practice volume.</p>
+            <p className={s.cardHint}>SAT and ACT practice by week. The first bar covers two days.</p>
           </div>
         </div>
         {data.totalAttempts === 0 ? (
@@ -180,7 +180,7 @@ export default async function TutorPerformancePage({ searchParams }) {
           <div>
             <h2 className={s.h2}>
               <IconTile icon={PerformanceIcon} palette="cyan" size="md" />
-              Skill heatmap
+              SAT skill heatmap
               <InfoTip label="the skill heatmap">
                 Every skill the roster has worked on at least 5 times in the
                 last {data.windowDays}{' '}days, grouped by domain, colored by

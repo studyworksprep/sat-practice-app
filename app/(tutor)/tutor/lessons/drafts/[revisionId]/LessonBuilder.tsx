@@ -402,7 +402,8 @@ function plainSaveError(error: string | undefined): string {
   if (!error) return 'The draft could not be saved. Try again.';
   if (error.startsWith('Validation failed')) return 'A block isn’t finished yet. Check the ones marked “Needs attention”.';
   if (error.includes('not editable')) return 'This draft can no longer be edited.';
-  if (error.startsWith('Give the lesson')) return error;
+  if (error.startsWith('Give the lesson') || error.startsWith('This draft has changed')
+    || error.startsWith('Removal canceled') || error.startsWith('Reload this draft')) return error;
   return 'The draft could not be saved. Try again.';
 }
 
@@ -617,12 +618,14 @@ function CoverageSection({
   );
 }
 
-function SubmitSection({
+export function SubmitSection({
   revisionId,
   summary,
   action,
   blocked,
+  advanced = false,
 }: {
+  advanced?: boolean;
   revisionId: string;
   summary: string;
   action: FormAction;
@@ -635,7 +638,9 @@ function SubmitSection({
         icon={ClipboardCheckIcon}
         palette="success"
         title="Send for review"
-        sub="An admin checks the lesson before students see it. You can’t edit it while it’s being reviewed."
+        sub={advanced
+          ? 'Save metadata and blocks first. Submission locks the draft while an admin reviews it.'
+          : 'An admin checks the lesson before students see it. You can’t edit it while it’s being reviewed.'}
       />
       <form action={formAction} className={s.submitForm}>
         <input type="hidden" name="revision_id" value={revisionId} />
@@ -679,7 +684,7 @@ function DeleteDraft({ revisionId, action }: { revisionId: string; action: FormA
           <Button type="button" size="sm" variant="secondary" onClick={() => setConfirming(false)}>
             Keep it
           </Button>
-          {state?.ok === false && !pending && <span className={s.saveError}>The draft could not be deleted.</span>}
+          {state?.ok === false && !pending && <span className={s.saveError}>{state.error ?? 'The draft could not be deleted.'}</span>}
         </form>
       ) : (
         <button type="button" className={s.deleteLink} onClick={() => setConfirming(true)}>

@@ -53,6 +53,13 @@ interface AssistBody {
 }
 
 export const POST = apiRoute(async (request: Request) => {
+  // Reserve time within the 120s route limit for a controlled response.
+  // All model retries and question lookups share this one deadline.
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(95_000)]);
+  const cancelled = () => request.signal.aborted
+    ? fail('AI assist was cancelled. Your block is unchanged.', 408)
+    : fail('AI assist took too long. Try again. Your block is unchanged.', 504);
+
   // Lesson drafting is a Studyworks tool: the same gate as the draft
   // actions (tutor/lessons/drafts/[revisionId]/actions.ts), plus admins,
   // who reach the builder's blocks through the admin editor.
@@ -114,9 +121,10 @@ export const POST = apiRoute(async (request: Request) => {
         tool_choice: { type: 'auto' },
         messages: [{ role: 'user', content: userMessage }],
       },
-      { betas: BLOCK_ASSIST_BETAS },
+      { betas: BLOCK_ASSIST_BETAS, signal },
     );
   } catch (e) {
+    if (signal.aborted) return cancelled();
     console.error('lessons/block-assist Claude error:', e);
     return fail('AI assist is unavailable right now. Your block was not changed.', 502);
   }
@@ -134,6 +142,7 @@ export const POST = apiRoute(async (request: Request) => {
   // batches out (docs/database.md "Question pools and import batches").
   const resolveQuestion = async (hint: QuestionHint): Promise<string | null> => {
     const run = async (withDifficulty: boolean) => {
+      if (signal.aborted) return null;
       let query = ctx.supabase
         .from('questions_v2')
         .select('id')
@@ -143,7 +152,7 @@ export const POST = apiRoute(async (request: Request) => {
         .eq('domain_name', hint.domain_name)
         .eq('skill_name', hint.skill_name);
       if (withDifficulty && hint.difficulty != null) query = query.eq('difficulty', hint.difficulty);
-      const { data, error } = await query.limit(20);
+      const { data, error } = await query.limit(20).abortSignal(signal);
       if (error || !data || data.length === 0) return null;
       return data[Math.floor(Math.random() * data.length)].id;
     };
@@ -155,6 +164,7 @@ export const POST = apiRoute(async (request: Request) => {
     { resolveQuestion, sanitizeHtml: sanitizeQuestionHtml, appendCloser: false },
   )) as { blocks: CompiledBlock[]; warnings: string[] };
 
+  if (signal.aborted) return cancelled();
   const block = pickAssistedBlock(mapped.blocks, blockType);
   if (!block || !block.content) {
     return fail(

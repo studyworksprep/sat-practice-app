@@ -32,9 +32,10 @@ export function focusLabel(focus: Focus): string {
   return FOCUS[focus].short;
 }
 
-export function FocusTiles({ students, focus, onFocus, nowMs }: {
+export function FocusTiles({ students, focus, onFocus, nowMs, unavailable }: {
   /** Active students only. */
   students: RosterStudent[];
+  unavailable: Focus[];
   focus: Focus | null;
   onFocus: (focus: Focus | null) => void;
   nowMs: number;
@@ -42,22 +43,23 @@ export function FocusTiles({ students, focus, onFocus, nowMs }: {
   const counts = Object.fromEntries(
     FOCUS_KEYS.map((key) => [key, students.filter((st) => matchesFocus(st, key, nowMs)).length]),
   ) as Record<Focus, number>;
-  const keys = FOCUS_KEYS.filter((key) => key !== 'needsSub' || counts.needsSub > 0);
+  const keys = FOCUS_KEYS.filter((key) => key !== 'needsSub' || counts.needsSub > 0 || unavailable.includes(key));
 
   return (
     <section aria-label="Show only" className={s.focusTiles}>
       {keys.map((key) => {
         const { label, icon, palette } = FOCUS[key];
-        const n = counts[key];
+        const missing = unavailable.includes(key);
+        const n = missing ? 0 : counts[key];
         const pressed = focus === key;
         return (
           <button
             key={key}
             type="button"
             aria-pressed={pressed}
-            disabled={n === 0 && !pressed}
+            disabled={missing || (n === 0 && !pressed)}
             onClick={() => onFocus(pressed ? null : key)}
-            title={pressed ? 'Show everyone again' : `Show only these students`}
+            title={missing ? 'Unavailable' : pressed ? 'Show everyone again' : `Show only these students`}
             className={[s.focusTile, s[`tint_${palette}`], pressed ? s.focusTileOn : null].filter(Boolean).join(' ')}
           >
             <span className={s.focusHead}>
@@ -65,7 +67,7 @@ export function FocusTiles({ students, focus, onFocus, nowMs }: {
               <span className={s.focusLabel}>{label}</span>
             </span>
             <span className={s.focusFoot}>
-              <span className={s.focusValue}>{n}</span>
+              {missing ? <span className={s.muted}>Unavailable</span> : <span className={s.focusValue}>{n}</span>}
               {(n > 0 || pressed) && (
                 <span className={s.focusGo} aria-hidden="true">
                   {pressed ? <span className={s.focusClear}>×</span> : <ArrowIcon />}

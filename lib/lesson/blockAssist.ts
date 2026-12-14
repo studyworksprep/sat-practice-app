@@ -1,5 +1,5 @@
 // Per-block AI assist for the tutor lesson builder
-// (app/api/tutor/lessons/block-assist).
+// (app/api/teacher/lessons/block-assist).
 //
 // The tutor types rough content into one block and presses "AI assist";
 // the model returns that ONE block as a LessonTemplateSpec entry — the
@@ -9,8 +9,9 @@
 // produce what the import compiler and validateLessonBlocks accept.
 //
 // This module is the pure half: the prompt, the tool schema, the user
-// message, and the helpers that pick and merge the compiled block. No
-// imports, so node --test can load it directly.
+// message, and the helpers that pick and merge the compiled block.
+
+import { isNumericCheck, withEditedNumericAnswer } from './numeric-check.mjs';
 
 export const BLOCK_ASSIST_MODEL = 'claude-fable-5-2';
 
@@ -50,9 +51,9 @@ const TASK_BY_TYPE: Record<AssistableBlockType, string> = {
 export function buildBlockAssistSystemPrompt(taxonomyLines: string): string {
   return `You help a tutor write one block of an SAT-prep lesson. The tutor is not technical: they type rough notes into a simple form, and you turn those notes into one finished block in the Studyworks LessonTemplateSpec format by calling the \`return_lesson_block\` tool exactly once. All output goes through that tool call.
 
-What the tutor typed is the source of truth. Keep their meaning, their examples and their numbers; fix wording, structure and math formatting, and fill in what a finished block needs (for a question: a full set of choices, the right answer marked, an explanation). If their notes are thin, write the most useful version of what they were plainly going for rather than something new. If the tutor gave an instruction for you, follow it.
+What the tutor typed is the source of truth. Keep their meaning, their examples and their numbers; fix wording, structure and math formatting, and fill in what a finished block needs (for a question, the right answer and an explanation). If their notes are thin, write the most useful version of what they were plainly going for rather than something new. If the tutor gave an instruction for you, follow it.
 
-Work every question yourself before you return it, and make sure exactly one choice is correct and correct_index points at it. Do not always put the right answer first.
+Work every question yourself. For a numeric question, supply a whole number, decimal or a/b fraction as the answer. Omit choices and correct_index. For multiple choice, make sure exactly one choice is correct and correct_index points at it. Vary its position.
 
 Writing rules:
 - Speak to the student as "you", in plain words and short sentences, for a high-school reader.
@@ -85,7 +86,7 @@ export const RETURN_LESSON_BLOCK_TOOL = {
       content: {
         type: 'object',
         description:
-          'raw_block: check { prompt, choices, correct_index, explanation, allow_retry?, hint? } or numeric check { prompt, input: "numeric", answer, accept?, explanation }, or lesson_complete { html, button_label }.',
+          'raw_block: check { prompt, choices, correct_index, explanation, allow_retry?, hint? } or numeric check { prompt, input: "numeric", answer, explanation }, or lesson_complete { html, button_label }.',
       },
       title: { type: 'string', description: 'desmos_enter_expression: short action title.' },
       instructions_html: {
@@ -273,7 +274,11 @@ const KEPT_KEYS = [
 ];
 
 export function mergeAssistedContent(previous: Json, assisted: Json): Json {
-  const next: Json = { ...assisted };
+  // Hidden grading rules are authored in the advanced editor. Keep them
+  // only when the model has retained the same numeric answer.
+  const next: Json = isNumericCheck(assisted)
+    ? withEditedNumericAnswer(assisted, assisted.answer, previous)
+    : { ...assisted };
   for (const key of KEPT_KEYS) {
     if (previous[key] !== undefined) next[key] = previous[key];
     else delete next[key];

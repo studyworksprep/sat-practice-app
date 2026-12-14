@@ -15,6 +15,8 @@
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from 'react';
 import type { ReactNode, TransitionStartFunction } from 'react';
 import { useRouter } from 'next/navigation';
+import { setAssignmentReviewed } from '@/lib/tutor/review-actions';
+import { useConfirm } from '@/lib/ui/ConfirmDialog';
 import { applyAssignmentListAction, type ListActionOp } from './list-actions';
 import { assignmentArchiveCopy } from './helpers';
 import s from './AssignmentsList.module.css';
@@ -87,18 +89,37 @@ export function AssignmentListShell({ section, page, pageIds, children }: {
     });
   }
 
-  function run(op: ListActionOp, ids: string[]) {
+  function run(op: ListActionOp, ids: string[], studentId?: string) {
     setNotice(null);
     startAction(async () => {
-      const res = await applyAssignmentListAction({ op, assignmentIds: ids });
-      if (!res.ok) { setNotice({ tone: 'err', text: res.error }); return; }
-      const { assignments, failed } = res.data;
-      setNotice({
-        tone: failed > 0 ? 'err' : 'ok',
-        text: `${OP_DONE[op]} ${plural(assignments, 'assignment')}.${failed > 0 ? ` ${failed} couldn’t be changed.` : ''}`,
-      });
-      setSelected(new Set());
-      router.refresh();
+      try {
+        if (studentId && ids.length === 1 && (op === 'review' || op === 'unreview')) {
+          const result = await setAssignmentReviewed({ assignmentId: ids[0], studentId, reviewed: op === 'review' });
+          if (!result.ok) { setNotice({ tone: 'err', text: result.error }); return; }
+          setNotice({ tone: 'ok', text: `${OP_DONE[op]}.` });
+        } else {
+          const result = await applyAssignmentListAction({ op, assignmentIds: ids });
+          if (!result.ok) { setNotice({ tone: 'err', text: result.error }); return; }
+          const summary = result.data;
+          const { count } = summary;
+          const failed = 'failed' in summary ? summary.failed : 0;
+          const amount = 'skipped' in summary
+            ? `${count} student ${count === 1 ? 'copy' : 'copies'}`
+            : plural(count, 'assignment');
+          const parts = [`${OP_DONE[op]} ${amount}.`];
+          if ('skipped' in summary) {
+            if (summary.skipped) parts.push(`${summary.skipped} unfinished skipped.`);
+            if (summary.unchanged) parts.push(`${summary.unchanged} already up to date.`);
+          }
+          if (failed) parts.push(`${failed} couldn’t be confirmed.`);
+          setNotice({ tone: failed ? 'err' : 'ok', text: parts.join(' ') });
+        }
+        setSelected(new Set());
+        router.refresh();
+      } catch {
+        setNotice({ tone: 'err', text: 'Could not confirm all changes. Refresh and check before retrying.' });
+        router.refresh();
+      }
     });
   }
 
@@ -122,7 +143,7 @@ export function AssignmentListShell({ section, page, pageIds, children }: {
                   <span className={s.bulkSpacer} />
                   {section === 'active' && (
                     <button type="button" className={s.bulkBtnReview} disabled={actionPending}
-                      onClick={() => run('review', [...selected])}>Mark reviewed</button>
+                      onClick={() => run('review', [...selected])}>Mark finished work reviewed</button>
                   )}
                   {section === 'reviewed' && (
                     <button type="button" className={s.bulkBtn} disabled={actionPending}
@@ -135,9 +156,9 @@ export function AssignmentListShell({ section, page, pageIds, children }: {
                   {actionPending && <span className={s.bulkStatus} role="status">Saving…</span>}
                 </>
               ) : null}
-              {notice && count === 0 && (
+              {notice && (
                 <>
-                  <span role="status" className={notice.tone === 'ok' ? s.bulkOk : s.bulkErr}>{notice.text}</span>
+                  <span role={notice.tone === 'err' ? 'alert' : 'status'} className={notice.tone === 'ok' ? s.bulkOk : s.bulkErr}>{notice.text}</span>
                   <span className={s.bulkSpacer} />
                   <button type="button" className={s.bulkLink} onClick={() => setNotice(null)}>Dismiss</button>
                 </>
@@ -150,34 +171,49 @@ export function AssignmentListShell({ section, page, pageIds, children }: {
   );
 }
 
-const ActionRunner = createContext<{ run: (op: ListActionOp, ids: string[]) => void; pending: boolean } | null>(null);
+const ActionRunner = createContext<{ run: (op: ListActionOp, ids: string[], studentId?: string) => void; pending: boolean } | null>(null);
 
 /** The checkbox and buttons beside one assignment card. */
-export function RowControls({ assignmentId, studentCount, reviewedCount, title }: {
+export function RowControls({ assignmentId, studentCount, completedCount, reviewedCount, studentId, title }: {
   assignmentId: string;
   studentCount: number;
+  completedCount: number;
+  studentId?: string;
   reviewedCount: number;
   title: string;
 }) {
   const shell = useContext(Ctx);
   const runner = useContext(ActionRunner);
+  const [confirm, confirmDialog] = useConfirm();
   const [pendingOp, setPendingOp] = useState<ListActionOp | null>(null);
   if (!shell || !runner) return null;
   const { section, selected, toggle } = shell;
   const archived = section === 'archived';
   const { accessibleLabel, notice } = assignmentArchiveCopy(studentCount, archived);
-  const busy = runner.pending && pendingOp != null;
+  const busy = runner.pending;
+  const individual = studentCount === 1 ? studentId : undefined;
 
-  function act(op: ListActionOp) {
+  async function act(op: ListActionOp) {
+    if (op === 'review' && individual && completedCount === 0) {
+      const accepted = await confirm({
+        title: 'Mark unfinished work reviewed?',
+        body: 'This stops overdue reminders for this assignment. It stays open for the student and remains in Active until completion or archiving.',
+        confirmLabel: 'Mark reviewed',
+      });
+      if (!accepted) return;
+    }
     setPendingOp(op);
-    runner!.run(op, [assignmentId]);
+    runner!.run(op, [assignmentId], individual);
   }
 
-  const reviewOp: ListActionOp | null = section === 'active' ? 'review' : section === 'reviewed' ? 'unreview' : null;
+  const reviewOp: ListActionOp | null = archived ? null
+    : section === 'reviewed' || (individual && reviewedCount > 0) ? 'unreview'
+    : individual || completedCount > 0 ? 'review' : null;
   const partly = section === 'active' && reviewedCount > 0 && reviewedCount < studentCount;
 
   return (
     <>
+      {confirmDialog}
       <label className={s.rowCheck}>
         <input
           type="checkbox"
@@ -197,7 +233,7 @@ export function RowControls({ assignmentId, studentCount, reviewedCount, title }
               ? (studentCount > 1
                 ? `Marks reviewed for every student who finished${partly ? ` (${reviewedCount} of ${studentCount} already are)` : ''}`
                 : 'Marks this student’s work reviewed')
-              : 'Moves it back to Active'}
+              : 'Clear the review mark'}
           >
             {busy && pendingOp === reviewOp ? 'Saving…' : reviewOp === 'review' ? 'Mark reviewed' : 'Mark not reviewed'}
           </button>

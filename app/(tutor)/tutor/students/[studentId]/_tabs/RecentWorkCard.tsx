@@ -7,7 +7,8 @@
 //   Open             assignments not finished yet, and the student's own
 //                    sets and tests still running (active in that window)
 //
-// Every row has a Reviewed checkbox. Assignments use their row from
+// Self-started work becomes reviewable only when the student finishes.
+// Assignments use their row from
 // ./parts.tsx; the student's own work is tagged Self-started and leaves
 // the card once reviewed or once the window passes
 // (../_load/recent-work.ts).
@@ -138,15 +139,18 @@ function OwnWorkRow({ w, studentId, viewerId }: { w: OwnWork; studentId: string;
         </span>
         <span className={w.done ? s.reportPill : o.progressPill}>{w.done ? 'View report →' : 'View progress →'}</span>
       </Link>
-      <div className={s.assignmentReview}>
-        <ReviewedCheckbox
-          assignmentId=""
-          practiceWork={{ kind: w.reviewKind, id: w.id }}
-          studentId={studentId}
-          reviewed={review.reviewed}
-          title={review.title}
-        />
-      </div>
+      {(w.done || review.reviewed) && (
+        <div className={s.assignmentReview}>
+          <ReviewedCheckbox
+            assignmentId=""
+            practiceWork={{ kind: w.reviewKind, id: w.id }}
+            studentId={studentId}
+            reviewed={review.reviewed}
+            checkedLabel="Clear earlier review"
+            title={review.reviewed ? 'This review predates completion. Clear it to review the finished work.' : review.title}
+          />
+        </div>
+      )}
     </li>
   );
 }

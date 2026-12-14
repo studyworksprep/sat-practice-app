@@ -142,6 +142,27 @@ export async function fetchAll<T>(
   buildQuery: () => PageQuery<T>,
   opts: FetchAllOptions,
 ): Promise<T[]> {
+  return readAll(() => buildQuery(), opts, false);
+}
+
+/**
+ * Pass the supplied options to .select(columns, options) to request an
+ * exact total only on the first page. For selective queries this saves
+ * the final empty request. A missing count still requires an empty page,
+ * since a short response alone can mean a low server row cap.
+ */
+export function fetchAllCounted<T>(
+  buildQuery: (selectOptions: { count?: 'exact' }) => PageQuery<T>,
+  opts: FetchAllOptions,
+): Promise<T[]> {
+  return readAll(buildQuery, opts, true);
+}
+
+async function readAll<T>(
+  buildQuery: (selectOptions: { count?: 'exact' }) => PageQuery<T>,
+  opts: FetchAllOptions,
+  countFirstPage: boolean,
+): Promise<T[]> {
   const order = Array.isArray(opts.order) ? opts.order : [opts.order];
   if (order.length === 0) {
     throw new Error('fetchAll requires at least one order column');
@@ -150,14 +171,16 @@ export async function fetchAll<T>(
   const maxRows = opts.maxRows ?? MAX_FETCH_ALL_ROWS;
 
   const rows: T[] = [];
+  let total: number | null = null;
   let from = 0;
   for (;;) {
-    let query = buildQuery();
+    let query = buildQuery(countFirstPage && from === 0 ? { count: 'exact' } : {});
     for (const spec of order) {
       query = query.order(spec.column, { ascending: spec.ascending ?? true });
     }
-    const { data, error } = await query.range(from, from + pageSize - 1);
+    const { data, error, count } = await query.range(from, from + pageSize - 1);
     if (error) throw error;
+    if (countFirstPage && from === 0) total = count;
 
     const batch = data ?? [];
     if (batch.length === 0) break;
@@ -171,6 +194,7 @@ export async function fetchAll<T>(
         `fetchAll exceeded maxRows (${maxRows}); narrow the query or raise the limit`,
       );
     }
+    if (from === total) break;
   }
   return rows;
 }

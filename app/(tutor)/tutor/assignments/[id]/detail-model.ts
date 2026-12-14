@@ -7,6 +7,7 @@
 // cohort columns on the questions list.
 
 import type { LessonRollupRow } from './LessonProgressSections';
+import type { TestProgress } from '@/lib/tutor/assignment-tests';
 import type { ReviewState } from '@/lib/tutor/assignment-review-state';
 
 export type DetailKind = 'questions' | 'lesson' | 'other';
@@ -31,6 +32,7 @@ export interface DetailStudent {
     firstTryCorrect: number;
   } | null;
   reportSessionId: string | null;
+  test: TestProgress | null;
 }
 
 export interface DetailQuestion {
@@ -103,10 +105,11 @@ export type StudentState = 'completed' | 'in_progress' | 'not_started' | 'overdu
 
 export function studentState(stu: DetailStudent, model: DetailModel): StudentState {
   if (stu.completedAt) return 'completed';
-  if (model.isOverdue) return 'overdue';
+  if (model.isOverdue && !stu.reviewedAt) return 'overdue';
   const started = stu.done > 0
     || (stu.lesson?.completedBlocks ?? 0) > 0
     || (stu.lesson?.answered ?? 0) > 0
+    || stu.test?.started
     || Boolean(stu.reportSessionId);
   return started ? 'in_progress' : 'not_started';
 }
@@ -135,13 +138,13 @@ export function studentAccuracy(stu: DetailStudent, model: DetailModel): { num: 
 
 /** Untouched copies can be deleted; anything with work on it can't. */
 export function isUntouched(stu: DetailStudent): boolean {
-  return !stu.completedAt && stu.done === 0 && !stu.reportSessionId
+  return !stu.completedAt && stu.done === 0 && !stu.reportSessionId && !stu.test?.started
     && !stu.lesson?.completedBlocks && !stu.lesson?.answered && !stu.lesson?.completedAt;
 }
 
 /** The per-student page: the report, or the questions before any answers. */
 export function studentReportHref(stu: DetailStudent, model: DetailModel): string | null {
-  if (model.kind === 'other') return null;
+  if (model.kind === 'other') return stu.test?.reportHref ?? null;
   return `/tutor/assignments/${model.assignment.id}/students/${stu.id}`;
 }
 

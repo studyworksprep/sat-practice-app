@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import type { Json } from '@/lib/types';
-import { LessonSlideshow } from '@/lib/ui/LessonSlideshow';
+import { LessonLoadError, LessonSlideshow } from '@/lib/ui/LessonSlideshow';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +31,7 @@ export default async function TutorLessonPreviewPage({
   if (profile.role === 'admin') redirect(`/admin/lessons/${lessonId}/preview`);
   if (!['teacher', 'manager'].includes(profile.role)) redirect('/dashboard');
 
-  const [{ data: lesson }, { data: blocks }] = await Promise.all([
+  const results = await Promise.all([
     supabase
       .from('lessons')
       .select('id, title')
@@ -44,7 +44,11 @@ export default async function TutorLessonPreviewPage({
       .select('id, sort_order, block_type, content')
       .eq('lesson_id', lessonId)
       .order('sort_order'),
-  ]);
+  ]).catch(() => null);
+  if (!results || results[0].error || results[1].error || !Array.isArray(results[1].data)) {
+    return <main><LessonLoadError exitHref="/tutor/lessons" exitLabel="Exit preview" /></main>;
+  }
+  const [{ data: lesson }, { data: blocks }] = results;
   if (!lesson) notFound();
 
   // Teachers preview a lesson exactly as their students take it:
@@ -60,7 +64,7 @@ export default async function TutorLessonPreviewPage({
   return (
     <main>
       <Slideshow
-        blocks={blocks ?? []}
+        blocks={blocks}
         questionLinkHref={null}
         showCompleteButton={false}
         reviewMode={!studentView}

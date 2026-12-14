@@ -146,3 +146,5 @@ do $$ begin
 end; $$;
 rollback;
 \echo 'Roster mastery parity passed (RLS, hints, retries, recency, dates and duplicate inputs).'
+
+\ir roster-activity.sql

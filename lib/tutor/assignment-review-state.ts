@@ -5,8 +5,8 @@
 // test results page.
 
 import type { TypedSupabaseClient } from '@/lib/supabase/server';
-import { formatDate } from '@/lib/formatters';
-import { pickPracticeTestAssignment, type PracticeTestAssignmentRow } from './assignment-review';
+import { formatDate } from '../formatters.js';
+import { matchTestAttempt } from './assignment-tests.ts';
 
 export interface ReviewStamp {
   reviewedAt: string | null;
@@ -84,6 +84,7 @@ export async function loadReviewState(
 }
 
 export interface PracticeTestAttemptRef {
+  attemptId: string;
   /** The attempt's owner. */
   studentId: string;
   testType: 'sat' | 'act';
@@ -94,7 +95,7 @@ export interface PracticeTestAttemptRef {
 
 /** The practice-test assignment a completed attempt fulfilled, with its
  *  review state, or null when the attempt answers no assignment. The
- *  matching rule is pickPracticeTestAssignment (./assignment-review.ts).
+ *  same section and retake rules determine both the link and checkbox.
  *  Students only: trainees' training work is not homework. */
 export async function loadPracticeTestReview(
   supabase: TypedSupabaseClient,
@@ -109,26 +110,33 @@ export async function loadPracticeTestReview(
     supabase
       .from('assignment_students_v2')
       .select(`
-        assignment_id, completed_at, reviewed_at, reviewed_by,
-        assignment:assignments_v2 (
-          assignment_type, test_type, practice_test_id, act_source_test,
-          deleted_at, archived_at, created_at
+        assignment_id, created_at, completed_at, reviewed_at, reviewed_by,
+        assignment:assignments_v2!inner (
+          id, test_type, practice_test_id, act_source_test, filter_criteria
         )
       `)
       .eq('student_id', studentId)
-      .not('completed_at', 'is', null),
+      .not('completed_at', 'is', null)
+      .eq('assignment.assignment_type', 'practice_test')
+      .eq('assignment.test_type', testType)
+      .eq(testType === 'act' ? 'assignment.act_source_test' : 'assignment.practice_test_id', testId)
+      .is('assignment.deleted_at', null).is('assignment.archived_at', null)
+      .order('created_at', { ascending: false }).order('assignment_id'),
     testType === 'act'
-      ? supabase.from('act_practice_test_attempts').select('finished_at')
+      ? supabase.from('act_practice_test_attempts').select('id, user_id, source_test, status, finished_at, sections, format')
           .eq('user_id', studentId).eq('source_test', testId).eq('status', 'completed')
-      : supabase.from('practice_test_attempts_v2').select('finished_at')
-          .eq('user_id', studentId).eq('practice_test_id', testId).eq('status', 'completed'),
+          .gte('finished_at', finishedAt).order('finished_at', { ascending: false }).order('id')
+      : supabase.from('practice_test_attempts_v2').select('id, user_id, practice_test_id, status, finished_at')
+          .eq('user_id', studentId).eq('practice_test_id', testId).eq('status', 'completed')
+          .gte('finished_at', finishedAt).order('finished_at', { ascending: false }).order('id'),
   ]);
-  if (['teacher', 'manager', 'admin'].includes(owner?.role ?? '')) return null;
+  if (!owner || ['teacher', 'manager', 'admin'].includes(owner.role)) return null;
 
-  const row = pickPracticeTestAssignment(
-    (rows ?? []) as unknown as Array<PracticeTestAssignmentRow & { reviewed_at: string | null; reviewed_by: string | null }>,
-    { testType, testId, finishedAt, otherFinishedAt: (attempts ?? []).map((a) => a.finished_at) },
-  );
+  // Only show the checkbox on the exact attempt the assignment links to.
+  // When one attempt fulfills multiple assignments, use the newest copy.
+  const row = (rows ?? []).find(copy => matchTestAttempt({
+    ...copy.assignment, studentId, assignedAt: copy.created_at, completedAt: copy.completed_at,
+  }, attempts ?? [])?.id === attempt.attemptId);
   if (!row) return null;
   const reviewedByName = await reviewerName(supabase, row.reviewed_by, viewerId);
   return {

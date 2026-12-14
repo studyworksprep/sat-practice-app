@@ -25,38 +25,6 @@ import { markLessonAssignmentsComplete } from '@/lib/lesson/assignment-completio
 import { enqueueLessonRetrieval } from '@/lib/review/queue';
 import { parsePlanTaskId } from '@/lib/plan/student-task';
 
-async function loadOrCreateProgress(supabase, lessonId, userId) {
-  const { data: existing } = await supabase
-    .from('lesson_progress')
-    .select('*')
-    .eq('lesson_id', lessonId)
-    .eq('student_id', userId)
-    .maybeSingle();
-  if (existing) return existing;
-  const { data: created, error } = await supabase
-    .from('lesson_progress')
-    .insert({
-      lesson_id: lessonId,
-      student_id: userId,
-      completed_blocks: [],
-      check_answers: {},
-    })
-    .select('*')
-    .single();
-  if (error) throw new Error(error.message);
-  return created;
-}
-
-async function applyUpdates(supabase, lessonId, userId, updates) {
-  if (Object.keys(updates).length === 0) return;
-  const { error } = await supabase
-    .from('lesson_progress')
-    .update(updates)
-    .eq('lesson_id', lessonId)
-    .eq('student_id', userId);
-  if (error) throw new Error(error.message);
-}
-
 async function loadProgress(supabase, lessonId, userId) {
   const { data } = await supabase
     .from('lesson_progress')
@@ -85,11 +53,14 @@ export async function markLessonComplete(lessonId, planTaskId = null) {
       p_lesson_id: lessonId,
     });
     if (error) throw new Error(error.message);
-    revalidatePath('/dashboard');
     revalidatePath('/plan');
   } else {
-    await loadOrCreateProgress(supabase, lessonId, user.id);
-    await applyUpdates(supabase, lessonId, user.id, { completed_at: completedAt });
+    // A lesson may be completed without a prior step. A single upsert
+    // avoids racing a first answer and never replaces the answer history.
+    const { error } = await supabase.from('lesson_progress').upsert({
+      lesson_id: lessonId, student_id: user.id, completed_at: completedAt,
+    }, { onConflict: 'lesson_id,student_id' });
+    if (error) throw new Error(error.message);
   }
   // Any open assignment of this lesson is now complete too. Awaited
   // rather than deferred so the student's assignments page reflects it
@@ -100,6 +71,9 @@ export async function markLessonComplete(lessonId, planTaskId = null) {
   } catch (err) {
     console.error('lesson assignment completion stamp failed', lessonId, err);
   }
+  revalidatePath('/learn');
+  revalidatePath('/dashboard');
+  revalidatePath('/assignments');
   // Delayed retrieval (plan 5.3): the lesson comes back in ~2 days as
   // a micro-drill on its skill. Deferred and swallowed — the same
   // best-effort contract the rest of the review-queue intake uses, so

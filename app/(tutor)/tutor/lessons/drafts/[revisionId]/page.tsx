@@ -1,30 +1,16 @@
 import Link from 'next/link';
-import { ActionLink, BackLink } from '@/lib/ui/ActionLink';
+import { actionLinkClass, ArrowIcon, BackLink } from '@/lib/ui/ActionLink';
 import { notFound, redirect } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { isOutsideTeacher, requireUser } from '@/lib/api/auth';
 import { loadAllTechniques } from '@/lib/practice/load-question-techniques';
-import { Button } from '@/lib/ui/Button';
+import { hasCompleteDraftBlocks } from '@/lib/lesson/draft-session';
 import type { Json } from '@/lib/types';
 import { LessonSlideshow } from '@/lib/ui/LessonSlideshow';
-import { EditorClient } from '@/app/(admin)/admin/lessons/[lessonId]/EditorClient';
+import { DraftEditor } from './DraftEditor';
 import { PageHeader } from '@/lib/ui/PageHeader';
-import { LessonBuilder } from './LessonBuilder';
-import {
-  addRevisionTopic,
-  deleteRevision,
-  removeRevisionTopic,
-  addRevisionTechnique,
-  removeRevisionTechnique,
-  saveRevisionBlocks,
-  saveRevisionDraft,
-  submitRevision,
-  submitRevisionFromBuilder,
-  updateRevisionMetadata,
-} from './actions';
 import s from './LessonBuilder.module.css';
 import a from '@/app/(admin)/admin.module.css';
-import f from '@/app/(admin)/forms.module.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,9 +31,6 @@ const Slideshow = LessonSlideshow as unknown as (props: {
   reviewMode?: boolean;
   calculatorStoragePrefix: string;
 }) => React.ReactElement;
-
-type DirectFormAction = (formData: FormData) => void | Promise<void>;
-const submitDraftAction = submitRevision as unknown as DirectFormAction;
 
 type DraftRevision = {
   id: string;
@@ -83,15 +66,20 @@ export default async function TutorLessonDraftPage({
   // library only.
   if (isOutsideTeacher(profile)) redirect('/tutor/lessons');
 
-  const [{ data: revisionData }, { data: blocks }, { data: topics }, { data: techniqueRows }, techniqueCatalog] = await Promise.all([
+  const draftHref = `/tutor/lessons/drafts/${revisionId}`;
+  const advanced = profile.role === 'manager' && sp.advanced === '1';
+  // Read the version and the blocks in the same Postgres snapshot. A
+  // separate exact count also detects a truncated embedded result.
+  const [draft, countResult, topicResult, techniqueResult, techniqueCatalog] = await Promise.all([
     supabase.from('lesson_revisions').select(`
       id, base_lesson_id, published_lesson_id, owner_id, state, title, description, kind,
       foundation_sequence, change_summary, review_note, submitted_at,
       reviewed_at, updated_at,
+      blocks:lesson_revision_blocks(id, source_block_id, sort_order, block_type, content),
       base:lessons!lesson_revisions_base_lesson_id_fkey(id, title, updated_at)
-    `).eq('id', revisionId).eq('owner_id', user.id).maybeSingle(),
+    `).eq('id', revisionId).eq('owner_id', user.id).order('sort_order', { referencedTable: 'blocks' }).maybeSingle(),
     supabase.from('lesson_revision_blocks')
-      .select('id, source_block_id, sort_order, block_type, content').eq('revision_id', revisionId).order('sort_order'),
+      .select('id', { count: 'exact', head: true }).eq('revision_id', revisionId),
     supabase.from('lesson_revision_topics')
       .select('id, source_topic_id, section, domain_name, skill_code')
       .eq('revision_id', revisionId),
@@ -100,11 +88,28 @@ export default async function TutorLessonDraftPage({
       .eq('revision_id', revisionId),
     loadAllTechniques(),
   ]);
-  const techniques = (techniqueRows ?? []).map((r) => {
+  if (!draft.error && !draft.data) notFound();
+  if (
+    draft.error || !draft.data || !draft.data.updated_at || countResult.error ||
+    !hasCompleteDraftBlocks(draft.data.blocks, countResult.count) ||
+    topicResult.error || techniqueResult.error
+  ) {
+    return (
+      <main className={a.container}>
+        <BackLink href="/tutor/lessons">Lesson library</BackLink>
+        <section className={a.section} role="alert">
+          <h1 className={a.h2}>We couldn’t load the whole draft</h1>
+          <p>Your saved work is unchanged. Try loading the draft again before editing.</p>
+          <a className={actionLinkClass()} href={advanced ? `${draftHref}?advanced=1` : draftHref}>Try again</a>
+        </section>
+      </main>
+    );
+  }
+  const { blocks, ...revisionData } = draft.data;
+  const techniques = (techniqueResult.data ?? []).map((r) => {
     const t = Array.isArray(r.technique) ? r.technique[0] : r.technique;
     return { technique_id: r.technique_id, name: t?.name ?? 'Technique' };
   });
-  if (!revisionData) notFound();
   const revision = revisionData as unknown as DraftRevision;
 
   const editable = EDITABLE.has(revision.state);
@@ -112,20 +117,19 @@ export default async function TutorLessonDraftPage({
   // in the advanced editor admins use (block ids, branching, calculator
   // presets, raw JSON) with ?advanced=1; admins never reach this page.
   const canUseAdvanced = profile.role === 'manager';
-  const advanced = canUseAdvanced && sp.advanced === '1';
-  const draftHref = `/tutor/lessons/drafts/${revision.id}`;
   return (
     <main className={`${a.container} ${s.page}`}>
       <nav className={s.pageNav}>
-        <BackLink href="/tutor/lessons">Lesson library</BackLink>
+        <a className={actionLinkClass('outline')} href="/tutor/lessons">← Lesson library</a>
         <span className={s.pageNavLinks}>
+          {/* Document navigation triggers the unsaved-edits guard in both editors. */}
           {revision.base_lesson_id && (
-            <ActionLink href={`/tutor/lessons/${revision.base_lesson_id}/preview`}>See the published lesson</ActionLink>
+            <a className={actionLinkClass()} href={`/tutor/lessons/${revision.base_lesson_id}/preview`}>See the published lesson <ArrowIcon /></a>
           )}
           {editable && canUseAdvanced && (
-            <ActionLink href={advanced ? draftHref : `${draftHref}?advanced=1`}>
-              {advanced ? 'Simple builder' : 'Advanced editor'}
-            </ActionLink>
+            <a className={actionLinkClass()} href={advanced ? draftHref : `${draftHref}?advanced=1`}>
+              {advanced ? 'Simple builder' : 'Advanced editor'} <ArrowIcon />
+            </a>
           )}
         </span>
       </nav>
@@ -161,72 +165,16 @@ export default async function TutorLessonDraftPage({
         </section>
       )}
 
-      {editable && !advanced ? (
-        <LessonBuilder
-          revision={{
-            id: revision.id,
-            title: revision.title,
-            description: revision.description,
-            change_summary: revision.change_summary,
-          }}
-          initialBlocks={(blocks ?? []) as unknown as React.ComponentProps<typeof LessonBuilder>['initialBlocks']}
-          topics={topics ?? []}
+      {editable ? (
+        <DraftEditor
+          key={revision.id}
+          revision={revision}
+          advanced={advanced}
+          initialBlocks={blocks as unknown as React.ComponentProps<typeof DraftEditor>['initialBlocks']}
+          topics={topicResult.data ?? []}
           techniques={techniques}
           techniqueCatalog={techniqueCatalog}
-          actions={{
-            saveDraft: saveRevisionDraft,
-            submit: submitRevisionFromBuilder,
-            deleteDraft: deleteRevision,
-            addTopic: addRevisionTopic,
-            removeTopic: removeRevisionTopic,
-            addTechnique: addRevisionTechnique,
-            removeTechnique: removeRevisionTechnique,
-          }}
         />
-      ) : editable ? (
-        <>
-          <EditorClient
-            lesson={{ ...revision, status: 'draft', visibility: 'private' }}
-            initialBlocks={blocks ?? []}
-            topics={topics ?? []}
-            techniques={techniques}
-            techniqueCatalog={techniqueCatalog}
-            revisionMode
-            actions={{
-              updateMetadata: updateRevisionMetadata,
-              saveBlocks: saveRevisionBlocks,
-              deleteLesson: deleteRevision,
-              addTopic: addRevisionTopic,
-              removeTopic: removeRevisionTopic,
-              addTechnique: addRevisionTechnique,
-              removeTechnique: removeRevisionTechnique,
-            }}
-          />
-          <section className={a.section} style={S.submitSection}>
-            <div>
-              <h2 className={a.h2}>Submit for review</h2>
-              <p className={a.help}>
-                Save metadata and blocks first. Submission locks the draft while an admin reviews it.
-              </p>
-            </div>
-            <form action={submitDraftAction} className={f.form}>
-              <input type="hidden" name="revision_id" value={revision.id} />
-              <label className={f.label}>
-                <span className={f.labelText}>Reviewer summary</span>
-                <textarea
-                  name="change_summary"
-                  defaultValue={revision.change_summary ?? ''}
-                  placeholder="What did you create or improve, and what should the reviewer check?"
-                  className={f.input}
-                  rows={4}
-                  required
-                  minLength={10}
-                />
-              </label>
-              <div><Button type="submit">Submit for admin review</Button></div>
-            </form>
-          </section>
-        </>
       ) : (
         <section className={a.section}>
           <div>
@@ -235,7 +183,7 @@ export default async function TutorLessonDraftPage({
             {revision.change_summary && <p className={a.help}>{revision.change_summary}</p>}
           </div>
           <Slideshow
-            blocks={blocks ?? []}
+            blocks={blocks}
             questionLinkHref={null}
             showCompleteButton={false}
             reviewMode
@@ -257,5 +205,4 @@ function stateLabel(state: string) {
 const S = {
   success: { padding: '10px 14px', border: '1px solid var(--color-success)', borderRadius: 8, background: 'var(--color-success-bg)', color: 'var(--color-diff-easy-fg)' },
   requested: { borderColor: 'var(--color-diff-med-fg)', background: 'var(--color-diff-med-bg)' },
-  submitSection: { borderColor: 'var(--color-app-accent)' },
 } satisfies Record<string, CSSProperties>;

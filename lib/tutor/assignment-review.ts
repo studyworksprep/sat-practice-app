@@ -44,6 +44,17 @@ export function splitForReview<T extends ReviewableAssignment>(rows: readonly T[
   return { toReview, open, reviewed };
 }
 
+/** Older self-started reviews made during an attempt must not hide
+ *  the answers the student submitted afterwards. */
+export function reviewedAfterCompletion(item: {
+  done: boolean;
+  finishedAt: string | null;
+  reviewedAt: string | null;
+}): boolean {
+  if (!item.done || !item.reviewedAt) return false;
+  return !item.finishedAt || time(item.reviewedAt) >= time(item.finishedAt);
+}
+
 // ── Practice tests: which assignment did an attempt complete? ───────
 // Practice-test attempts carry no assignment link: finishing any
 // attempt of the assigned test completes the assignment

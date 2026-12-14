@@ -5,7 +5,7 @@ import { computeAdherence, type AdherenceTask } from '@/lib/plan/adherence';
 import { loadDashboardActivity } from '@/lib/tutor/load-dashboard-activity';
 import type { DashboardActivity } from '@/lib/tutor/dashboard-activity';
 import { ACTIVITY_LOOKBACK_DAYS, type StudentSignals } from '@/lib/tutor/dashboard-attention';
-import { isLateAssignment, type AssignmentRow } from '@/lib/tutor/nav-badges';
+import { assignmentSignals } from '@/lib/tutor/nav-badges';
 
 export interface TutorDashboardData {
   rawStudents: Array<RawStudentRow>;
@@ -78,7 +78,9 @@ export async function loadTutorDashboard(tutorId: string): Promise<TutorDashboar
       targetScore: st.target_sat_score,
       satTestDate: st.sat_test_date,
     })))
-      .then((r) => ({ ...r, signalsUnavailable: false }))
+      .then(({ signals, lateAssignments, unavailable }) => ({
+        signals, lateAssignments, signalsUnavailable: unavailable.plans || unavailable.assignments || unavailable.activity,
+      }))
       .catch((error) => {
         console.error('Tutor dashboard signals load failed', error);
         return { signals: [] as StudentSignals[], lateAssignments: 0, signalsUnavailable: true };
@@ -95,6 +97,19 @@ export interface SignalStudent {
   satTestDate: string | null;
 }
 
+// PostgREST resolves database failures to { error }, while a cancelled
+// or unavailable transport can reject. Preserve every independent result.
+async function readSignal<T>(name: string, query: PromiseLike<{ data: T | null; error: unknown }>) {
+  try {
+    const { data, error } = await query;
+    if (error || data == null) throw error ?? new Error('Missing data');
+    return { data, unavailable: false };
+  } catch {
+    console.error('Tutor signal unavailable', name);
+    return { data: null, unavailable: true };
+  }
+}
+
 /** Per-student signals for a roster: plan adherence, this tutor's open
  *  and overdue work, last practice, test date and latest SAT practice
  *  score. Shared by the dashboard and the roster. RLS-scoped reads. */
@@ -102,36 +117,39 @@ export async function loadStudentSignals(
   supabase: TypedSupabaseClient,
   tutorId: string,
   students: SignalStudent[],
-): Promise<{ signals: StudentSignals[]; lateAssignments: number }> {
+): Promise<{ signals: StudentSignals[]; lateAssignments: number; unavailable: { plans: boolean; assignments: boolean; activity: boolean; scores: boolean } }> {
   const ids = students.map((s) => s.id);
-  if (ids.length === 0) return { signals: [], lateAssignments: 0 };
+  if (ids.length === 0) return { signals: [], lateAssignments: 0, unavailable: { plans: false, assignments: false, activity: false, scores: false } };
   const since = new Date(Date.now() - ACTIVITY_LOOKBACK_DAYS * 86_400_000).toISOString();
 
   const [plans, assignments, sessions, tests] = await Promise.all([
-    supabase.from('study_plans')
+    readSignal('plans', supabase.from('study_plans')
       .select('student_id, test_type, test_date, plan_tasks(status, scheduled_date)')
-      .in('student_id', ids).eq('status', 'active'),
-    supabase.from('assignments_v2')
-      .select('due_date, archived_at, assignment_students_v2(student_id, completed_at)')
+      .in('student_id', ids).eq('status', 'active')),
+    readSignal('assignments', supabase.from('assignments_v2')
+      .select('due_date, archived_at, assignment_students_v2(student_id, completed_at, reviewed_at)')
       .eq('teacher_id', tutorId)
       .is('deleted_at', null)
-      .is('archived_at', null),
+      .is('archived_at', null)),
     // Newest first, so the first row per student is their last activity.
-    supabase.from('practice_sessions')
+    readSignal('activity', supabase.from('practice_sessions')
       .select('user_id, last_activity_at')
       .in('user_id', ids)
       .gte('last_activity_at', since)
       .order('last_activity_at', { ascending: false })
-      .limit(2000),
-    supabase.from('practice_test_attempts_v2')
+      .limit(2000)),
+    readSignal('scores', supabase.from('practice_test_attempts_v2')
       .select('user_id, composite_score, finished_at')
       .in('user_id', ids)
       .eq('status', 'completed')
       .not('composite_score', 'is', null)
       .order('finished_at', { ascending: false })
-      .limit(500),
+      .limit(500)),
   ]);
-  for (const r of [plans, assignments, sessions, tests]) if (r.error) throw r.error;
+  const unavailable = {
+    plans: plans.unavailable, assignments: assignments.unavailable,
+    activity: sessions.unavailable, scores: tests.unavailable,
+  };
 
   const today = new Date().toISOString().slice(0, 10);
   const planByStudent = new Map<string, { behind: boolean; overdue: number; testDate: string | null }>();
@@ -155,22 +173,7 @@ export async function loadStudentSignals(
     planByStudent.set(plan.student_id, prev);
   }
 
-  const nowMs = Date.now();
-  let lateAssignments = 0;
-  const overdueByStudent = new Map<string, number>();
-  const openByStudent = new Map<string, number>();
-  const bump = (map: Map<string, number>, id: string) => map.set(id, (map.get(id) ?? 0) + 1);
-  for (const row of (assignments.data ?? []) as Array<AssignmentRow & {
-    assignment_students_v2: Array<{ student_id: string; completed_at: string | null }> | null;
-  }>) {
-    const late = isLateAssignment(row, nowMs);
-    if (late) lateAssignments += 1;
-    for (const m of row.assignment_students_v2 ?? []) {
-      if (m.completed_at) continue;
-      bump(openByStudent, m.student_id);
-      if (late) bump(overdueByStudent, m.student_id);
-    }
-  }
+  const { lateAssignments, overdueByStudent, openByStudent } = assignmentSignals(assignments.data ?? [], Date.now());
 
   const lastActive = new Map<string, string>();
   for (const s of sessions.data ?? []) {
@@ -197,5 +200,5 @@ export async function loadStudentSignals(
       goalScore: st.targetScore,
     };
   });
-  return { signals, lateAssignments };
+  return { signals, lateAssignments, unavailable };
 }

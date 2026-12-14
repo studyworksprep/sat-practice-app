@@ -207,7 +207,7 @@ function StudentRow({ st, model, viewerId }: { st: DetailStudent; model: DetailM
       </div>
 
       <div className={s.studentActions}>
-        {st.completedAt && !trainee && (
+        {(st.completedAt || st.reviewedAt) && !trainee && (
           <ReviewedCheckbox
             assignmentId={model.assignment.id}
             studentId={st.id}

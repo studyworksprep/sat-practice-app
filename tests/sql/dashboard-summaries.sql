@@ -210,3 +210,6 @@ end;
 $$;
 rollback;
 \echo 'Dashboard summary SQL regressions passed (large histories, retries, RLS and bounds).'
+
+\ir assignment-review-batch.sql
+\ir assignment-page.sql

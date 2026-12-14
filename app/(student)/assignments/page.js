@@ -28,6 +28,7 @@ import { PageHeader } from '@/lib/ui/PageHeader';
 import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
 import { belongsToActSession } from '@/lib/practice-test/act-report';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
+import { loadResumableAssignments } from '@/lib/practice/assignment-resume';
 import { formatDate, isPastDueDate } from '@/lib/formatters';
 import s from './AssignmentsPage.module.css';
 import { actTestAssignmentTitle, defaultActFormName } from '@/lib/practice/act-form-names';
@@ -183,7 +184,7 @@ function PendingCard({ row }) {
   const dueLabel = row.due_date ? formatDate(row.due_date) : null;
   const teacher = teacherName(row.teacher);
   const pct =
-    isQuestionLikeRow(row) && row.total_count > 0
+    isQuestionLikeRow(row) && row.total_count > 0 && !row.progressUnavailable
       ? row.done_count / row.total_count
       : null;
 
@@ -216,7 +217,7 @@ function PendingCard({ row }) {
         </div>
       )}
       <span className={s.startPill}>
-        {pct != null && row.done_count > 0 ? 'Continue' : 'Start'}
+        {row.resumable || (pct != null && row.done_count > 0) ? 'Continue' : pct == null ? 'Open' : 'Start'}
         <ArrowIcon />
       </span>
     </Link>
@@ -470,7 +471,7 @@ async function loadAssignmentsData(supabase, userId) {
     allQuestionIds,
   );
 
-  // Three parallel follow-up queries:
+  // Parallel follow-up queries:
   //  (1) teacher cards,
   //  (2) attempts on every assignment question (to compute
   //      per-question first-attempt correctness + done counts),
@@ -479,7 +480,7 @@ async function loadAssignmentsData(supabase, userId) {
   //  (4) practice sessions that carry filter_criteria.assignment_id
   //      for any of this student's assignments (to resolve the
   //      "View report" link per completed tile).
-  const [teachersRes, attemptsRes, questionsRes, sessionsRes, actAttemptsRes, actQuestionsRes] = await Promise.all([
+  const [teachersRes, attemptsRes, questionsRes, sessionsRes, actAttemptsRes, actQuestionsRes, resumable] = await Promise.all([
     teacherIds.length
       ? supabase
           .from('profile_cards')
@@ -505,7 +506,7 @@ async function loadAssignmentsData(supabase, userId) {
           .from('practice_sessions')
           // Per-assignment "View report" lookup. The assignment_id
           // match pins the bank, so SAT and ACT sessions both resolve.
-          .select('id, created_at, filter_criteria')
+          .select('id, created_at, filter_criteria, status')
           .eq('user_id', userId)
           .in(
             'filter_criteria->>assignment_id',
@@ -529,6 +530,7 @@ async function loadAssignmentsData(supabase, userId) {
           .select('id, difficulty')
           .in('id', actQuestionIds)
       : Promise.resolve({ data: [] }),
+    loadResumableAssignments(supabase, userId, rows),
   ]);
 
   const teacherById = new Map((teachersRes.data ?? []).map((t) => [t.id, t]));
@@ -583,6 +585,8 @@ async function loadAssignmentsData(supabase, userId) {
     r.teacher = teacherById.get(r.teacher_id) ?? null;
 
     const session = latestSessionByAssignment.get(r.id);
+    r.resumable = resumable.has(r.id) || session?.status === 'in_progress';
+    r.progressUnavailable = Boolean(sessionsRes.error || (r.test_type === 'act' ? actAttemptsRes.error : attemptsRes.error));
     const simulated = session?.filter_criteria?.source === 'test_sim';
     if (r.assignment_type === 'questions' || r.assignment_type === 'lesson_pack') {
       const qs = Array.isArray(r.question_ids) ? r.question_ids : [];

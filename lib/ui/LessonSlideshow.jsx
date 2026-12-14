@@ -39,8 +39,8 @@
 // navigation (the route is listed in isShellSuppressedPath). Shape:
 //   { title, eyebrow?, exitHref, exitLabel?, notice? }
 // Save & exit waits for every queued progress write to land before it
-// leaves, so the resume point (the step after the furthest completed
-// one, resolveResumeIndex) reflects everything the student did. Hosts
+// leaves. Saved answers also restore branching feedback and rejoin
+// points through resolveResumeNavigation. Hosts
 // with no progress callbacks get a plain Exit link instead. Without
 // runner the slideshow keeps its framed card for the authoring tools.
 //
@@ -50,7 +50,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import HtmlBlock from '@/components/HtmlBlock';
@@ -73,7 +73,7 @@ import {
   buildBlockIndexMap,
   resolveAnswerNavigation,
   resolveContinueNavigation,
-  resolveResumeIndex,
+  resolveResumeNavigation,
 } from '@/lib/lesson/runtime-navigation.mjs';
 import {
   applyCheckAttempt,
@@ -95,6 +95,23 @@ import {
 // Above this many blocks the per-step segments get too thin to read, so
 // the progress meter falls back to a continuous bar.
 const MAX_SEGMENTED_BLOCKS = 30;
+
+// Full-screen routes have no sidebar. Failed loads need an exit even
+// when the lesson or its progress could not be read.
+export function LessonLoadError({ exitHref, exitLabel = 'Exit lesson' }) {
+  const router = useRouter();
+  const [retrying, startRetry] = useTransition();
+  return (
+    <div className={s.empty}>
+      <p role="alert">We couldn’t load this lesson. Please try again.</p>
+      <button type="button" className={s.runnerExit} disabled={retrying}
+        onClick={() => startRetry(() => router.refresh())}>
+        {retrying ? 'Retrying…' : 'Retry'}
+      </button>{' '}
+      <Link href={exitHref} className={s.runnerExit}>{exitLabel}</Link>
+    </div>
+  );
+}
 
 export function LessonSlideshow({
   blocks = [],
@@ -128,27 +145,23 @@ export function LessonSlideshow({
   const router = useRouter();
   const [savingExit, setSavingExit] = useState(false);
   const [exitError, setExitError] = useState(false);
-  const [currentIndex, setCurrentIndex] = useState(() =>
-    reviewMode ? 0 : resolveResumeIndex({
-      blocks,
-      completedBlockIds: initialCompletedBlockIds,
-      isComplete: initialIsComplete,
-    }),
-  );
-  const [showResumeNotice, setShowResumeNotice] = useState(
-    () =>
-      !reviewMode &&
-      resolveResumeIndex({
-        blocks,
-        completedBlockIds: initialCompletedBlockIds,
-        isComplete: initialIsComplete,
-      }) > 0,
-  );
+  const [resume] = useState(() => resolveResumeNavigation({
+    blocks,
+    completedBlockIds: initialCompletedBlockIds,
+    checkAnswers: initialCheckAnswers,
+    isComplete: reviewMode || initialIsComplete,
+  }));
+  const [currentIndex, setCurrentIndex] = useState(resume.currentIndex);
+  const [showResumeNotice, setShowResumeNotice] = useState(resume.currentIndex > 0);
   const [completedBlockIds, setCompletedBlockIds] = useState(
-    () => new Set(initialCompletedBlockIds),
+    () => new Set([...initialCompletedBlockIds, ...resume.skippedBlockIds]),
   );
-  const completedBlockIdsRef = useRef(new Set(initialCompletedBlockIds));
-  const pendingWrites = useRef([]);
+  const completedBlockIdsRef = useRef(completedBlockIds);
+  // Treat restored forward jumps like Continue. Save the skipped steps
+  // with the next progress write or Save & exit, never during page load.
+  const pendingWrites = useRef(onMarkBlockComplete
+    ? resume.skippedBlockIds.map((id) => () => onMarkBlockComplete(id))
+    : []);
   const writeInFlight = useRef(null);
   const [writeFailed, setWriteFailed] = useState(false);
   const [checkAnswers, setCheckAnswers] = useState(initialCheckAnswers);
@@ -158,7 +171,7 @@ export function LessonSlideshow({
   const [forceUnlockedBlockIds, setForceUnlockedBlockIds] = useState([]);
   const [debugByBlock, setDebugByBlock] = useState({});
   const [workflowDesmosContext, setWorkflowDesmosContext] = useState({});
-  const [activeBranchState, setActiveBranchState] = useState(null);
+  const [activeBranchState, setActiveBranchState] = useState(resume.activeBranchState);
   // Where the currently-answered block should go on the next Continue.
   // Set at answer time but applied only when the learner clicks
   // Continue, so feedback stays visible and desmos answers can be
@@ -357,14 +370,23 @@ export function LessonSlideshow({
     if (shouldCompleteOnContinue(departingBlock)) {
       recordBlockComplete(departingBlock.id);
     }
-    // First Continue after answering: jump to the recorded branch /
-    // linear target. Subsequent Continues use rejoin-aware navigation.
-    if (pendingAdvance && pendingAdvance.fromIndex === currentIndex) {
+    // Previous and Start from the beginning can revisit a finalized
+    // question after a reload, when there is no pending in-memory jump.
+    const saved = checkAnswers[departingBlock.id];
+    const advance = pendingAdvance?.fromIndex === currentIndex
+      ? pendingAdvance
+      : completedBlockIds.has(departingBlock.id) && typeof saved?.correct === 'boolean'
+        ? resolveAnswerNavigation({
+            block: departingBlock, isCorrect: saved.correct, currentIndex,
+            totalBlocks: blocks.length, blockIndexById,
+          })
+        : null;
+    if (advance) {
       recordBlocksComplete(
-        skippedBlockIdsForForwardJump(blocks, currentIndex, pendingAdvance.nextIndex),
+        skippedBlockIdsForForwardJump(blocks, currentIndex, advance.nextIndex),
       );
-      setCurrentIndex(pendingAdvance.nextIndex);
-      setActiveBranchState(pendingAdvance.activeBranchState);
+      setCurrentIndex(advance.nextIndex);
+      setActiveBranchState(advance.activeBranchState);
       setPendingAdvance(null);
       return;
     }
@@ -379,7 +401,7 @@ export function LessonSlideshow({
     );
     setCurrentIndex(result.nextIndex);
     setActiveBranchState(result.activeBranchState);
-  }, [activeBranchState, blockIndexById, blocks, currentIndex, pendingAdvance, recordBlockComplete, recordBlocksComplete, reviewMode]);
+  }, [activeBranchState, blockIndexById, blocks, checkAnswers, completedBlockIds, currentIndex, pendingAdvance, recordBlockComplete, recordBlocksComplete, reviewMode]);
 
   const goPrev = useCallback(() => {
     setShowResumeNotice(false);
@@ -479,6 +501,9 @@ export function LessonSlideshow({
     return (
       <div className={s.empty}>
         <p className={s.muted}>This lesson has no blocks yet.</p>
+        {runner && (
+          <Link href={runner.exitHref} className={s.runnerExit}>{runner.exitLabel ?? 'Exit lesson'}</Link>
+        )}
       </div>
     );
   }

@@ -14,15 +14,10 @@
 // proxy and once more in lib/api/auth.ts, 20 ms each at the median and
 // 100 ms at the 90th percentile, before any page data was read. Now:
 //
-//   - proxy.js uses 'local' for page loads and other GET/HEAD requests,
-//     and 'live' for everything that can change something (server
-//     actions, API writes) and whenever a sign-in-as cookie is present.
-//   - lib/api/auth.ts uses 'local' when the proxy has vouched for the
-//     request (SESSION_CHECK_HEADER) and 'live' when it has not.
-//
-// So a revoked session can still read for the rest of its token's life
-// but cannot write. That is also all the database ever enforced on its
-// own: PostgREST checks the same signature and expiry and nothing more.
+//   - proxy.js uses 'local' for ordinary reads. Sensitive reads, writes
+//     and sign-in-as requests still require a live session.
+//   - The server respects a proxy refusal even if a signed, unexpired
+//     access token survived in the browser. Unchecked requests go live.
 //
 // Local checking needs asymmetric signing keys (production signs with
 // ES256). On a project that still signs with a shared secret,
@@ -47,10 +42,10 @@ export interface SessionUser {
 
 export type SessionCheck = 'live' | 'local';
 
-/** Set by proxy.js (which strips any inbound copy) on every request it
- *  has checked the session for. */
+/** Internal request markers. Only a successful check permits local reuse. */
 export const SESSION_CHECK_HEADER = 'x-sw-session-check';
 export const SESSION_CHECKED = 'proxy';
+export const SESSION_SIGNED_OUT = 'signed-out';
 
 export interface SessionUserResult {
   user: SessionUser | null;
@@ -64,6 +59,14 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
 
+export async function readRequestUser(
+  client: Parameters<typeof readSessionUser>[0],
+  marker: string | null,
+): Promise<SessionUserResult> {
+  if (marker === SESSION_SIGNED_OUT) return { user: null, error: null };
+  return readSessionUser(client, marker === SESSION_CHECKED ? 'local' : 'live');
+}
+
 export async function readSessionUser(
   // Any client: the typed server client, the proxy's, a sign-in-as jar client.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -73,7 +76,7 @@ export async function readSessionUser(
   if (check === 'live') {
     const { data, error } = await supabase.auth.getUser();
     const user = data?.user;
-    if (!user) return { user: null, error: error ?? null };
+    if (error || !user?.id) return { user: null, error: error ?? null };
     return {
       user: {
         id: user.id,
