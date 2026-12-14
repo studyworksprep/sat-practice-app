@@ -18,7 +18,7 @@ export function Section({ title, hint, children }) {
   );
 }
 
-export function TextField({ label, value, onChange, placeholder, required, hint }) {
+export function TextField({ label, value, onChange, placeholder, required, hint, onBlur = undefined }) {
   return (
     <label className={f.label}>
       <span className={f.labelText}>{label}{required ? ' *' : ''}</span>
@@ -28,13 +28,14 @@ export function TextField({ label, value, onChange, placeholder, required, hint 
         value={value ?? ''}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
       />
       {hint && <span className={f.muted} style={{ fontSize: 11 }}>{hint}</span>}
     </label>
   );
 }
 
-export function TextAreaField({ label, value, onChange, placeholder, rows = 3, hint, mono }) {
+export function TextAreaField({ label, value, onChange, placeholder, rows = 3, hint, mono, onBlur = undefined }) {
   return (
     <label className={f.label}>
       <span className={f.labelText}>{label}</span>
@@ -45,6 +46,7 @@ export function TextAreaField({ label, value, onChange, placeholder, rows = 3, h
         rows={rows}
         spellCheck={!mono}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
         style={mono ? { fontFamily: 'var(--font-mono, ui-monospace, Menlo, monospace)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' } : undefined}
       />
       {hint && <span className={f.muted} style={{ fontSize: 11 }}>{hint}</span>}

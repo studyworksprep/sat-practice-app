@@ -184,3 +184,13 @@ textarea.input { resize: vertical; }
 .page { gap: 18px; }
 .pageNav { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pageNavLinks { display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+.extraControls {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+.extraControls > summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.extraFields { display: grid; min-width: 0; gap: 12px; margin-top: 12px; }
+.extraFields > .hint { margin: 0; }

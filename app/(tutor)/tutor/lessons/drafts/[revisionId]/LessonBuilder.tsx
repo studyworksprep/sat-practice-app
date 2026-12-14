@@ -21,6 +21,8 @@ import {
   createStarterBlock, duplicateBlock, indexSharedPrompts, recomputeSortOrders, removeBlockAt, setSharedPromptOnBlocks,
 } from '@/lib/lesson/editor-utils.mjs';
 import { SharedPromptEditor, type SharedPrompt } from '@/app/(admin)/admin/lessons/[lessonId]/SharedPromptEditor';
+import { buildBlockIndexMap } from '@/lib/lesson/runtime-navigation.mjs';
+import { tutorBranchProblems, withTutorNavigationId } from '@/lib/lesson/tutor-branching.mjs';
 import { validateLessonBlocks } from '@/lib/lesson/lesson-validation.mjs';
 import { BuilderBlock, type AssistContext } from './BuilderBlock';
 import {
@@ -82,12 +84,13 @@ function withIds(blocks: LessonBuilderProps['initialBlocks']): Block[] {
   return (blocks ?? []).map((b, i) => {
     const content = (b.content && typeof b.content === 'object' ? b.content : {}) as Content;
     const contentId = typeof content.id === 'string' ? content.id : undefined;
+    const id = b.id ?? contentId ?? `block_${Date.now()}_${keyCounter++}_${i}`;
     return {
       ...b,
-      id: b.id ?? contentId ?? `block_${Date.now()}_${keyCounter++}_${i}`,
+      id,
       block_type: b.block_type ?? 'text',
       sort_order: i,
-      content,
+      content: withTutorNavigationId(content, b.source_block_id ?? id),
     };
   });
 }
@@ -191,10 +194,15 @@ export function LessonBuilder({
   const validation = useMemo(() => validateLessonBlocks(blocks), [blocks]);
   const problemsById = useMemo(() => {
     const map: Record<string, string[]> = {};
-    for (const block of blocks) map[block.id] = blockProblems(block);
-    for (const issue of validation.errors as Array<{ blockId?: string | null }>) {
+    const indexById = buildBlockIndexMap(blocks);
+    blocks.forEach((block, index) => {
+      map[block.id] = [...blockProblems(block), ...tutorBranchProblems(block, index, indexById, blocks)];
+    });
+    for (const issue of validation.errors as Array<{ blockId?: string | null; code: string; message: string }>) {
       const id = issue.blockId ?? '';
-      if (map[id] && map[id].length === 0) {
+      if (map[id] && ['desmos_schema_invalid', 'compare_missing_test_values'].includes(issue.code)) {
+        map[id].push(`Calculator setup: ${issue.message.replace(/^desmos_interactive\./, '')}`);
+      } else if (map[id] && map[id].length === 0) {
         map[id] = ['Something in this block isn’t set up right. Try AI assist, or remove the block and add it again.'];
       }
     }
@@ -262,7 +270,7 @@ export function LessonBuilder({
     ? 'Apply or cancel the open shared prompt before saving.'
     : !title.trim()
       ? 'Give the lesson a name to save it.'
-      : !validation.ok
+      : !validation.ok || blocksWithProblems.length > 0
         ? `Finish block ${blocksWithProblems.map((b) => blocks.indexOf(b) + 1).join(', ') || '(see above)'} to save.`
         : null;
 
@@ -300,7 +308,7 @@ export function LessonBuilder({
           palette="navy"
           title="Lesson blocks"
           count={blocks.length}
-          sub="Students go through these one at a time, top to bottom."
+          sub="Students see slides in order unless you set a different path after an answer."
           action={
             blocks.length > 0 ? (
               <Button type="button" variant="secondary" size="sm" disabled={editingPrompt} onClick={() => setPreview((v) => !v)}>
@@ -346,6 +354,7 @@ export function LessonBuilder({
                 )}
                 <BuilderBlock
                   block={block}
+                  blocks={blocks}
                   index={i}
                   count={blocks.length}
                   open={openId === block.id}

@@ -1115,6 +1115,23 @@ an optional caption. For the same image on multiple slides, pin it to each
 slide that uses it, or put it inside a shared prompt for those slides.
 Preview as a student before saving the draft.
 
+In the tutor builder, **Accepted answers and rounding** appears on a
+**Type a number** question. Fractions and equivalent decimals already match.
+Add other accepted answers only when intended, and leave tolerance blank for
+exact grading. Changing the keyed value clears the old grading settings.
+
+Use **What happens after students answer?** on a quick question or graphing
+activity to send the learner to later slides. For two feedback slides, select
+both destinations and a common later slide to rejoin. Try both outcomes in
+**Preview as a student**.
+
+On a graphing activity, open **Calculator setup** to edit preloaded
+expressions, slider rules, checking method and feedback. **Capture starting
+graph** sets what the learner starts with; **Capture target state from graph**
+sets what the learner is graded against. A captured starting graph takes
+precedence over the expression list. If success is required, add a timed
+solution reveal so a learner has a way to continue after several misses.
+
 ### 3h. Shared prompts — show the same question, passage, or table on selected slides
 
 In the lesson canvas or the tutor’s Lesson blocks section, open **Shared prompts → Add shared prompt**. Enter a

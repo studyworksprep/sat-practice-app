@@ -14,6 +14,7 @@ import {
   PlayIcon,
   QuestionBankIcon,
 } from '@/lib/ui/icons';
+import { toStrictNumber } from '@/lib/practice/spr-grade.mjs';
 import { plainText } from '@/lib/lesson/blockAssist';
 
 export type BlockType =
@@ -151,7 +152,13 @@ export function blockProblems(block: Block): string[] {
   } else if (block.block_type === 'check') {
     if (!filled(c.prompt)) problems.push('Write the question.');
     if (c.input === 'numeric') {
-      if (String(c.answer ?? '').trim() === '') problems.push('Type the correct answer.');
+      if (!Number.isFinite(toStrictNumber(c.answer))) problems.push('Enter a correct answer as a number, decimal, or fraction.');
+      if (Array.isArray(c.accept) && c.accept.some((entry) => !Number.isFinite(toStrictNumber(entry)))) {
+        problems.push('Fill in each additional answer as a number or remove the empty or invalid entry.');
+      }
+      if (c.tolerance != null && (typeof c.tolerance !== 'number' || !Number.isFinite(c.tolerance) || c.tolerance < 0)) {
+        problems.push('Enter a rounding tolerance of zero or greater, or leave it blank.');
+      }
     } else {
       const choices = Array.isArray(c.choices) ? c.choices : [];
       if (choices.length < 2) problems.push('Add at least two answer choices.');
