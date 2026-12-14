@@ -50,6 +50,10 @@ What's still pending under the decommission plan:
 
 ## Rules for new work
 
+Follow the shared [engineering standard](AGENTS.md) for each change.
+Use the [pull request template](.github/pull_request_template.md) to record evidence and open risks.
+The implementation rules below supplement that standard.
+
 1. **v2 / live tables only.** Read and write the live surface:
    `questions_v2`, `assignments_v2`, `assignment_students_v2`, the
    `practice_test_*_v2` cluster, plus the always-current tables

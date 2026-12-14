@@ -17,6 +17,9 @@ authorization matrix to prove it's fresh.
 
 | Document | What it is |
 |---|---|
+| [Engineering standard](../AGENTS.md) | Shared instructions for changes, testing, review and release |
+| [Engineering reviews](engineering-reviews.md) | Evidence, priorities and acceptance criteria by area |
+| [Development data seeding](dev-data-seeding.md) | Synthetic development setup and project boundaries |
 | `upgrade-plan-2026-07.md` | **The active roadmap** — verified against code + production |
 | `study-plan-editor.md` | Modular tutor plans, preserved edits, and balanced lesson/practice/mixed-review scheduling |
 | `student-onboarding-and-plan-redesign-2026-09.md` | Self-serve onboarding redesign — branching intake, evidence branch (domain entry / Bluebook upload), phase-composer generator, student plan hub; settled 2026-09-14 with a delivery ledger |
