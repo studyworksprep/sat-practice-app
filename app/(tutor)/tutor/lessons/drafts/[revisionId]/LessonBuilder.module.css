@@ -194,3 +194,7 @@ textarea.input { resize: vertical; }
 .extraControls > summary { cursor: pointer; font-size: 14px; font-weight: 600; }
 .extraFields { display: grid; min-width: 0; gap: 12px; margin-top: 12px; }
 .extraFields > .hint { margin: 0; }
+
+/* Calculator settings and JSON import (2026-12) */
+.calcHost { height: 430px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); }
+.jsonInput { min-height: 160px; font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: 12px; white-space: pre; overflow: auto; resize: vertical; }
