@@ -19,6 +19,7 @@ import { BlockPreview } from '@/app/(admin)/admin/lessons/[lessonId]/BlockPrevie
 import { FigureEditor } from '@/app/(admin)/admin/lessons/[lessonId]/FigureEditor';
 import { BlockForm } from './BlockForms';
 import { BranchingFields } from './BranchingFields';
+import { CalculatorFields } from './CalculatorFields';
 import { kindFor, summarize, type Block, type Content } from './block-kinds';
 import s from './LessonBuilder.module.css';
 
@@ -228,6 +229,10 @@ export function BuilderBlock({
             <BlockForm block={block} revision={revision} onChange={onChange} />
             {(block.block_type === 'check' || block.block_type === 'desmos_interactive') && (
               <BranchingFields block={block} blocks={blocks} index={index} onChange={onChange} />
+            )}
+            {/* Graphing activities run their own calculator; the finish screen has none. */}
+            {!isFinish && block.block_type !== 'desmos_interactive' && (
+              <CalculatorFields content={block.content} onChange={onChange} />
             )}
             <FigureEditor content={block.content} onChange={onChange} label="Pinned image" />
             {(block.block_type === 'check' || block.block_type === 'video') && (

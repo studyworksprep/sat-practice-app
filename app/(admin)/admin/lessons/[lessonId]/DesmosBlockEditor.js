@@ -143,7 +143,6 @@ export function DesmosBlockEditor({ content, onChange, tutor = false }) {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      {!tutor && (<>
       <Section title="Start from a template" hint="Templates replace the whole block. Edit the fields below afterward.">
         <div className={f.row}>
           <Button variant="secondary" size="sm" onClick={() => applyTemplate('enter', 'Enter expression')}>Enter expression</Button>
@@ -153,6 +152,7 @@ export function DesmosBlockEditor({ content, onChange, tutor = false }) {
         </div>
       </Section>
 
+      {!tutor && (<>
       <Section title="Basic info">
         <TextField label="Content id" value={data.id} onChange={(v) => patch({ id: v })} hint={!data.id ? 'A stable content.id is recommended.' : undefined} />
         <TextField label="Title" value={data.title} onChange={(v) => patch({ title: v })} />
@@ -323,7 +323,9 @@ export function DesmosBlockEditor({ content, onChange, tutor = false }) {
         <CheckboxField label="Require success to continue" checked={data.progression?.require_success !== false} onChange={(c) => patchNested('progression.require_success', c)} />
       </Section>
 
-      {!tutor && <Section title="Workflow / context" hint="Only needed for multi-step interactive workflows.">
+      <Section title={tutor ? 'Multi-step activity' : 'Workflow / context'} hint={tutor
+        ? 'Only for an activity spread over several slides. Give each slide the same workflow_id to keep one graph going between them.'
+        : 'Only needed for multi-step interactive workflows.'}>
         <TextField label="workflow_id" value={data.workflow_id} onChange={(v) => patch({ workflow_id: v })} />
         <div className={f.grid}>
           <NumberField label="step_index" value={data.step_index ?? ''} onChange={(v) => patch({ step_index: v ? Number(v) : null })} />
@@ -332,7 +334,6 @@ export function DesmosBlockEditor({ content, onChange, tutor = false }) {
         <TextField label="step_label" value={data.step_label} onChange={(v) => patch({ step_label: v })} />
         <CheckboxField label="inherit_from_previous_workflow_desmos" checked={data.inherit_from_previous_workflow_desmos} onChange={(c) => patch({ inherit_from_previous_workflow_desmos: c })} />
       </Section>
-      }
       {confirmDialog}
     </div>
   );

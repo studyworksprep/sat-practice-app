@@ -1,6 +1,6 @@
 # Lesson JSON Authoring Guide (Import From JSON)
 
-> **Status: Living document.** Last verified: 2026-09-06 against
+> **Status: Living document.** Last verified: 2026-12-15 (tutor builder parity note); spec format last verified 2026-09-06 against
 > `lib/lesson/lesson-validation.mjs`, `lib/lesson/lesson-lint.mjs` and the
 > improvement plan's ledger (`lesson-improvement-plan-2026-08.md`): the
 > Phase 1 check mechanics (§2d, §3b), the Phase 2 item-quality rules the
@@ -52,7 +52,21 @@ import, errors block the import; warnings do not.
 > **Apply suggestion** to replace the block. If you edit the block while waiting
 > or reviewing, generate a fresh suggestion. **Save draft** stores the lesson
 > title, summary, and blocks together; a failed save leaves the last saved
-> version intact. Managers can still open the advanced editor (`?advanced=1`).
+> version intact.
+>
+> **Tutor and admin parity (2026-12-15).** A tutor can design anything an
+> admin can. The builder has plain-language controls for the calculator on
+> ordinary slides (§3e: hidden / closed / open, scratch or a captured
+> starting graph, pane heading, editing, Reset, zoom lock), a worked
+> solution on retry checks, the caption, templates and multi-step workflow
+> fields on graphing activities, and **Import blocks from JSON**, which
+> runs a pasted spec through this same compiler and validator in the
+> browser (`lib/lesson/builder-import.ts`) and adds or replaces blocks on
+> the page; nothing is stored until **Save draft**. Replace keeps the
+> identity of blocks that are recognisably the same, as the admin import
+> does. Every tutor (not only managers) can also open their own draft in
+> the advanced editor (`?advanced=1`) for block ids, lesson type and raw
+> block JSON. Publishing still goes through admin review.
 
 > **Lesson revision standard (2026-11-11).** Use
 > [Lesson revision guidelines](lesson-revision-guidelines.md) for the

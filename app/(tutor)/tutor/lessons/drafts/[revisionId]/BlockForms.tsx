@@ -2,8 +2,8 @@
 //
 // Every form edits the same stored content the advanced editor does,
 // through a handful of everyday choices. Anything a form does not show
-// (ids, branching, calculator presets, validation rules) is carried
-// through untouched, except grading settings tied to a changed answer.
+// (block ids, shared prompts) is carried through untouched, except
+// grading settings tied to a changed answer.
 
 'use client';
 
@@ -261,6 +261,21 @@ function QuickQuestionForm({ block, revision, onChange }: FormProps) {
           placeholder="Point them at the step to look at again, without giving the answer"
         />
       )}
+      {Boolean(c.allow_retry) && (
+        <MathTextArea
+          label="Worked solution shown after two misses (optional)"
+          value={str(c.solution)}
+          onChange={(v) => {
+            // An empty solution is not valid; no solution falls back to the explanation.
+            const next = { ...c };
+            if (v.trim()) next.solution = v;
+            else delete next.solution;
+            onChange(next);
+          }}
+          rows={3}
+          placeholder="The full steps, one per line. Leave blank to show the explanation instead."
+        />
+      )}
     </>
   );
 }
@@ -360,7 +375,13 @@ function GraphingForm({ block, revision, onChange }: FormProps) {
     return { ...next, feedback: fb };
   }
 
-  function updateAdvancedSetup(next: Content) {
+  // A template from Calculator setup replaces the whole activity. Keep
+  // the slide's id so paths that lead here still do, and reload the
+  // instructions box, which only reads its starting text once.
+  const [setupVersion, setSetupVersion] = useState(0);
+  function updateAdvancedSetup(incoming: Content) {
+    const next = c.id != null && incoming.id !== c.id ? { ...incoming, id: c.id } : incoming;
+    if (str(next.instructions_html) !== str(c.instructions_html)) setSetupVersion((n) => n + 1);
     const rules = (next.validation ?? {}) as Content;
     const nextFeedback = (next.feedback ?? {}) as Content;
     const solution = str(nextFeedback.solution_html);
@@ -401,13 +422,25 @@ function GraphingForm({ block, revision, onChange }: FormProps) {
         <span className={s.fieldLabel}>Instructions for students</span>
         <div className={s.rich}>
           <RichTextEditor
-            key={revision}
+            key={`${revision}:${setupVersion}`}
             html={str(c.instructions_html)}
             onChange={(html) => onChange({ ...c, instructions_html: html })}
             label="Instructions for students"
           />
         </div>
       </div>
+      <MathTextArea
+        label="Note under the instructions (optional)"
+        value={str(c.caption_html)}
+        onChange={(v) => {
+          const next = { ...c };
+          if (v.trim()) next.caption_html = v;
+          else delete next.caption_html;
+          onChange(next);
+        }}
+        rows={2}
+        placeholder="A short line, such as what to notice on the graph"
+      />
       {simple ? (
         <>
           <label className={s.field}>
