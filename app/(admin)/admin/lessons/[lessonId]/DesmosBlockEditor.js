@@ -70,7 +70,7 @@ function ListField({ value, onChange, parse, multiline, ...props }) {
   }} onBlur={() => setText(null)} />;
 }
 
-export function DesmosBlockEditor({ content, onChange, tutor = false }) {
+export function DesmosBlockEditor({ content, onChange }) {
   const [confirm, confirmDialog] = useConfirm();
   const data = cleanupDesmosContent({
     ...content,
@@ -118,24 +118,6 @@ export function DesmosBlockEditor({ content, onChange, tutor = false }) {
     }
   }
 
-  function changeMode(mode) {
-    if (!tutor || mode !== 'compare_expressions') {
-      patchNested('validation.mode', mode);
-      return;
-    }
-    // A new compare activity needs two expressions. A simple activity
-    // otherwise carries its one-expression cap into this mode.
-    patch({
-      goal: { ...data.goal, type: 'multi_expression', required_count: 2 },
-      validation: {
-        ...data.validation,
-        mode,
-        test_values: data.validation.test_values?.length ? data.validation.test_values : [-2, 0, 2],
-        state_rules: { ...data.validation.state_rules, min_expressions: 2, max_expressions: 2 },
-      },
-    });
-  }
-
   const exprs = data.initial_expressions || [];
   const targetedHints = data.feedback?.targeted_hints || [];
   const attemptHints = data.feedback?.attempt_based_hints || [];
@@ -152,7 +134,6 @@ export function DesmosBlockEditor({ content, onChange, tutor = false }) {
         </div>
       </Section>
 
-      {!tutor && (<>
       <Section title="Basic info">
         <TextField label="Content id" value={data.id} onChange={(v) => patch({ id: v })} hint={!data.id ? 'A stable content.id is recommended.' : undefined} />
         <TextField label="Title" value={data.title} onChange={(v) => patch({ title: v })} />
@@ -164,17 +145,14 @@ export function DesmosBlockEditor({ content, onChange, tutor = false }) {
         <MathTextArea label="Caption (HTML)" value={data.caption_html} onChange={(v) => patch({ caption_html: v })} rows={2} />
       </Section>
 
-      </>)}
-      {tutor && data.initial_state ? (
-        <p className={f.formHint}>The captured starting graph takes precedence over the expression list. Remove it to edit the list instead.</p>
-      ) : <Section title="Initial expressions" hint="Expressions pre-loaded into the calculator when the slide opens.">
+      <Section title="Initial expressions" hint="Expressions pre-loaded into the calculator when the slide opens.">
         {exprs.map((expr, index) => (
           <div key={expr.id || index} style={rowBox}>
-            {!tutor && <TextField label="Expression id" value={expr.id} onChange={(v) => {
+            <TextField label="Expression id" value={expr.id} onChange={(v) => {
               const list = [...exprs];
               list[index] = { ...list[index], id: v };
               patch({ initial_expressions: list });
-            }} />}
+            }} />
             <TextAreaField label="LaTeX" value={expr.latex} onChange={(v) => {
               const list = [...exprs];
               list[index] = { ...list[index], latex: v };
@@ -205,7 +183,7 @@ export function DesmosBlockEditor({ content, onChange, tutor = false }) {
             + Add expression
           </Button>
         </div>
-      </Section>}
+      </Section>
 
       <Section title="Goal">
         <SelectField label="Goal type" value={data.goal?.type || 'enter_expression'} onChange={(v) => patchNested('goal.type', v)} options={['enter_expression', 'multi_expression']} />
@@ -216,7 +194,7 @@ export function DesmosBlockEditor({ content, onChange, tutor = false }) {
       </Section>
 
       <Section title="Validation">
-        <SelectField label="Checking method" value={mode} onChange={changeMode}
+        <SelectField label="Checking method" value={mode} onChange={(v) => patchNested('validation.mode', v)}
           options={[
             { value: 'normalized', label: 'Match the expression as written' },
             { value: 'equivalent', label: 'Accept mathematically equivalent expressions' },
@@ -323,9 +301,7 @@ export function DesmosBlockEditor({ content, onChange, tutor = false }) {
         <CheckboxField label="Require success to continue" checked={data.progression?.require_success !== false} onChange={(c) => patchNested('progression.require_success', c)} />
       </Section>
 
-      <Section title={tutor ? 'Multi-step activity' : 'Workflow / context'} hint={tutor
-        ? 'Only for an activity spread over several slides. Give each slide the same workflow_id to keep one graph going between them.'
-        : 'Only needed for multi-step interactive workflows.'}>
+      <Section title="Workflow / context" hint="Only needed for multi-step interactive workflows.">
         <TextField label="workflow_id" value={data.workflow_id} onChange={(v) => patch({ workflow_id: v })} />
         <div className={f.grid}>
           <NumberField label="step_index" value={data.step_index ?? ''} onChange={(v) => patch({ step_index: v ? Number(v) : null })} />

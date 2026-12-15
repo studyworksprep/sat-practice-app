@@ -102,7 +102,7 @@ export function QuestionPicker({
         <input
           type="text"
           className={f.input}
-          placeholder="Search by code or stem text…"
+          placeholder="Search by question code or words from the question…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           style={{ flex: 1 }}
