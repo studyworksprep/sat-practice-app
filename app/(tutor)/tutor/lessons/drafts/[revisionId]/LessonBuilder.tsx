@@ -24,7 +24,6 @@ import { SharedPromptEditor, type SharedPrompt } from '@/app/(admin)/admin/lesso
 import { buildBlockIndexMap } from '@/lib/lesson/runtime-navigation.mjs';
 import { tutorBranchProblems, withTutorNavigationId } from '@/lib/lesson/tutor-branching.mjs';
 import { validateLessonBlocks } from '@/lib/lesson/lesson-validation.mjs';
-import { importSpecIntoBlocks, type ImportMode } from '@/lib/lesson/builder-import';
 import { BuilderBlock, type AssistContext } from './BuilderBlock';
 import {
   ADDABLE_TYPES,
@@ -201,8 +200,10 @@ export function LessonBuilder({
     });
     for (const issue of validation.errors as Array<{ blockId?: string | null; code: string; message: string }>) {
       const id = issue.blockId ?? '';
-      if (map[id] && ['desmos_schema_invalid', 'compare_missing_test_values'].includes(issue.code)) {
-        map[id].push(`Calculator setup: ${issue.message.replace(/^desmos_interactive\./, '')}`);
+      if (map[id] && issue.code === 'compare_missing_test_values') {
+        map[id].push('Open “How this activity works” and fill in “Numbers to test with”.');
+      } else if (map[id] && issue.code === 'desmos_schema_invalid') {
+        if (map[id].length === 0) map[id].push('Something in “How this activity works” isn’t filled in yet. Open it and check each section.');
       } else if (map[id] && map[id].length === 0) {
         map[id] = ['Something in this block isn’t set up right. Try AI assist, or remove the block and add it again.'];
       }
@@ -261,19 +262,6 @@ export function LessonBuilder({
     description,
     outline: blocks.map((b, i) => `${i + 1}. ${kindFor(b.block_type).label}: ${summarize(b, 120) || '(empty)'}`),
   });
-
-  // Blocks from pasted JSON join the page like any other edit: nothing
-  // is stored until Save draft, and reloading the page brings back the
-  // last saved version.
-  function importBlocks(imported: Block[], meta: { title?: string; description?: string }, replace: boolean) {
-    commit(withIds(imported));
-    if (replace) {
-      if (meta.title) setTitle(meta.title);
-      if (meta.description) setDescription(meta.description);
-    }
-    setOpenId(null);
-    setAddAt(null);
-  }
 
   function applySharedPrompt(prompt: SharedPrompt, selectedIds: Set<string>) {
     setBlocks((previous) => setSharedPromptOnBlocks(previous, prompt, selectedIds) as Block[]);
@@ -391,7 +379,6 @@ export function LessonBuilder({
                 Add a block
               </button>
             )}
-            <ImportFromJson blocks={blocks} disabled={editingPrompt} onImport={importBlocks} />
           </div>
         )}
       </section>
@@ -524,110 +511,6 @@ function AddMenu({
         })}
       </div>
     </div>
-  );
-}
-
-// Paste a lesson spec (the format in docs/lesson-json-authoring-guide.md,
-// which is also what the admin import page and the AI generator use) and
-// turn it into blocks on this page.
-function ImportFromJson({
-  blocks,
-  disabled,
-  onImport,
-}: {
-  blocks: Block[];
-  disabled: boolean;
-  onImport: (blocks: Block[], meta: { title?: string; description?: string }, replace: boolean) => void;
-}) {
-  const [text, setText] = useState('');
-  const [mode, setMode] = useState<ImportMode>(blocks.length === 0 ? 'replace' : 'append');
-  const [confirming, setConfirming] = useState(false);
-  const [done, setDone] = useState<string | null>(null);
-  const result = useMemo(() => (text.trim() ? importSpecIntoBlocks(text, blocks, mode) : null), [text, blocks, mode]);
-  const replacing = mode === 'replace' && blocks.length > 0;
-
-  function run() {
-    if (!result?.ok) return;
-    onImport(result.blocks as Block[], { title: result.title, description: result.description }, mode === 'replace');
-    setDone(`Added ${result.added} ${result.added === 1 ? 'block' : 'blocks'}. Check them, then save the draft.`);
-    setText('');
-    setConfirming(false);
-  }
-
-  return (
-    <details className={s.extraControls}>
-      <summary>Import blocks from JSON</summary>
-      <div className={s.extraFields}>
-        <p className={s.hint}>
-          Paste a lesson written in the Studyworks lesson JSON format. Nothing is saved until you choose Save draft,
-          and reloading the page brings back your last saved version.
-        </p>
-        <label className={s.field}>
-          <span className={s.fieldLabel}>Lesson JSON</span>
-          <textarea
-            className={`${s.input} ${s.jsonInput}`}
-            rows={10}
-            spellCheck={false}
-            value={text}
-            placeholder={'{ "title": "…", "blocks": [ … ] }'}
-            onChange={(e) => { setText(e.target.value); setDone(null); setConfirming(false); }}
-          />
-        </label>
-        <div className={s.field}>
-          <span className={s.fieldLabel}>Where do the new blocks go?</span>
-          <div className={s.segmented} role="radiogroup" aria-label="Where do the new blocks go?">
-            {([['append', 'Add after my blocks'], ['replace', 'Replace all my blocks']] as const).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={mode === value}
-                className={`${s.segment} ${mode === value ? s.segmentOn : ''}`}
-                onClick={() => { setMode(value); setConfirming(false); }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {mode === 'replace' && <span className={s.hint}>Replacing also uses the lesson name and summary from the JSON, if it has them.</span>}
-        </div>
-        <div aria-live="polite">
-          {result && !result.ok && (
-            <ul className={s.problems}>
-              {result.errors.slice(0, 8).map((error) => <li key={error}>{error}</li>)}
-              {result.errors.length > 8 && <li>And {result.errors.length - 8} more.</li>}
-            </ul>
-          )}
-          {result?.ok && (
-            <p className={s.note}>
-              Ready: {result.added} {result.added === 1 ? 'block' : 'blocks'}.
-              {result.warnings.length > 0 && ` ${result.warnings.length} ${result.warnings.length === 1 ? 'note' : 'notes'}: ${result.warnings.slice(0, 3).join(' ')}`}
-            </p>
-          )}
-          {done && <p className={s.note}>{done}</p>}
-        </div>
-        {confirming ? (
-          <div className={s.confirmRow} role="alert">
-            <span>Replace all {blocks.length} blocks on this page with the imported ones?</span>
-            <Button type="button" size="sm" variant="remove" onClick={run}>Replace blocks</Button>
-            <Button type="button" size="sm" variant="secondary" onClick={() => setConfirming(false)}>Keep mine</Button>
-          </div>
-        ) : (
-          <div className={s.assistActions}>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              disabled={disabled || !result?.ok}
-              onClick={() => (replacing ? setConfirming(true) : run())}
-            >
-              {mode === 'replace' ? 'Replace with these blocks' : 'Add these blocks'}
-            </Button>
-            {disabled && <span className={s.hint}>Apply or cancel the open shared prompt first.</span>}
-          </div>
-        )}
-      </div>
-    </details>
   );
 }
 

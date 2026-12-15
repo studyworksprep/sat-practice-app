@@ -54,19 +54,20 @@ import, errors block the import; warnings do not.
 > title, summary, and blocks together; a failed save leaves the last saved
 > version intact.
 >
-> **Tutor and admin parity (2026-12-15).** A tutor can design anything an
-> admin can. The builder has plain-language controls for the calculator on
-> ordinary slides (§3e: hidden / closed / open, scratch or a captured
-> starting graph, pane heading, editing, Reset, zoom lock), a worked
-> solution on retry checks, the caption, templates and multi-step workflow
-> fields on graphing activities, and **Import blocks from JSON**, which
-> runs a pasted spec through this same compiler and validator in the
-> browser (`lib/lesson/builder-import.ts`) and adds or replaces blocks on
-> the page; nothing is stored until **Save draft**. Replace keeps the
-> identity of blocks that are recognisably the same, as the admin import
-> does. Every tutor (not only managers) can also open their own draft in
-> the advanced editor (`?advanced=1`) for block ids, lesson type and raw
-> block JSON. Publishing still goes through admin review.
+> **Tutor builder covers the full format without showing it (2026-12-15).**
+> A tutor can design anything in this guide from the builder, and the
+> builder never shows a stored field name, code or JSON. Each control is
+> a plain question with its own instructions: the calculator on ordinary
+> slides (`CalculatorFields.tsx`, §3e), a picture beside the slide with
+> upload (`PinnedImage.tsx`, §3f), a worked solution on retry checks, and
+> the whole graphing activity setup (`GraphingSetup.tsx`: starter
+> examples, starting graph, how the answer is checked, calculator rules,
+> hints, and activities over several slides). When you add a setting to
+> the format, add its plain-language control there too; do not send
+> tutors to raw JSON. Regression gates (§3g) have no control yet and are
+> carried through untouched. The advanced editor (`?advanced=1`: block
+> ids, lesson type, raw block JSON) stays limited to managers, and JSON
+> import stays on the admin pages.
 
 > **Lesson revision standard (2026-11-11).** Use
 > [Lesson revision guidelines](lesson-revision-guidelines.md) for the

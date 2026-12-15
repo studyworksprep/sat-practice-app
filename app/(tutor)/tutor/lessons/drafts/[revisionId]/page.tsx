@@ -67,7 +67,7 @@ export default async function TutorLessonDraftPage({
   if (isOutsideTeacher(profile)) redirect('/tutor/lessons');
 
   const draftHref = `/tutor/lessons/drafts/${revisionId}`;
-  const advanced = sp.advanced === '1';
+  const advanced = profile.role === 'manager' && sp.advanced === '1';
   // Read the version and the blocks in the same Postgres snapshot. A
   // separate exact count also detects a truncated embedded result.
   const [draft, countResult, topicResult, techniqueResult, techniqueCatalog] = await Promise.all([
@@ -113,13 +113,11 @@ export default async function TutorLessonDraftPage({
   const revision = revisionData as unknown as DraftRevision;
 
   const editable = EDITABLE.has(revision.state);
-  // The lesson builder is the default. Every tutor can also open their
-  // own draft in the advanced editor admins use (block ids, lesson type,
-  // raw JSON for each block) with ?advanced=1, so nothing an admin can
-  // design is out of a tutor's reach. Both write the same draft through
-  // the same validator, and an admin still reviews it before it
-  // publishes. Admins never reach this page.
-  const canUseAdvanced = true;
+  // Tutors design everything in the lesson builder, which shows no
+  // stored names or JSON. Managers can also open the same draft in the
+  // advanced editor admins use (block ids, lesson type, raw JSON) with
+  // ?advanced=1; admins never reach this page.
+  const canUseAdvanced = profile.role === 'manager';
   return (
     <main className={`${a.container} ${s.page}`}>
       <nav className={s.pageNav}>

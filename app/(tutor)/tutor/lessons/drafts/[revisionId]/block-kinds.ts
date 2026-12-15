@@ -178,8 +178,8 @@ export function blockProblems(block: Block): string[] {
   }
   if (c.figure && typeof c.figure === 'object') {
     const figure = c.figure as Content;
-    if (typeof figure.src !== 'string' || !figure.src.trim()) problems.push('Enter the pinned image URL or remove the image.');
-    if (typeof figure.alt !== 'string' || !figure.alt.trim()) problems.push('Describe the pinned image in Alt text.');
+    if (typeof figure.src !== 'string' || !figure.src.trim()) problems.push('Choose a picture to show beside this slide, or remove it.');
+    if (typeof figure.alt !== 'string' || !figure.alt.trim()) problems.push('Describe the picture beside this slide.');
   }
   return problems;
 }

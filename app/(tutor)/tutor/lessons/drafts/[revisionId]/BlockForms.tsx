@@ -18,9 +18,9 @@ import { PlusIcon, TrashIcon } from '@/lib/ui/icons';
 import type { Block, Content } from './block-kinds';
 import s from './LessonBuilder.module.css';
 
-const DesmosEditor = dynamic(
-  () => import('@/app/(admin)/admin/lessons/[lessonId]/DesmosEditor').then((module) => module.DesmosEditor),
-  { loading: () => <p className={s.hint}>Loading calculator settings…</p> },
+const GraphingSetup = dynamic(
+  () => import('./GraphingSetup').then((module) => module.GraphingSetup),
+  { loading: () => <p className={s.hint}>Loading the activity settings…</p> },
 );
 
 type FormProps = {
@@ -375,7 +375,7 @@ function GraphingForm({ block, revision, onChange }: FormProps) {
     return { ...next, feedback: fb };
   }
 
-  // A template from Calculator setup replaces the whole activity. Keep
+  // An example from the activity settings replaces the whole activity. Keep
   // the slide's id so paths that lead here still do, and reload the
   // instructions box, which only reads its starting text once.
   const [setupVersion, setSetupVersion] = useState(0);
@@ -478,16 +478,12 @@ function GraphingForm({ block, revision, onChange }: FormProps) {
         </>
       ) : (
         <p className={s.note}>
-          This activity has custom settings. Open Calculator setup to edit how it works.
+          This activity checks more than one typed expression. Open “How this activity works” below to change it.
         </p>
       )}
       <details className={s.extraControls} onToggle={(e) => setAdvanced(e.currentTarget.open)}>
-        <summary>Calculator setup</summary>
-        {advanced && (
-          <div className={s.extraFields}>
-            <DesmosEditor key={revision} content={c} tutor onChange={updateAdvancedSetup} />
-          </div>
-        )}
+        <summary>How this activity works <span className={s.optional}>starting graph, checking, hints</span></summary>
+        {advanced && <GraphingSetup key={revision} content={c} onChange={updateAdvancedSetup} />}
       </details>
     </>
   );
