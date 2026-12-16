@@ -253,6 +253,7 @@ export async function submitAssignmentOnBehalf(_prev, formData) {
           .eq('user_id', studentId)
           .eq('context_type', 'assignment')
           .eq('context_id', assignmentId)
+          .not('source', 'like', 'test_sim*')
           .in('question_id', allIds)
           .gte('created_at', assignment.created_at)
           .order('created_at', { ascending: true })

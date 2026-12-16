@@ -26,6 +26,7 @@ import { requireRole } from '@/lib/api/auth';
 import { QUESTION_STATS_ROLES } from '@/lib/practice/question-stats';
 import { buildSessionReview } from '@/lib/practice/build-session-review';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
+import { actAssignmentFilter } from '@/lib/practice/assignment-attempt';
 import { AssignmentReport } from '@/lib/practice/AssignmentReport';
 import { actTestAssignmentTitle } from '@/lib/practice/act-form-names';
 import { ReviewedCheckbox } from '@/lib/tutor/ReviewedCheckbox';
@@ -175,40 +176,31 @@ export default async function TutorAssignmentStudentReportPage({ params, searchP
   const isAct = assignment.test_type === 'act';
   const { allIds } = await expandToAttemptIds(supabase, questionIds);
   const assignmentFloor = assignment.created_at ?? '1970-01-01T00:00:00Z';
-  // Match the roster's progress query: SAT has assignment context;
-  // ACT currently uses the question pool and assignment time window.
-  const attemptTable = isAct ? 'act_attempts' : 'attempts';
-  const attemptScope = isAct ? {} : { context_type: 'assignment', context_id: assignmentId };
-  // Rebuild if the latest completed session covers only part of the pool.
+  // Simulations always use their exact session. A partial session can
+  // require a rebuild only if this assignment has answers outside it.
+  const simulated = realSessionOrNull?.filter_criteria?.source === 'test_sim';
   const sessionQids = realSessionOrNull?.question_ids ?? [];
-  const [{ count: rebuildCountRaw }, { count: canonicalCountRaw }] = await Promise.all([
-    supabase
-      .from(attemptTable)
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', studentId)
-      .in('question_id', allIds)
-      .match(attemptScope)
-      .gte('created_at', assignmentFloor),
-    realSessionOrNull && sessionQids.length > 0
-      ? supabase
-          .from(attemptTable)
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', studentId)
-          .in('question_id', sessionQids)
-          .match(attemptScope)
-          .gte('created_at', assignmentFloor)
-      : Promise.resolve({ count: 0 }),
-  ]);
-  const rebuildCount = rebuildCountRaw ?? 0;
-  const canonicalCount = canonicalCountRaw ?? 0;
-  const autoRebuild = realSessionOrNull != null && rebuildCount > canonicalCount;
-
-  // forceRebuild (URL flag) and autoRebuild (incompleteness
-  // detected above) both collapse path 1 into path 2 so the
-  // tutor always sees the most complete view of the work.
-  // Generated ACT sessions have an exact answer set, even across repeat forms.
-  const simulatedAct = isAct && realSessionOrNull?.filter_criteria?.source === 'test_sim';
-  const realSession = !simulatedAct && (forceRebuild || autoRebuild) ? null : realSessionOrNull;
+  let autoRebuild = false;
+  if (realSessionOrNull && !simulated && !forceRebuild) {
+    const seen = new Set(sessionQids);
+    const missing = allIds.filter(id => !seen.has(id));
+    if (missing.length) {
+      const candidates = supabase
+        .from(isAct ? 'act_attempts' : 'attempts')
+        .select('id')
+        .eq('user_id', studentId)
+        .in('question_id', missing)
+        .not('source', 'like', 'test_sim*')
+        .gte('created_at', assignmentFloor)
+        .limit(1);
+      const { data, error } = await (isAct
+        ? candidates.or(actAssignmentFilter(assignment.id))
+        : candidates.match({ context_type: 'assignment', context_id: assignment.id }));
+      if (error) throw error;
+      autoRebuild = Boolean(data?.length);
+    }
+  }
+  const realSession = !simulated && (forceRebuild || autoRebuild) ? null : realSessionOrNull;
 
   // Path 1 — real v2 session. Same render as /tutor/sessions/[id].
   if (realSession) {
@@ -247,7 +239,7 @@ export default async function TutorAssignmentStudentReportPage({ params, searchP
         currentUserId={view.currentUserId}
         canFlagBroken={['manager', 'admin'].includes(profile.role)}
         canViewStats={QUESTION_STATS_ROLES.includes(profile.role)}
-        rebuildHref={simulatedAct ? undefined : `/tutor/assignments/${assignmentId}/students/${studentId}?rebuild=1`}
+        rebuildHref={simulated ? undefined : `/tutor/assignments/${assignmentId}/students/${studentId}?rebuild=1`}
         headerExtra={reviewControl}
       />
     );

@@ -17,6 +17,7 @@
 // the composite. Attempts started before Phase 3 (plan = []) keep the
 // single-session path in finalizeLegacyActSession.
 
+import { sessionAttemptFilter } from '@/lib/practice/attempt-scope';
 import { actSessionClock, remainingActTime } from '@/lib/practice/act-session-clock';
 import { satisfiesActAssignmentScope } from '@/lib/practice/act-assignment-scope';
 import { ACT_SECTIONS, type ActSection } from '@/lib/practice/act-taxonomy';
@@ -98,6 +99,8 @@ export async function sectionRawScore(
   userId: string,
   allQuestionIds: string[],
   sinceIso: string | null,
+  sessionId: string,
+  simulated = false,
 ): Promise<{ correct: number; total: number } | null> {
   if (allQuestionIds.length === 0) return { correct: 0, total: 0 };
   const { data: unscoredRows, error: flagError } = await supabase
@@ -114,7 +117,8 @@ export async function sectionRawScore(
     .select('question_id, is_correct, created_at')
     .eq('user_id', userId)
     .in('question_id', questionIds)
-    .gte('created_at', sinceIso ?? '1970-01-01T00:00:00Z');
+    .gte('created_at', sinceIso ?? '1970-01-01T00:00:00Z')
+    .or(sessionAttemptFilter(sessionId, 'act', null, simulated));
   if (answerError || !Array.isArray(data)) return null;
   const byQid = new Map<string, boolean>();
   const rows = ((data ?? []) as Array<{ question_id: string; is_correct: boolean; created_at: string | null }>)
@@ -164,7 +168,8 @@ export async function completeActSection(
     const questionIds: string[] = Array.isArray(session.question_ids)
       ? session.question_ids.filter((q: unknown): q is string => typeof q === 'string')
       : plan[idx].question_ids;
-    const raw = await sectionRawScore(supabase, userId, questionIds, session.created_at ?? null);
+    const raw = await sectionRawScore(supabase, userId, questionIds, session.created_at ?? null,
+      session.id, plan[idx].simulated || fc.source === 'test_sim');
     if (!raw) return { ok: false, error: gradingUnavailable };
     plan[idx] = {
       ...plan[idx],
@@ -383,7 +388,8 @@ export async function finalizeLegacyActSession(
   const scaled: Partial<Record<ActSection, number | null>> = {};
   const scoreResults = await Promise.all(
     ACT_SECTIONS.filter((sec) => (bySection[sec]?.length ?? 0) > 0).map(async (sec) => {
-      const raw = await sectionRawScore(supabase, userId, bySection[sec]!, session.created_at ?? null);
+      const raw = await sectionRawScore(supabase, userId, bySection[sec]!, session.created_at ?? null,
+        session.id, fc.source === 'test_sim');
       if (!raw) return false;
       const { data, error } = await supabase
         .from('act_score_conversion')

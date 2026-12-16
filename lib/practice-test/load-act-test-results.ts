@@ -17,9 +17,10 @@
 // practice_sessions is readable by the student's tutors. Callers add
 // their own ownership check where the viewer must be the owner.
 
+import { sessionAttemptFilter } from '@/lib/practice/attempt-scope';
 import { sectionLabel, type ActSection } from '@/lib/practice/act-taxonomy';
 import {
-  buildActSectionRows, belongsToActSession,
+  buildActSectionRows,
   type ActReportCategory,
   type ActReportItem,
   type ActReportMetric,
@@ -146,18 +147,17 @@ export async function loadActTestResults({
         ? supabase.from('act_questions')
           .select('id, section, category, subcategory, difficulty, is_modeling').in('id', questionIds)
         : Promise.resolve({ data: [], error: null }),
-      questionIds.length && session
-        ? supabase.from('act_attempts').select('question_id, is_correct, created_at, time_spent_ms, source')
+      questionIds.length && session && entry.session_id
+        ? supabase.from('act_attempts').select('question_id, is_correct, created_at, time_spent_ms')
             .eq('user_id', row.user_id).in('question_id', questionIds)
+            .or(sessionAttemptFilter(entry.session_id, 'act', null, entry.plan?.simulated))
             .gte('created_at', session.created_at)
             .lte('created_at', entry.finished_at ?? row.finished_at)
         : Promise.resolve({ data: [], error: null }),
     ]);
     if (questionError || answerError) throw new Error('Unable to load ACT report answers.');
-    const scoped = (answers ?? []).filter((a: { source?: string }) =>
-      belongsToActSession(a.source, entry.session_id, entry.plan?.simulated));
     const rows = buildActSectionRows(
-      questionIds, questions ?? [], scoped, row as unknown as Record<string, unknown>,
+      questionIds, questions ?? [], answers ?? [], row as unknown as Record<string, unknown>,
       entry.finished_at ?? row.finished_at,
     );
     if (entry.section && !rows.some((section) => section.section === entry.section)) {

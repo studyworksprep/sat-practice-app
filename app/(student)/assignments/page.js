@@ -26,7 +26,7 @@ import Link from 'next/link';
 import { requireUser } from '@/lib/api/auth';
 import { PageHeader } from '@/lib/ui/PageHeader';
 import { AssignmentTypeBadge } from '@/lib/ui/AssignmentTypeBadge';
-import { belongsToActSession } from '@/lib/practice-test/act-report';
+import { belongsToAssignment } from '@/lib/practice/assignment-attempt';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
 import { loadResumableAssignments } from '@/lib/practice/assignment-resume';
 import { formatDate, isPastDueDate } from '@/lib/formatters';
@@ -492,6 +492,7 @@ async function loadAssignmentsData(supabase, userId) {
           .from('attempts')
           .select('question_id, is_correct, created_at, source, context_type, context_id')
           .eq('user_id', userId)
+          .eq('context_type', 'assignment')
           .in('question_id', attemptQuestionIds)
           .order('created_at', { ascending: true })
       : Promise.resolve({ data: [] }),
@@ -519,7 +520,7 @@ async function loadAssignmentsData(supabase, userId) {
     actQuestionIds.length
       ? supabase
           .from('act_attempts')
-          .select('question_id, is_correct, created_at, source')
+          .select('question_id, is_correct, created_at, source, context_type, context_id, practice_session_id')
           .eq('user_id', userId)
           .in('question_id', actQuestionIds)
           .order('created_at', { ascending: true })
@@ -548,14 +549,13 @@ async function loadAssignmentsData(supabase, userId) {
   // before the assignment existed (the bug this scoping fixes;
   // matches the floor the detail page already uses, e3115ef).
   const attemptsByQid = new Map();
-  for (const a of [...(attemptsRes.data ?? []), ...(actAttemptsRes.data ?? [])]) {
-    const key = v2ByLegacy.get(a.question_id) ?? a.question_id;
-    let arr = attemptsByQid.get(key);
-    if (!arr) {
-      arr = [];
-      attemptsByQid.set(key, arr);
+  for (const [bank, result] of [['sat', attemptsRes], ['act', actAttemptsRes]]) {
+    for (const a of result.data ?? []) {
+      const qid = bank === 'sat' ? v2ByLegacy.get(a.question_id) ?? a.question_id : a.question_id;
+      const key = `${bank}:${qid}`;
+      if (!attemptsByQid.has(key)) attemptsByQid.set(key, []);
+      attemptsByQid.get(key).push(a);
     }
-    arr.push(a);
   }
 
   // Latest session per assignment (sessions are ordered desc, so
@@ -601,13 +601,11 @@ async function loadAssignmentsData(supabase, userId) {
       let done = 0;
       const buckets = { 1: { correct: 0, total: 0 }, 2: { correct: 0, total: 0 }, 3: { correct: 0, total: 0 } };
       for (const qid of qs) {
-        const attempts = attemptsByQid.get(qid);
+        const attempts = attemptsByQid.get(`${r.test_type ?? 'sat'}:${qid}`);
         if (!attempts) continue;
         const attempt = attempts.find((x) => {
           if (Date.parse(x.created_at) < floor) return false;
-          if (r.test_type === 'act') return belongsToActSession(x.source, session?.id, simulated);
-          if (simulated) return x.source === 'test_sim' && x.context_type === 'assignment' && x.context_id === r.id;
-          return x.source !== 'test_sim';
+          return belongsToAssignment(x, r.id, r.test_type === 'act', simulated ? session.id : null);
         });
         if (!attempt) continue;
         done += 1;

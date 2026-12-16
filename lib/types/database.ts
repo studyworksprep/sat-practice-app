@@ -98,9 +98,12 @@ export type Database = {
       }
       act_attempts: {
         Row: {
+          context_id: string | null
+          context_type: string | null
           created_at: string
           id: string
           is_correct: boolean
+          practice_session_id: string | null
           question_id: string
           selected_option_id: string | null
           source: string
@@ -109,9 +112,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          context_id?: string | null
+          context_type?: string | null
           created_at?: string
           id?: string
           is_correct: boolean
+          practice_session_id?: string | null
           question_id: string
           selected_option_id?: string | null
           source?: string
@@ -119,9 +125,12 @@ export type Database = {
           user_id: string
         }
         Update: {
+          context_id?: string | null
+          context_type?: string | null
           created_at?: string
           id?: string
           is_correct?: boolean
+          practice_session_id?: string | null
           question_id?: string
           selected_option_id?: string | null
           source?: string
@@ -129,6 +138,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "act_attempts_practice_session_id_fkey"
+            columns: ["practice_session_id"]
+            isOneToOne: false
+            referencedRelation: "practice_sessions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "act_attempts_question_id_fkey"
             columns: ["question_id"]
@@ -899,6 +915,7 @@ export type Database = {
           created_at: string
           id: string
           is_correct: boolean
+          practice_session_id: string | null
           question_id: string
           response_json: Json | null
           response_text: string | null
@@ -914,6 +931,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_correct: boolean
+          practice_session_id?: string | null
           question_id: string
           response_json?: Json | null
           response_text?: string | null
@@ -928,6 +946,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_correct?: boolean
+          practice_session_id?: string | null
           question_id?: string
           response_json?: Json | null
           response_text?: string | null
@@ -936,7 +955,15 @@ export type Database = {
           time_spent_ms?: number | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "attempts_practice_session_id_fkey"
+            columns: ["practice_session_id"]
+            isOneToOne: false
+            referencedRelation: "practice_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bluebook_calibration_campaigns: {
         Row: {

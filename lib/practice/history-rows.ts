@@ -11,6 +11,7 @@
 //   - lesson practice     → { kind: 'lesson_practice' }
 // The label's `group` is what the Topic filter matches on.
 
+import { matchesSessionAttempt, type AttemptIdentity } from './attempt-scope.ts';
 import { REPORT_TIME_ZONE, reportDay } from './report-dates.ts';
 
 export interface HistorySession {
@@ -22,7 +23,7 @@ export interface HistorySession {
   filter_criteria: unknown;
 }
 
-export interface HistoryAttempt {
+export interface HistoryAttempt extends AttemptIdentity {
   question_id: string;
   is_correct: boolean | null;
   created_at: string;
@@ -125,7 +126,10 @@ export function buildHistoryRow(
   session: HistorySession,
   attempts: readonly HistoryAttempt[],
   label: SessionLabel,
+  bank: 'sat' | 'act' = 'sat',
 ): HistoryRow {
+  const fc = criteria(session.filter_criteria);
+  const assignment = typeof fc.assignment_id === 'string' ? fc.assignment_id : null;
   const questionIds = strings(session.question_ids);
   const total = questionIds.length;
   const qidSet = new Set(questionIds);
@@ -137,6 +141,7 @@ export function buildHistoryRow(
   for (const a of attempts) {
     if (!qidSet.has(a.question_id)) continue;
     if (a.created_at < session.created_at) continue;
+    if (!matchesSessionAttempt(a, session.id, bank, assignment, fc.source === 'test_sim')) continue;
     if (!firstByQid.has(a.question_id)) firstByQid.set(a.question_id, a);
   }
   const attempted = firstByQid.size;

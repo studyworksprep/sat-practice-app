@@ -138,8 +138,8 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
     allQuestionIds.length === 0
       ? Promise.resolve({ data: [] as HistoryAttempt[] })
       : (isAct
-          ? supabase.from('act_attempts').select('question_id, is_correct, created_at')
-          : supabase.from('attempts').select('question_id, is_correct, created_at'))
+          ? supabase.from('act_attempts').select('question_id, is_correct, created_at, practice_session_id, context_type, context_id, source')
+          : supabase.from('attempts').select('question_id, is_correct, created_at, practice_session_id, context_type, context_id, source'))
           .eq('user_id', user.id)
           .in('question_id', allQuestionIds)
           .gte('created_at', oldestCreatedAt)
@@ -162,7 +162,7 @@ export default async function PracticeHistoryPage({ searchParams }: PageProps) {
   };
   const attempts = (attemptRows ?? []) as HistoryAttempt[];
   const allRows = sessions.map((row) =>
-    buildHistoryRow(row, attempts, labelSession(row.filter_criteria, labelCtx)));
+    buildHistoryRow(row, attempts, labelSession(row.filter_criteria, labelCtx), testType));
 
   const topics = [...new Set(allRows.map((r) => r.label.group))].sort((a, b) => a.localeCompare(b));
   const { openRows, doneRows, doneCorrect, doneAttempted, doneAccuracy } = summarizeHistory(allRows, topic);

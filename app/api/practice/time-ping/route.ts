@@ -22,6 +22,7 @@
 // increment_act_attempt_time RPCs (20260807120000 migration), so a
 // beacon racing a concurrent submit can't lose either delta.
 
+import { sessionAttemptFilter } from '@/lib/practice/attempt-scope';
 import { requireUser } from '@/lib/api/auth';
 import { ok, fail, apiRoute } from '@/lib/api/response';
 import { rateLimit } from '@/lib/api/rateLimit';
@@ -65,11 +66,12 @@ export const POST = apiRoute(async (req: Request) => {
   });
   if (!rl.ok) return fail('Too many requests', 429);
 
-  const { data: session } = await supabase
+  const { data: session, error: sessionError } = await supabase
     .from('practice_sessions')
-    .select('id, user_id, question_ids, created_at, test_type, status, expires_at')
+    .select('id, user_id, question_ids, created_at, test_type, status, expires_at, filter_criteria')
     .eq('id', sessionId)
     .maybeSingle();
+  if (sessionError) return fail('Could not load session for timing', 500);
   if (!session || session.user_id !== user.id) {
     return fail('Session not found', 404);
   }
@@ -95,20 +97,24 @@ export const POST = apiRoute(async (req: Request) => {
   const questionId = questionIds[position];
   const sessionFloor = session.created_at ?? '1970-01-01T00:00:00Z';
 
-  // First attempt inside the session window — the same
-  // first-attempt-wins row submitAnswer targets.
-  const table = session.test_type === 'act' ? 'act_attempts' : 'attempts';
-  const { data: attempt } = await supabase
+  // Resolve the same row as submitAnswer, even when two sets share an item.
+  const criteria = session.filter_criteria as Record<string, unknown> | null;
+  const assignmentId = typeof criteria?.assignment_id === 'string' ? criteria.assignment_id : null;
+  const bank = session.test_type === 'act' ? 'act' : 'sat';
+  const table = bank === 'act' ? 'act_attempts' : 'attempts';
+  const { data: attempt, error: readError } = await supabase
     .from(table)
     .select('id')
     .eq('user_id', user.id)
     .eq('question_id', questionId)
     .gte('created_at', sessionFloor)
+    .or(sessionAttemptFilter(session.id, bank, assignmentId, criteria?.source === 'test_sim'))
     .order('created_at', { ascending: true })
     .limit(1)
     .maybeSingle();
 
   // Not answered yet → nothing to accumulate onto (see header).
+  if (readError) return fail('Could not load answer for timing', 500);
   if (!attempt) return ok({ skipped: true });
 
   const { error } = await supabase.rpc(

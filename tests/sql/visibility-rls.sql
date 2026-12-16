@@ -446,3 +446,5 @@ call public.check_shared_student('team changed', array['admin', 'tutor_b', 'stu_
 
 rollback;
 \echo 'visibility-rls: all checks passed'
+
+\ir practice-session-attribution.sql

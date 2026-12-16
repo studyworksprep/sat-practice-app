@@ -30,6 +30,7 @@
 // itself a pure data step, so wrapping it in React.cache or a unit
 // test doesn't need to mock auth.
 
+import { sessionAttemptFilter } from '@/lib/practice/attempt-scope';
 import { applyWatermark } from '@/lib/content/watermark';
 // Shared .mjs MathJax renderer (also used by the drafts preview);
 // no type declarations.
@@ -336,52 +337,16 @@ export async function loadQuestion(
       });
   }
 
-  // Every student session acts like a fresh attempt: historical
-  // attempts on these question ids from other sessions don't pre-seed
-  // the answer state and don't count toward this session's
-  // "answered N of M" progress. Without this, a student who'd already
-  // done one of the questions in a prior session would land on the
-  // question pre-filled (with feedback / Reveal unlocked) and the
-  // navigator would mark it complete before they'd touched it.
-  //
-  // This used to apply only to assignment sessions and review drills
-  // (mode='review'); plain solo practice (mode='practice' without an
-  // assignment_id) stayed "history-aware" so the runner could show
-  // "you got this right last time". In practice that read as a bug:
-  // a student who re-ran a filter they'd used before got every
-  // question pre-answered with their old (often wrong) choice, the
-  // rationale already revealed, and a session that counted itself
-  // complete with nothing answered — see the 2026-09-05 reports.
-  // The submit side records a new attempt per session window
-  // (session-actions.ts: `sessionFloor`), the session review already
-  // scopes to created_at (build-session-review.js), and the ACT path
-  // has always used the session window for the pre-fill lookup, so
-  // this brings the SAT load side into agreement with all of them.
-  //
-  // Tutor training (mode='training') keeps the all-time scope: the
-  // training runner is a tutor-facing walkthrough, not a graded
-  // re-attempt, and re-seeing prior answers there is the intent.
-  const isFreshAttemptSession = sessionMode !== 'training';
+  // The runner pre-fills only this session's answers. Tutor training alone
+  // retains the historical question map while still starting with blank tiles.
   const sessionCreatedAt = session.created_at ?? '1970-01-01T00:00:00Z';
-
-  // Fork on the session's test_type. SAT reads questions_v2 + attempts;
-  // ACT reads act_questions + act_answer_options + act_attempts.
-  // Same shape comes out the other side so the per-question side-fetches
-  // below + the QuestionPayload return shape are unchanged.
   const isAct = session.test_type === 'act';
-  // ACT practice tests carry kind='practice_test' on filter_criteria
-  // (app/(student)/practice/tests/actions.ts). Test mode withholds
-  // grading from the payload — see the ACT branch below.
   const fcAny = session.filter_criteria as Record<string, unknown> | null;
-  const fcKind = typeof fcAny?.kind === 'string' ? fcAny.kind : null;
-  const isPracticeTest = isAct && fcKind === 'practice_test';
-  const since = isFreshAttemptSession ? sessionCreatedAt : null;
-  // The pre-fill lookup is always scoped to the session window —
-  // even in training, a runner should never open a question with a
-  // prior-session answer already selected. Training keeps `since`
-  // null only for the question-map data, so previously answered
-  // questions still tint green / red on the tutor's map.
-  const sinceForLastAttempt = sessionCreatedAt;
+  const isPracticeTest = isAct && fcAny?.kind === 'practice_test';
+  const assignmentId = typeof fcAny?.assignment_id === 'string' ? fcAny.assignment_id : null;
+  const filter = sessionAttemptFilter(session.id, isAct ? 'act' : 'sat', assignmentId, fcAny?.source === 'test_sim');
+  const scope = { since: sessionCreatedAt, filter };
+  const mapScope = sessionMode === 'training' ? null : scope;
   const markedSet = new Set<number>(
     Array.isArray(session.marked_positions) ? session.marked_positions : [],
   );
@@ -394,8 +359,8 @@ export async function loadQuestion(
   if (isAct) {
     const [contentResult, lastAttempt, sessionAttempts, publishedById] = await Promise.all([
       loadActQuestionContent(supabase, questionId, userId),
-      loadActLastAttempt(supabase, userId, questionId, sinceForLastAttempt),
-      loadActSessionAttempts(supabase, userId, questionIds, since),
+      loadActLastAttempt(supabase, userId, questionId, scope),
+      loadActSessionAttempts(supabase, userId, questionIds, mapScope),
       loadActPublishedFlags(supabase, questionIds),
     ]);
 
@@ -441,14 +406,15 @@ export async function loadQuestion(
       .from('attempts')
       .select('id, is_correct, selected_option_id, response_text, created_at')
       .eq('user_id', userId)
-      .eq('question_id', questionId);
+      .eq('question_id', questionId)
+      .gte('created_at', scope.since)
+      .or(scope.filter);
     const sessionAttemptsQuery = supabase
       .from('attempts')
       .select('question_id, is_correct, created_at')
       .eq('user_id', userId)
       .in('question_id', questionIds);
-    lastAttemptQuery.gte('created_at', sinceForLastAttempt);
-    if (since) sessionAttemptsQuery.gte('created_at', since);
+    if (mapScope) sessionAttemptsQuery.gte('created_at', mapScope.since).or(mapScope.filter);
 
     const [
       { data: question },
