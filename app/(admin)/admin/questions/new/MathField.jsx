@@ -20,9 +20,20 @@ function loadMathlive() {
   return mathlivePromise;
 }
 
-export function MathField({ value, onChange, onEnter }) {
+export function MathField({ value, onChange, onEnter, onEscape }) {
   const ref = useRef(null);
   const [ready, setReady] = useState(false);
+
+  // Hosts pass fresh callbacks on every render. They are read through a
+  // ref so a parent re-render never re-runs the setup below: that setup
+  // used to call focus() again on each re-render, which pulled the
+  // cursor back into the equation box whenever anything else on the
+  // page changed (typing in another field, an autosave), so the box
+  // could not be left while it was open.
+  const handlers = useRef({ onChange, onEnter, onEscape });
+  useEffect(() => {
+    handlers.current = { onChange, onEnter, onEscape };
+  });
 
   useEffect(() => {
     let mounted = true;
@@ -40,20 +51,26 @@ export function MathField({ value, onChange, onEnter }) {
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !ready) return;
-    const onInput = () => onChange?.(el.value);
+    if (!el || !ready) return undefined;
+    const onInput = () => handlers.current.onChange?.(el.value);
     const onKeyDown = (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); onEnter?.(el.value); }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handlers.current.onEnter?.(el.value);
+      } else if (e.key === 'Escape' && handlers.current.onEscape) {
+        e.preventDefault();
+        handlers.current.onEscape();
+      }
     };
     el.addEventListener('input', onInput);
     el.addEventListener('keydown', onKeyDown);
-    // Focus the field as soon as it mounts so the admin can type.
+    // Focus the field once, when it first appears, so the author can type.
     el.focus();
     return () => {
       el.removeEventListener('input', onInput);
       el.removeEventListener('keydown', onKeyDown);
     };
-  }, [ready, onChange, onEnter]);
+  }, [ready]);
 
   if (!ready) {
     return <span style={{ fontSize: '0.85rem', color: 'var(--color-gray-500)' }}>Loading math editor…</span>;

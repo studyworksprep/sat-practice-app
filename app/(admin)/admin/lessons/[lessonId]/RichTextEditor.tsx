@@ -213,6 +213,7 @@ export function RichTextEditor({
               draftLatex.current = v;
             }}
             onEnter={confirmMath}
+            onEscape={() => setPopover(null)}
           />
           <div style={S.popoverBtns}>
             <button type="button" style={{ ...S.btn, ...S.btnPrimary }} onClick={confirmMath}>
