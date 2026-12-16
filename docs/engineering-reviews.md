@@ -46,13 +46,27 @@ access while retaining the student's, direct tutor's and admin's access.
 This checks reads in a disposable fixture. Assignment ownership is a separate
 rule and the fixture uses simplified assignment write policies.
 
-**Next verification.** Use isolated synthetic accounts to remove a relationship
-during an active “Sign in as” session. Verify the next request ends delegated
-access and a pending write cannot land under either account. Cover a manager's
-own team and an unrelated team, including report links and downloads. Verify
-the student and authorized colleague still see the same work. The current
-[Playwright configuration](../playwright.config.ts) has no dedicated manager
-project. Check the browser execution step and individual skips before signing off.
+**Added 2026-12-14.** The [delegation SQL fixture](../tests/sql/delegated-session.sql)
+runs in the disposable roster suite. A shared student's manager keeps access
+through a remaining tutor. Losing the last path ends the session and clears its
+stored state. Reassignment permits a fresh session without reviving the old one.
+
+The [staff browser test](../tests/e2e/delegated-session.teacher.spec.ts) runs in
+the teacher project. It creates separate manager, tutor, colleague and student
+logins against the seeded development database and removes them in cleanup.
+It checks a manager's own and unrelated SAT reports, including an actual PDF
+download for the authorized student. For both team removal and roster removal,
+a previously successful error-log save must receive HTTP 409 on the next
+request. The test compares saved notes across all fixture accounts, checks the
+revocation record and reopens the reports as the colleague and student.
+
+Verify both the roster suite output and the named browser test in CI.
+Locally use `psql -v ON_ERROR_STOP=1 -f tests/sql/delegated-session.sql` on an
+empty disposable PostgreSQL database and `npx playwright test --project=teacher
+delegated-session` with the CI development variables and a localhost app.
+A skipped test is inconclusive. These checks cover new requests after removal.
+They do not retract data already displayed or downloaded, cancel transactions
+authorized before removal, or cover every export and write path.
 
 ## 2. Historical integrity and scoring
 
