@@ -43,9 +43,10 @@
   display: inline-block;
 }
 
-/* Keep a wide equation's scrolling local to its paragraph so the card's
-   heading, answer controls, and other feedback stay in place. */
-.viewer p {
+/* Keep wide equations scrollable within their paragraph. WebKit can clip
+   the outside marker if a list item's paragraph scrolls. In lists, the
+   surrounding card or prompt already handles wide content. */
+.viewer p:not(li > p) {
   overflow-x: auto;
 }
 
