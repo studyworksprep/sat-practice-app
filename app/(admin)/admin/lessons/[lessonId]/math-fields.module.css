@@ -1,0 +1,119 @@
+/* Math-aware lesson fields (math-fields.tsx). */
+
+.labelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.controls {
+  display: flex;
+  gap: 4px;
+}
+
+.miniBtn {
+  min-width: 26px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-white, var(--card));
+  color: var(--fg1);
+  cursor: pointer;
+  font-size: 11px;
+  font-family: inherit;
+  line-height: 1;
+}
+
+.primary {
+  background: var(--color-app-accent);
+  border-color: var(--color-app-accent);
+  color: var(--color-white);
+}
+
+/* The bordered box looks and focuses like the other inputs. */
+.box {
+  position: relative;
+  cursor: text;
+  line-height: 1.5;
+}
+
+.box:focus-within {
+  outline: none;
+  border-color: var(--color-app-accent);
+  box-shadow: var(--shadow-ring-accent);
+}
+
+.editable {
+  outline: none;
+  min-height: 1.5em;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.editable p {
+  margin: 0;
+}
+
+.placeholder {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  right: 12px;
+  color: var(--fg3, var(--color-gray-500));
+  pointer-events: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.math {
+  display: inline-block;
+  padding: 0 2px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.math:hover {
+  background: var(--color-app-accent-bg);
+}
+
+.math :global(.katex-display) {
+  margin: 0;
+}
+
+.mathDisplay {
+  display: block;
+  text-align: center;
+  margin: 4px 0;
+}
+
+/* ProseMirror marks the equation the arrow keys or a click selected. */
+.math:global(.ProseMirror-selectednode) {
+  outline: 2px solid var(--color-app-accent);
+}
+
+.popover {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  margin-top: 6px;
+  border: 1px solid var(--color-app-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-app-accent-bg);
+}
+
+.popoverLabel {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-navy-900);
+}
+
+.popoverBtns {
+  display: flex;
+  gap: 8px;
+}
