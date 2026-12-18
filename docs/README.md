@@ -18,6 +18,7 @@ authorization matrix to prove it's fresh.
 | Document | What it is |
 |---|---|
 | [Engineering standard](../AGENTS.md) | Shared instructions for changes, testing, review and release |
+| [Preview workflow](preview-workflow.md) | Local setup, browser checks, deployments and release approval |
 | [Engineering reviews](engineering-reviews.md) | Evidence, priorities and acceptance criteria by area |
 | [Development data seeding](dev-data-seeding.md) | Synthetic development setup and project boundaries |
 | `upgrade-plan-2026-07.md` | **The active roadmap** — verified against code + production |
