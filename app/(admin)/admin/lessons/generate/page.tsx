@@ -8,6 +8,7 @@
 // feedback→revise loop, and only "Continue to editor" saves the
 // lesson and opens the existing block editor.
 
+import { authoringGuide } from '@/lib/lesson/authoringGuide.server';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import {
@@ -72,6 +73,10 @@ export default async function AdminLessonsGeneratePage({ searchParams }: Generat
           feedback until the draft looks right, then continue to the block
           editor. Nothing is visible to students until you publish it.
         </p>
+        <a download="Studyworks-AI-Lesson-Instructions.md"
+          href={'data:text/markdown;charset=utf-8;base64,' + Buffer.from(authoringGuide).toString('base64')}>
+          Download the AI lesson authoring guide
+        </a>
       </header>
 
       <GenerateClient

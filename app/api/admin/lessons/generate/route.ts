@@ -1,3 +1,4 @@
+import { withAuthoringGuide, addVoiceExamples } from '@/lib/lesson/authoringGuide.server';
 import { apiRoute, ok, fail } from '@/lib/api/response';
 import { requireRole } from '@/lib/api/auth';
 import { fetchClaudeMessages, extractToolUse } from '@/lib/admin/claude';
@@ -99,10 +100,10 @@ export const POST = apiRoute(async (request: Request) => {
       model: LESSON_GEN_MODEL,
       max_tokens: 32000,
       thinking: { type: 'adaptive' },
-      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+      system: [{ type: 'text', text: withAuthoringGuide(SYSTEM_PROMPT, 'lesson'), cache_control: { type: 'ephemeral' } }],
       tools: [RETURN_GENERATED_LESSON_TOOL],
       tool_choice: { type: 'auto' },
-      messages: [{ role: 'user', content: userMessage }],
+      messages: [{ role: 'user', content: await addVoiceExamples(ctx.supabase, userMessage, lessonInfo) }],
     });
   } catch (e) {
     console.error('lessons/generate Claude error:', e);

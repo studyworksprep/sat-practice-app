@@ -18,9 +18,10 @@ import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
 import { estimateLessonMinutes, formatLessonDuration } from '@/lib/lesson/duration.mjs';
 import { lessonHasPracticeQuestions } from '@/lib/lesson/practice-drill';
+import { loadLessonEditions } from '@/lib/lesson/editions.server';
 import { resolveLessonProgress } from '@/lib/lesson/progress-report.mjs';
 import { parsePlanTaskId } from '@/lib/plan/student-task';
-import { LessonLoadError } from '@/lib/ui/LessonSlideshow';
+import { LessonLoadError, LessonSlideshow } from '@/lib/ui/LessonSlideshow';
 import { LessonViewerInteractive } from './LessonViewerInteractive';
 
 export const dynamic = 'force-dynamic';
@@ -46,12 +47,12 @@ export default async function StudentLessonViewerPage({ params, searchParams }) 
   const results = await Promise.all([
     supabase
       .from('lessons')
-      .select('id, title')
+      .select('id, title, status, visibility')
       .eq('id', lessonId)
       .maybeSingle(),
     supabase
       .from('lesson_blocks')
-      .select('id, sort_order, block_type, content')
+      .select('id, lesson_id, sort_order, block_type, content')
       .eq('lesson_id', lessonId)
       .order('sort_order'),
     supabase
@@ -69,8 +70,29 @@ export default async function StudentLessonViewerPage({ params, searchParams }) 
       !Array.isArray(results[1].data)) {
     return <main><LessonLoadError exitHref={planTaskId ? '/plan' : '/learn'} /></main>;
   }
-  const [{ data: lesson }, { data: blocks }, { data: progress }, canPractice] = results;
+  const [{ data: lesson }, { data: liveBlocks }, { data: progress }, canPractice] = results;
   if (!lesson) notFound();
+  const editionFor = await loadLessonEditions({
+    lesson, blocks: liveBlocks, progressRows: [progress], profile,
+  }).catch(() => null);
+  const exitHref = planTaskId ? '/plan' : '/learn';
+  if (!editionFor) return <main><LessonLoadError exitHref={exitHref} /></main>;
+  const { blocks, title, historical } = editionFor(progress);
+
+  // A completed learner can try the replacement without recording new
+  // answers or changing their completion date, report or assignments.
+  if (historical && progress.completed_at) {
+    return <main><LessonSlideshow
+      blocks={liveBlocks}
+      calculatorStoragePrefix={`lesson-review:${lessonId}`}
+      completionHref={`/learn/${lessonId}/report`}
+      completionLabel="View original report"
+      runner={{
+        title: lesson.title, eyebrow: 'Optional review', exitHref,
+        notice: 'You already completed this lesson. Trying the new version won’t change your report or save new answers.',
+      }}
+    /></main>;
+  }
   const duration = formatLessonDuration(estimateLessonMinutes(blocks));
 
   // Only progress that points at blocks this lesson still has. Stale
@@ -97,9 +119,9 @@ export default async function StudentLessonViewerPage({ params, searchParams }) 
     <main>
       <LessonViewerInteractive
         lessonId={lessonId}
-        title={lesson.title}
+        title={title}
         eyebrow={duration ? `Lesson · ${duration}` : 'Lesson'}
-        notice={staleNotice}
+        notice={historical ? 'You’re continuing the version you started.' : staleNotice}
         submitByBlock={submitByBlock}
         planTaskId={planTaskId}
         blocks={blocks}

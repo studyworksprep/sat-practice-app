@@ -38,8 +38,7 @@ authorization matrix to prove it's fresh.
 | `database.md` | Schema operations + safe service-role usage |
 | `sat-import-comparison.md` | Reviewed bulk imports, guarded replacements, searchable supplemental access, and local testing |
 | `billing.md` | Subscription enforcement, the Stripe webhook contract, reconciliation |
-| `lesson-json-authoring-guide.md` | Lesson JSON authoring format |
-| `lesson-revision-guidelines.md` | Teaching sequence, focused cards, independent practice, and feedback conventions for revising lessons |
+| [Studyworks AI lesson authoring instructions](lesson-json-authoring-guide.md) | Single standard for AI writing and revision, voice reference selection, lesson design, Desmos, import formats and verification |
 | `design/runner-spec.md` | Runner design contract — the codified Bluebook exception (parity-locked vs brand-adjustable) |
 | `lesson-template-specs/` | Lesson template specifications |
 | `../supabase/migrations/README.md` | Migration-directory state — **read before any `supabase db` command** |

@@ -1,3 +1,4 @@
+import { withAuthoringGuide, addVoiceExamples } from '@/lib/lesson/authoringGuide.server';
 import { apiRoute, ok, fail } from '@/lib/api/response';
 import { assertStudyworksTool, assertWriter, requireRole } from '@/lib/api/auth';
 import { rateLimit } from '@/lib/api/rateLimit';
@@ -110,16 +111,17 @@ export const POST = apiRoute(async (request: Request) => {
   // depth is set by effort. One block is routine work, so medium.
   let response;
   try {
+    if (signal.aborted) return cancelled();
     response = await fetchClaudeMessages(
       {
         model: BLOCK_ASSIST_MODEL,
         max_tokens: 16000,
         output_config: { effort: 'medium' },
         fallbacks: 'default',
-        system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+        system: [{ type: 'text', text: withAuthoringGuide(SYSTEM_PROMPT, 'block'), cache_control: { type: 'ephemeral' } }],
         tools: [RETURN_LESSON_BLOCK_TOOL],
         tool_choice: { type: 'auto' },
-        messages: [{ role: 'user', content: userMessage }],
+        messages: [{ role: 'user', content: await addVoiceExamples(ctx.supabase, userMessage, [lessonIn.title, lessonIn.description, tutorRequest].join(' ')) }],
       },
       { betas: BLOCK_ASSIST_BETAS, signal },
     );

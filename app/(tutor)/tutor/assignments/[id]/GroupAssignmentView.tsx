@@ -38,12 +38,15 @@ export function GroupAssignmentView({ model, viewerId }: { model: DetailModel; v
     return state === 'not_started' || (state === 'overdue' && isUntouched(st));
   }).length;
 
+  const mixedEditions = model.kind === 'lesson' && model.lessonEditionCount > 1;
   let accNum = 0;
   let accDen = 0;
-  for (const st of students) {
-    const acc = studentAccuracy(st, model);
-    accNum += acc.num;
-    accDen += acc.den;
+  if (!mixedEditions) {
+    for (const st of students) {
+      const acc = studentAccuracy(st, model);
+      accNum += acc.num;
+      accDen += acc.den;
+    }
   }
   const cohortPct = pct(accNum, accDen);
   // The cohort report aggregates SAT question content; ACT question
@@ -91,7 +94,15 @@ export function GroupAssignmentView({ model, viewerId }: { model: DetailModel; v
               ? `${reviewable.length - reviewed} waiting for review`
               : 'All submitted work reviewed'}
         />
-        {model.kind !== 'other' && (
+        {mixedEditions ? (
+          <StatTile
+            icon={ProgressIcon}
+            palette="violet"
+            label="Lesson versions"
+            value={model.lessonEditionCount}
+            sub="See individual reports"
+          />
+        ) : model.kind !== 'other' && (
           <StatTile
             icon={AccuracyIcon}
             palette={accuracyPalette(cohortPct)}
@@ -101,7 +112,7 @@ export function GroupAssignmentView({ model, viewerId }: { model: DetailModel; v
             emphasis={cohortPct != null}
           />
         )}
-        {model.kind !== 'other' && (
+        {!mixedEditions && model.kind !== 'other' && (
           <StatTile
             icon={ProgressIcon}
             palette="violet"
@@ -118,7 +129,9 @@ export function GroupAssignmentView({ model, viewerId }: { model: DetailModel; v
           palette="navy"
           title="Students"
           count={n}
-          hint={n === 0 ? 'No one is on this assignment yet.' : 'Each student’s own copy: open it for their report.'}
+          hint={mixedEditions
+            ? 'Students worked on different versions. Each report shows the steps and checks for that student’s version. Group accuracy is unavailable.'
+            : n === 0 ? 'No one is on this assignment yet.' : 'Each student’s own copy: open it for their report.'}
         />
         {n === 0 ? (
           <div className={s.empty}>Add students below to hand this out.</div>
@@ -132,7 +145,7 @@ export function GroupAssignmentView({ model, viewerId }: { model: DetailModel; v
       </section>
 
       {model.kind === 'questions' && <QuestionsCard model={model} mode="group" />}
-      {model.kind === 'lesson' && n > 0 && (
+      {model.kind === 'lesson' && n > 0 && !mixedEditions && (
         <LessonChecksRollupSection rollup={model.lessonRollup} studentCount={n} />
       )}
 
@@ -178,6 +191,7 @@ function StudentRow({ st, model, viewerId }: { st: DetailStudent; model: DetailM
         <div className={s.studentText}>
           <Link href={st.profileHref} className={s.studentName}>{st.name}</Link>
           <span className={s.studentSub}>
+            {st.lesson?.historical && 'Earlier version · '}
             {st.completedAt ? `Submitted ${formatDate(st.completedAt)}` : st.email ?? ''}
           </span>
         </div>

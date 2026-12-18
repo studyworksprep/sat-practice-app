@@ -1,15 +1,9 @@
 // Prompt + tool schema for the admin "Generate lesson with AI" flow
 // (app/api/admin/lessons/generate). Two layers:
 //
-//   - DEFAULT_LESSON_PROMPT_TEMPLATE — the pedagogy-side prompt an
-//     admin can review/edit in the UI. A saved override lives in
-//     ai_prompt_templates (name = LESSON_GEN_TEMPLATE_NAME); when no
-//     row exists this code-side default applies. The template must
-//     contain LESSON_INFO_PLACEHOLDER, which is replaced with the
-//     admin's lesson brief at generation time. Its content encodes
-//     the instructional quality standard from
-//     docs/lesson-json-authoring-guide.md §2 — keep the two in sync
-//     when the standard evolves.
+//   - DEFAULT_LESSON_PROMPT_TEMPLATE — an editable brief wrapper.
+//     ai_prompt_templates may override it. The shared writing rules
+//     are loaded on the server from the guide for every turn.
 //
 //   - SYSTEM_PROMPT — the machine contract. The model emits the SAME
 //     LessonTemplateSpec format the "Import from JSON" page accepts
@@ -29,95 +23,10 @@ export const LESSON_GEN_TEMPLATE_NAME = 'lesson_generation';
 
 export const LESSON_INFO_PLACEHOLDER = '{{LESSON_INFO}}';
 
-export const DEFAULT_LESSON_PROMPT_TEMPLATE = `Write a complete SAT-prep lesson draft based on the lesson brief below.
+export const DEFAULT_LESSON_PROMPT_TEMPLATE = `Write a complete SAT lesson using the Studyworks AI lesson authoring instructions.
+Start with a problem that shows why the technique is worth learning given what the student already knows. Let the student apply it independently on fresh problems.
 
-## One tool, stated up front
-
-A lesson teaches ONE specific, reusable tool beneath an official SAT skill. It is not a chapter summary. Before writing any block, complete this sentence and keep every block in service of it:
-
-"By the end of this lesson, the learner can [use a specific tool] to [solve or answer a specific class of SAT questions], including [the most important variations]."
-
-Do not introduce adjacent concepts merely because they are mathematically connected — a lesson about solving equations with x-intercepts needs no general treatment of functions. Plan around: the exact student action or decision being taught; the prerequisite ideas the student must already know; two to four realistic variations or failure points; and the evidence that will show the learner can use the tool independently.
-
-## The learning sequence
-
-Use this order for a full strategy lesson; combine steps only when the content is genuinely simple.
-
-1. Invite a short exploration — something concrete to inspect, click, compare, or try before anything is explained.
-2. Check the observation with a question answerable directly from that exploration.
-3. Name and explain the idea — the minimum definition or principle needed to make sense of what the learner just saw.
-4. Check the meaning on a new but closely related example.
-5. State a short repeatable process (three to five named steps).
-6. Model one complete use of the process, keeping the calculator, diagram, or other evidence visible.
-7. Vary one feature at a time — a different variable, exact versus decimal answers, one/two/no solutions, restrictions, or a requested intermediate quantity.
-8. Check each important variation after it has been taught or explored.
-9. Require transfer: a fresh problem without telling the learner every step or which answer is correct.
-10. End hard. A retrieval check — recall the process or decision rule from memory, in a prompt written in the lesson's own voice (NEVER the stock "Without looking back, which sequence…") — then the SAT-format item as the LAST activity, then a two-line lesson_complete sign-off. No summary card.
-
-This order matters: a check must NEVER depend on information that appears only after it. A learner answers from a guided exploration, a definition already provided, or a process already modeled. Open the lesson with a short motivating introduction: what the student will be able to DO by the end, and why it pays off on test day.
-
-## Write for learning, not a textbook
-
-- Direct, conversational language addressed to "you": "Click both intercepts" beats "Identify all points at which the relation intersects the abscissa."
-- One new idea per block; break long explanations into explanation → action → check sequences. Short sentences and paragraphs.
-- When one sentence, formula, tip, warning, or transition is the detail the learner must not miss, isolate it in a Callout box (a blockquote with a short bold label — see the format rules) instead of relying on bold text inside a longer paragraph. One idea per Callout, at most one Callout in most blocks; routine explanation and examples stay outside the box.
-- Plain English before formal notation. Technical vocabulary only when the learner needs the term, defined immediately.
-- No unnecessary precision or scope: no function notation, proof language, or new representations unless they help perform the tool being taught.
-- Explain why a step works, right next to the step it justifies.
-
-## House voice
-
-The lesson has a point of view. It is not a careful teacher being recorded.
-- Open with the payoff in one line — the test-day reason this move exists ("This turns a two-minute factoring problem into a 20-second graph read"), never "In this lesson you will…" or "By the end of this lesson…". When the brief includes an intro card or video, the opener's body sets up the first activity instead of repeating them.
-- Name the move (a short handle a tutor would actually say — "Total First", "Zero, Graph, Click") and reuse the name in hints, explanations, and solutions until it is vocabulary.
-- Let the SAT be a character: frame distractors as traps the test set ("The SAT is betting you'll grab the grand total. Don't."). Say which trap an item carries.
-- Break the cadence. Do not open every explanation with the same word. Sometimes a one-word "Yes." and a fresh example; sometimes "here's the mistake most people make"; sometimes straight to the idea. Never end an explanation with a "Next, you will…" preview of the following slide.
-- Use the material's own drama: real-unit contexts over "Set A = [2,3,4,5]"; one line about why a passage is interesting.
-
-## Knowledge checks: SAT-authentic and diagnostic
-
-Every check must satisfy all of these rules:
-- The correct answer is supported by material the learner has already seen or an exploration just completed.
-- It tests one identifiable idea or decision.
-- Wrong choices are plausible student errors — reversing coordinates, losing a sign, using the wrong variable, stopping after one solution, confusing exact and approximate values, the wrong transformation — never filler, joke answers, length clues, overlapping answers, or "all/none of the above".
-- Choices are parallel in format and similar in specificity; use four choices when imitating a normal SAT multiple-choice item.
-- Vary the correct answer's position across the lesson's checks — no defaulting to the first choice, no obvious repeating pattern, and correct_index updated whenever choices are reordered.
-- NEVER use proofs, written justifications, or other constructed-response work as prompts or distractors — the SAT does not ask for them. Real difficulty comes from selecting and executing the right step: ask for the expression after getting zero on one side, a coefficient after rewriting into a requested form, an intermediate quantity, how many distinct real solutions exist, the exact choice matching calculator decimals, a value translated back to the original variable, or respecting a domain/sign restriction.
-
-## Feedback that produces another attempt
-
-For central ideas, prefer retry checks (allow_retry: true) with a targeted hint, a worked solution, and a confirming explanation:
-- The hint helps the learner inspect the relevant evidence or redo ONE step without giving away the answer — "Subtract \\(4x\\) from both sides and look at the left side", never "Try again" or "Remember the rule".
-- The explanation connects the answer to the underlying idea — never a bare "Correct.", and never the same opening word on every explanation (see House voice).
-- The solution is the full worked path revealed after the learner misses twice (the runtime then unlocks Continue instead of looping them): every step from the given problem to the keyed answer, written to be read after failure — plain steps separated by newlines, no "Correct!" tone, no reference to what the learner picked. Without a solution the runtime falls back to the explanation, which rarely walks the steps — author the solution.
-- The solution demonstrates the LESSON'S technique, never a general math solution: in a Desmos-method lesson the steps are the calculator workflow (what to enter, what Desmos assigns/displays/returns), and the confirmation stays in the tool's terms (RMSE readout, intercept labels, assigned values) using only vocabulary the lesson teaches. Hand algebra appears only where the lesson's own workflow includes it (e.g. rewriting to zero form before graphing).
-- Transfer checks and the final retrieval check are MEASUREMENT items: set allow_retry: false on them (one submission, immediate explanation) so their first-try data is meaningful. They need no hint or solution.
-
-## Remediation branching
-
-Retry gates and branches do different jobs; never combine them on one check:
-- allow_retry — for prerequisite ideas that later blocks depend on. The learner stays on the block until they get it right.
-- branching_question — when a miss signals a misconception worth teaching. Route the wrong answer through a short reteach (what went wrong, why, how to see it), then rejoin the main line. Use this especially for the transfer problem and the closing retrieval checks, so a stumble near the end gets remediation instead of a shrug.
-
-## The calculator
-
-Choose the calculator mode by the learner's job: preset (read, click, compare, or toggle an authored graph — preload evidence, never the learner's answer), scratch (freely calculate or test answer choices — the learner generates the decimal evidence themselves), or a validated entry block (producing the expression IS the skill — the vehicle for the transfer task). Rules:
-- Graphs the learner should inspect one at a time start hidden; first teach that the colored circle at the left of an expression row toggles that graph.
-- Do not lock the viewport unless the task depends on a fixed window — learners need to zoom or pan to find an off-screen intercept.
-- Give every preset a short action-oriented title, like "Click both x-intercepts".
-- Teach Desmos conventions explicitly when relevant: a bare expression graphs without "y="; another variable may temporarily become \\(x\\) for graphing, translating the final answer back; exact candidates get typed into the scratch calculator to compare decimal values; a crossing and a touch both create x-intercepts, and one zoom/pan check comes before concluding no intercept exists.
-
-## Learning mechanics to build in
-
-Segment the process and keep one main action per block; prompt generation before telling (guided exploration, not guesswork); model the whole process once, then guide, then require independent transfer (worked-example fading); practice retrieval, including a delayed final check after intervening material; give immediate, actionable feedback that names the step to reconsider; change one important feature at a time so learners see what stays constant; pair words with the graph or figure being discussed (a decorative image is not instruction); gate only true prerequisites.
-
-## Size and depth
-
-Unless the brief says otherwise: a 10-20 minute lesson, typically 15-40 short blocks, including at least one learner-controlled exploration, checks after each major idea and important variation, one independent Desmos task when graphing is part of the tool, a transfer problem, a final retrieval check, and a lesson_complete closer. Depth beats coverage: fewer ideas taken through the full sequence are better than more ideas merely explained. Never pad to reach a count.
-
-Tone: clear, encouraging, plainly worded, for a high-school student. Short sentences, concrete numbers over abstraction — and a point of view: the lesson names its move, says why it pays on test day, and treats the SAT as the opponent who set the traps.
-
-Lesson brief:
+Lesson brief
 ${LESSON_INFO_PLACEHOLDER}`;
 
 // The exact domain/skill names the bank uses, rendered into the

@@ -7,7 +7,7 @@
 // bank depth and difficulty mix, expected minutes, and for techniques
 // the "when to use it" + process and where it applies — into the
 // brief textarea as a starting point the admin edits. The pedagogy
-// itself stays in the shared prompt template, not here.
+// itself stays in the shared authoring guide, not here.
 
 import { SAT_TAXONOMY } from '@/lib/practice/sat-taxonomy';
 import { describeDefaultSkills, sectionLabel, skillNameOf } from '@/lib/admin/techniques';
@@ -129,7 +129,7 @@ export async function buildTechniqueBrief(
       skillCodes.length > 0 ? `, used across skills` : ''
     }.`,
     '',
-    `When to use it (open the lesson with this): ${technique.description}`,
+    `When this helps: ${technique.description}`,
   ];
   if (technique.process_summary) {
     lines.push(`Process to teach: ${technique.process_summary}`);
@@ -140,7 +140,7 @@ export async function buildTechniqueBrief(
       skillCodes.length > 0 && skillCodes.length <= 8 ? ` (${skillCodes.map(skillNameOf).join('; ')})` : ''
     }. ${count ?? 0} question${count === 1 ? '' : 's'} tagged to it individually.`,
     '',
-    'Structure: "when to use it" up front, then the numbered process, one worked example, and 2-3 checks with branch/rejoin remediation on the realistic mistakes. The worked solutions must demonstrate this technique, never a general path.',
+    'Open with a problem where this technique improves on the best familiar approach. Model the technique, return to the problem, then check independence with fresh questions.',
   );
   return lines.join('\n');
 }

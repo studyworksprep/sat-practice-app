@@ -32,6 +32,7 @@ import { actTestAssignmentTitle } from '@/lib/practice/act-form-names';
 import { ReviewedCheckbox } from '@/lib/tutor/ReviewedCheckbox';
 import { loadReviewState } from '@/lib/tutor/assignment-review-state';
 import { buildCheckReview } from '@/lib/lesson/check-review.mjs';
+import { loadLessonEditions } from '@/lib/lesson/editions.server';
 import { resolveLessonProgress } from '@/lib/lesson/progress-report.mjs';
 import { LessonStudentReport } from '../../LessonProgressSections';
 
@@ -61,7 +62,7 @@ export default async function TutorAssignmentStudentReportPage({ params, searchP
   ] = await Promise.all([
     supabase
       .from('assignments_v2')
-      .select('id, title, description, assignment_type, test_type, act_source_test, question_ids, lesson_id, due_date, created_at, deleted_at, lesson:lessons (id, title)')
+      .select('id, title, description, assignment_type, test_type, act_source_test, question_ids, lesson_id, due_date, created_at, deleted_at, lesson:lessons (id, title, status, visibility)')
       .eq('id', assignmentId)
       .maybeSingle(),
     supabase
@@ -122,27 +123,32 @@ export default async function TutorAssignmentStudentReportPage({ params, searchP
   // question-session review. Rendered whether or not the student has
   // started — an all-"Not answered" table tells the tutor exactly that.
   if (assignment.assignment_type === 'lesson' && assignment.lesson_id) {
-    const [{ data: lessonBlocks }, { data: lessonProgress }] = await Promise.all([
+    const [blockResult, progressResult] = await Promise.all([
       supabase
         .from('lesson_blocks')
-        .select('id, sort_order, block_type, content')
+        .select('id, lesson_id, sort_order, block_type, content')
         .eq('lesson_id', assignment.lesson_id)
         .order('sort_order'),
       supabase
         .from('lesson_progress')
-        .select('completed_blocks, check_answers, completed_at')
+        .select('lesson_id, student_id, started_at, completed_blocks, check_answers, completed_at')
         .eq('lesson_id', assignment.lesson_id)
         .eq('student_id', studentId)
         .maybeSingle(),
     ]);
-    const blocks = lessonBlocks ?? [];
+    if (blockResult.error || progressResult.error) throw new Error('Unable to load lesson report.');
+    const lessonProgress = progressResult.data;
+    const editionFor = await loadLessonEditions({
+      lesson: assignment.lesson, blocks: blockResult.data ?? [], progressRows: [lessonProgress], profile,
+    });
+    const { blocks, title, historical } = editionFor(lessonProgress);
     // Progress is keyed on block ids; entries pointing at blocks the
     // lesson no longer has (a re-save before 2026-09-06 replaced every
     // id) are excluded from the numbers and reported as stale.
     const resolved = resolveLessonProgress(blocks, lessonProgress);
     return (
       <LessonStudentReport
-        title={assignment.title ?? assignment.lesson?.title ?? 'Lesson'}
+        title={historical ? `${title} (earlier version)` : assignment.title ?? title ?? 'Lesson'}
         studentName={ownerName}
         studentHref={ownerHomeHref}
         backHref={`/tutor/assignments/${assignmentId}`}
