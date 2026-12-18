@@ -19,7 +19,8 @@ import { actAssignmentScopeLabel } from '@/lib/practice/act-assignment-scope';
 import { isLateAssignment } from '@/lib/tutor/nav-badges';
 import { loadTestProgress } from '@/lib/tutor/assignment-tests';
 import { parseLocalOrIso } from '@/lib/formatters';
-import { buildLessonCheckRollup, resolveLessonProgress, tallyFirstTry } from '@/lib/lesson/progress-report.mjs';
+import { loadLessonEditions } from '@/lib/lesson/editions.server';
+import { buildLessonRoster } from '@/lib/lesson/roster-progress.mjs';
 import { loadReviewState } from '@/lib/tutor/assignment-review-state';
 import { SingleAssignmentView } from './SingleAssignmentView';
 import { GroupAssignmentView } from './GroupAssignmentView';
@@ -38,7 +39,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
     redirect('/');
   }
 
-  const [{ data: assignment }, { data: junctionRows }] = await Promise.all([
+  const [{ data: assignment, error: assignmentError }, { data: junctionRows, error: rosterError }] = await Promise.all([
     supabase
       .from('assignments_v2')
       .select(`
@@ -46,7 +47,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
         created_at, question_ids, filter_criteria, lesson_id, practice_test_id,
         test_type, act_source_test,
         teacher:profiles!assignments_v2_teacher_id_fkey (id, first_name, last_name),
-        lesson:lessons (id, title),
+        lesson:lessons (id, title, status, visibility),
         practice_test:practice_tests_v2 (id, code, name)
       `)
       .eq('id', assignmentId)
@@ -60,6 +61,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
       .eq('assignment_id', assignmentId),
   ]);
 
+  if (assignmentError || rosterError) throw new Error('Unable to load the assignment roster.');
   if (!assignment || assignment.deleted_at) notFound();
 
   // For 'questions' assignments, compute per-student progress from
@@ -141,14 +143,14 @@ export default async function TutorAssignmentDetailPage({ params }) {
     isLesson
       ? supabase
           .from('lesson_blocks')
-          .select('id, sort_order, block_type, content')
+          .select('id, lesson_id, sort_order, block_type, content')
           .eq('lesson_id', assignment.lesson_id)
           .order('sort_order')
       : Promise.resolve({ data: [] }),
     isLesson && studentIds.length > 0
       ? supabase
           .from('lesson_progress')
-          .select('student_id, completed_blocks, check_answers, completed_at')
+          .select('student_id, lesson_id, started_at, completed_blocks, check_answers, completed_at')
           .eq('lesson_id', assignment.lesson_id)
           .in('student_id', studentIds)
       : Promise.resolve({ data: [] }),
@@ -236,29 +238,15 @@ export default async function TutorAssignmentDetailPage({ params }) {
     }
   }
 
-  // Lesson-progress derivations. lessonCheckRollup drives the
-  // struggled-blocks section; lessonStatsByStudent the roster columns.
-  const lessonBlocks = lessonBlocksRes.data ?? [];
-  const lessonProgressRows = lessonProgressRes.data ?? [];
-  const lessonCheckRollup = isLesson
-    ? buildLessonCheckRollup(lessonBlocks, lessonProgressRows)
-    : [];
-  // Resolved against the current blocks so progress recorded on an
-  // earlier version of the lesson (stale block ids) is not counted.
-  const lessonStatsByStudent = new Map(
-    lessonProgressRows.map((row) => {
-      const resolved = resolveLessonProgress(lessonBlocks, row);
-      return [
-        row.student_id,
-        {
-          completedBlocks: resolved.completedBlockIds.length,
-          completedAt: row.completed_at,
-          hasStaleProgress: resolved.hasStale,
-          ...tallyFirstTry(lessonBlocks, resolved.checkAnswers),
-        },
-      ];
-    }),
-  );
+  let lessonRoster = null;
+  if (isLesson) {
+    if (lessonBlocksRes.error || lessonProgressRes.error) throw new Error('Unable to load lesson progress.');
+    if (!assignment.lesson) notFound();
+    const blocks = lessonBlocksRes.data ?? [];
+    const progressRows = lessonProgressRes.data ?? [];
+    const editionFor = await loadLessonEditions({ lesson: assignment.lesson, blocks, progressRows, profile });
+    lessonRoster = buildLessonRoster(blocks, progressRows, studentIds.length, editionFor);
+  }
 
   const students = (junctionRows ?? []).map((r) => {
     const stats = statusByStudent.get(r.student_id) ?? { done: 0, correct: 0 };
@@ -286,7 +274,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
       test: testFor(assignment.id, r.student_id),
       done: stats.done,
       correct: stats.correct,
-      lesson: lessonStatsByStudent.get(r.student_id) ?? null,
+      lesson: lessonRoster?.byStudent.get(r.student_id) ?? null,
       reportSessionId:
         reportSession && reportSession.status === 'completed'
           ? reportSession.id
@@ -439,8 +427,9 @@ export default async function TutorAssignmentDetailPage({ params }) {
         correct: stat.correct,
       };
     }),
-    totalLessonBlocks: lessonBlocks.length,
-    lessonRollup: lessonCheckRollup,
+    totalLessonBlocks: lessonRoster?.totalBlocks ?? 0,
+    lessonEditionCount: lessonRoster?.editionCount ?? 0,
+    lessonRollup: lessonRoster?.rollup ?? [],
     canDelete,
     eligible,
     reassignEligible,

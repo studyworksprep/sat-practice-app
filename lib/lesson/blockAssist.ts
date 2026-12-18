@@ -43,7 +43,7 @@ const TASK_BY_TYPE: Record<AssistableBlockType, string> = {
   question_link:
     'a PRACTICE QUESTION pulled from the real question bank. Return kind "question_suggestion" with domain_name and skill_name copied exactly from the taxonomy, an optional difficulty (1 easy, 2 medium, 3 hard), and a short note. You cannot write the question yourself or choose a specific one; you choose the skill and difficulty that best match what the tutor asked for.',
   desmos_interactive:
-    'a GRAPHING ACTIVITY in the Desmos calculator. Return kind "desmos_enter_expression" with a short action title, instructions_html that tells the student exactly what to type and what to look at, expression (what the student should enter, plain Desmos syntax such as y=2x+1), and test_values (3 to 6 x-values that tell a right answer from a likely wrong one).',
+    'a GRAPHING ACTIVITY in the Desmos calculator. Return kind "desmos_enter_expression" with a short action title, instructions_html that states the task and gives the input only when modeling it (leave it for the student when testing setup), expression (what the student should enter, plain Desmos syntax such as y=2x+1), and test_values (3 to 6 x-values that tell a right answer from a likely wrong one).',
   lesson_complete:
     'the FINISH SCREEN. Return kind "raw_block" with block_type "lesson_complete" and content { html, button_label }: two short lines that name what the student can now do and when to use it. No recap list.',
 };

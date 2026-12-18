@@ -26,6 +26,8 @@ export interface DetailStudent {
   correct: number;
   lesson: {
     completedBlocks: number;
+    totalBlocks: number;
+    historical: boolean;
     completedAt: string | null;
     answered: number;
     tracked: number;
@@ -74,6 +76,7 @@ export interface DetailModel {
   students: DetailStudent[];
   questions: DetailQuestion[];
   totalLessonBlocks: number;
+  lessonEditionCount: number;
   lessonRollup: LessonRollupRow[];
   canDelete: boolean;
   eligible: DetailPerson[];
@@ -118,7 +121,8 @@ export function studentState(stu: DetailStudent, model: DetailModel): StudentSta
 export function studentProgress(stu: DetailStudent, model: DetailModel): { done: number; total: number; pct: number | null } {
   if (model.kind === 'lesson') {
     const done = stu.lesson?.completedBlocks ?? 0;
-    return { done, total: model.totalLessonBlocks, pct: stu.completedAt ? 100 : pct(done, model.totalLessonBlocks) };
+    const total = stu.lesson?.totalBlocks ?? model.totalLessonBlocks;
+    return { done, total, pct: stu.completedAt ? 100 : pct(done, total) };
   }
   if (model.kind === 'questions') {
     return { done: stu.done, total: model.questions.length, pct: pct(stu.done, model.questions.length) };

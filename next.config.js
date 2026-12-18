@@ -3,6 +3,12 @@ const { withSentryConfig } = require('@sentry/nextjs');
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // The same Markdown source drives the authenticated download and both AI routes.
+  outputFileTracingIncludes: {
+    '/admin/lessons/generate': ['./docs/lesson-json-authoring-guide.md'],
+    '/api/admin/lessons/generate': ['./docs/lesson-json-authoring-guide.md'],
+    '/api/teacher/lessons/block-assist': ['./docs/lesson-json-authoring-guide.md'],
+  },
   // By default `next dev` in Next 16.5 writes an AGENTS.md at the repo
   // root on every startup (the options arrived in 16.3 and 16.4): a
   // managed block pointing AI coding agents at the docs bundled in

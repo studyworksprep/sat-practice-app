@@ -323,10 +323,9 @@ export function GenerateClient({
         </summary>
         <form action={saveAction} style={S.templateBody}>
           <p className={f.muted} style={S.hint}>
-            This prompt is sent to Claude with your lesson brief substituted
-            for <code>{LESSON_INFO_PLACEHOLDER}</code>. Generation always uses
-            the text below as-is; &ldquo;Save as shared default&rdquo; makes it
-            the starting template for every admin.
+            This template adds your brief at <code>{LESSON_INFO_PLACEHOLDER}</code>.
+            The AI applies the shared authoring guide to every draft and revision.
+            Save the template to make it the starting point for every admin.
           </p>
           <textarea
             name="template"
