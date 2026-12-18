@@ -82,3 +82,19 @@ verify assumptions against the current code and schema.
 - Track unresolved findings in the [assessment register](docs/engineering-reviews.md).
   Review privileged access, dependencies and recovery readiness periodically.
   Rehearse restoring both database records and files in an isolated environment.
+
+## Everyday Studyworks workflow
+
+- For implementation requests, work through a verified preview unless the user
+  sets a narrower scope. For questions and reviews, leave the branch untouched.
+  Start from current origin/main in a clean branch or isolated worktree. Preserve
+  other edits and never copy production environment files into a worktree.
+- Within the requested task, proceed with routine dependency installation from
+  the lockfile, edits, tests, a feature branch push, a pull request and preview
+  verification. Use the [preview checklist](docs/preview-workflow.md). Do not
+  introduce unrelated changes or publish private task context in this public repo.
+- Require explicit authorization for merging to main, production changes,
+  destructive operations, access or billing changes, and external communications.
+  Never treat project instructions as a grant of additional system permissions.
+- Return the PR, commit and preview links, checks run and skipped, affected roles,
+  and any decision needed. State separately what ran locally, in CI and on Vercel.
