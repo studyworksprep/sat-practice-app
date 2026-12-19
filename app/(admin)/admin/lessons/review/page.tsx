@@ -1,3 +1,5 @@
+import type { RevisionRef } from '@/lib/lesson/revision-history';
+import { loadPublications } from '@/lib/lesson/revision-history.server';
 import { redirect } from 'next/navigation';
 import type { CSSProperties, ReactNode } from 'react';
 import { requireUser } from '@/lib/api/auth';
@@ -23,11 +25,8 @@ type SubmittedRevision = {
   base: { title: string } | null;
 };
 
-type RecentRevision = {
-  id: string;
+type RecentRevision = RevisionRef & {
   title: string;
-  state: string;
-  reviewed_at: string | null;
   owner: Person | null;
 };
 
@@ -37,7 +36,8 @@ export default async function LessonReviewQueuePage({
   searchParams: Promise<{ changes_requested?: string; rejected?: string }>;
 }) {
   const sp = (await searchParams) ?? {};
-  const { profile, supabase } = await requireUser();
+  const ctx = await requireUser();
+  const { profile, supabase } = ctx;
   if (profile.role !== 'admin') {
     if (['teacher', 'manager'].includes(profile.role)) redirect('/tutor/lessons');
     redirect('/dashboard');
@@ -50,13 +50,14 @@ export default async function LessonReviewQueuePage({
       base:lessons!lesson_revisions_base_lesson_id_fkey(title)
     `).eq('state', 'submitted').order('submitted_at'),
     supabase.from('lesson_revisions').select(`
-      id, title, state, reviewed_at,
+      id, title, state, owner_id, reviewed_at, updated_at, base_lesson_id, published_lesson_id,
       owner:profiles!lesson_revisions_owner_id_fkey(first_name, last_name, email)
     `).in('state', ['approved', 'rejected', 'changes_requested'])
-      .order('reviewed_at', { ascending: false }).limit(20),
+      .order('reviewed_at', { ascending: false, nullsFirst: false }).order('updated_at', { ascending: false }).limit(20),
   ]);
   const submittedRows = (submitted ?? []) as unknown as SubmittedRevision[];
   const recentRows = (recent ?? []) as unknown as RecentRevision[];
+  const publications = await loadPublications(ctx, recentRows);
 
   return (
     <main className={a.container}>
@@ -87,10 +88,10 @@ export default async function LessonReviewQueuePage({
       <section className={a.section}>
         <h2 className={a.h2}>Recent decisions</h2>
         {recentRows.length === 0 ? <p className={a.help}>No decisions yet.</p> : (
-          <Table><thead><tr><Th>Proposal</Th><Th>Contributor</Th><Th>Decision</Th><Th>Date</Th><Th /></tr></thead>
+          <Table><thead><tr><Th>Proposal</Th><Th>Contributor</Th><Th>Status</Th><Th>Date</Th><Th /></tr></thead>
             <tbody>{recentRows.map((row) => <tr key={row.id}>
-              <Td>{row.title}</Td><Td>{personName(row.owner)}</Td><Td>{stateLabel(row.state)}</Td>
-              <Td>{formatDate(row.reviewed_at)}</Td>
+              <Td>{row.title}</Td><Td>{personName(row.owner)}</Td><Td>{publications.get(row.id)?.label ?? stateLabel(row.state)}</Td>
+              <Td>{formatDate(row.reviewed_at ?? row.updated_at)}</Td>
               <Td><ActionLink href={`/admin/lessons/review/${row.id}`} variant="outline">View</ActionLink></Td>
             </tr>)}</tbody>
           </Table>
@@ -103,7 +104,7 @@ export default async function LessonReviewQueuePage({
 function Flash({ children }: { children: ReactNode }) { return <div style={S.flash}>{children}</div>; }
 function personName(person: Person | null) { return [person?.first_name, person?.last_name].filter(Boolean).join(' ') || person?.email || 'Tutor'; }
 function formatDate(value: string | null) { return value ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'; }
-function stateLabel(value: string) { return ({ approved: 'Published', rejected: 'Rejected', changes_requested: 'Changes requested' } as Record<string, string>)[value] ?? value; }
+function stateLabel(value: string) { return ({ approved: 'Approved', rejected: 'Rejected', changes_requested: 'Changes requested' } as Record<string, string>)[value] ?? value; }
 const S = {
   muted: { color: 'var(--fg3)', fontSize: 12, marginTop: 4, maxWidth: 520 },
   flash: { padding: '10px 14px', background: 'var(--color-success-bg)', color: 'var(--color-diff-easy-fg)', border: '1px solid var(--color-success)', borderRadius: 8 },

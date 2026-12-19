@@ -1,3 +1,4 @@
+import { loadPublications } from '@/lib/lesson/revision-history.server';
 import Link from 'next/link';
 import { actionLinkClass, ArrowIcon, BackLink } from '@/lib/ui/ActionLink';
 import { notFound, redirect } from 'next/navigation';
@@ -59,7 +60,8 @@ export default async function TutorLessonDraftPage({
 }) {
   const { revisionId } = await params;
   const sp = (await searchParams) ?? {};
-  const { user, profile, supabase } = await requireUser();
+  const ctx = await requireUser();
+  const { user, profile, supabase } = ctx;
   if (profile.role === 'admin') redirect(`/admin/lessons/review/${revisionId}`);
   if (!['teacher', 'manager'].includes(profile.role)) redirect('/dashboard');
   // Lesson-edit drafting is a Studyworks tool; outside tutors use the
@@ -113,6 +115,7 @@ export default async function TutorLessonDraftPage({
   const revision = revisionData as unknown as DraftRevision;
 
   const editable = EDITABLE.has(revision.state);
+  const publication = (await loadPublications(ctx, [revision])).get(revision.id);
   // Tutors design everything in the lesson builder, which shows no
   // stored names or JSON. Managers can also open the same draft in the
   // advanced editor admins use (block ids, lesson type, raw JSON) with
@@ -124,7 +127,7 @@ export default async function TutorLessonDraftPage({
         <a className={actionLinkClass('outline')} href="/tutor/lessons">← Lesson library</a>
         <span className={s.pageNavLinks}>
           {/* Document navigation triggers the unsaved-edits guard in both editors. */}
-          {revision.base_lesson_id && (
+          {revision.base && revision.state !== 'approved' && (
             <a className={actionLinkClass()} href={`/tutor/lessons/${revision.base_lesson_id}/preview`}>See the published lesson <ArrowIcon /></a>
           )}
           {editable && canUseAdvanced && (
@@ -136,21 +139,22 @@ export default async function TutorLessonDraftPage({
       </nav>
 
       <PageHeader
-        eyebrow={`${revision.base_lesson_id ? 'Lesson update' : 'New lesson'} · ${stateLabel(revision.state)}`}
+        eyebrow={`${revision.base_lesson_id ? 'Lesson update' : 'New lesson'} · ${publication?.label ?? stateLabel(revision.state)}`}
         title={revision.title}
         description={
-          `${revision.base?.title ? `Based on “${revision.base.title}”. ` : ''}${
+          `${revision.state !== 'approved' && revision.base?.title ? `Based on “${revision.base.title}”. ` : ''}${
             editable
               ? 'Only you and admins can see this until you send it for review.'
-              : 'This lesson can’t be edited right now.'
+              : revision.state === 'approved' ? 'This is a read-only copy of the approved revision.' : 'This lesson can’t be edited right now.'
           }`
         }
       />
 
-      {sp.submitted === '1' && <div style={S.success}>Submitted for admin review.</div>}
-      {revision.state === 'approved' && revision.published_lesson_id && (
-        <div style={S.success}>
-          Published. <Link href={`/tutor/lessons/${revision.published_lesson_id}/preview`}>Preview the canonical lesson →</Link>
+      {sp.submitted === '1' && revision.state === 'submitted' && <div style={S.success}>Submitted for admin review.</div>}
+      {publication && (
+        <div style={publication.label === 'Published' ? S.success : undefined}>
+          {publication.label === 'Retired' && 'This edition is no longer available for new assignments. '}
+          {publication.liveId && <Link href={`/tutor/lessons/${publication.liveId}/preview`}>Preview the current lesson →</Link>}
         </div>
       )}
       {revision.state === 'changes_requested' && revision.review_note && (
@@ -179,7 +183,7 @@ export default async function TutorLessonDraftPage({
       ) : (
         <section className={a.section}>
           <div>
-            <h2 className={a.h2}>Submitted preview</h2>
+            <h2 className={a.h2}>{revision.state === 'approved' ? 'Revision preview' : 'Submitted preview'}</h2>
             <p className={a.help}>Browse every slide with answers and feedback shown. No answers required.</p>
             {revision.change_summary && <p className={a.help}>{revision.change_summary}</p>}
           </div>
@@ -199,7 +203,7 @@ export default async function TutorLessonDraftPage({
 function stateLabel(state: string) {
   return ({
     draft: 'Draft', submitted: 'In review', changes_requested: 'Changes requested',
-    approved: 'Published', rejected: 'Rejected', withdrawn: 'Withdrawn',
+    approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn',
   } as Record<string, string>)[state] ?? state;
 }
 

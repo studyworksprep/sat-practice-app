@@ -1,3 +1,5 @@
+import { isActiveRevision, type RevisionRef } from '@/lib/lesson/revision-history';
+import { loadPublications } from '@/lib/lesson/revision-history.server';
 import { IconTile } from '@/lib/ui/IconTile';
 import { LayersIcon, PencilIcon, ResourceIcon } from '@/lib/ui/icons';
 import Link from 'next/link';
@@ -14,18 +16,12 @@ import s from './Lessons.module.css';
 
 export const dynamic = 'force-dynamic';
 
-const ACTIVE_STATES = new Set(['draft', 'submitted', 'changes_requested']);
-
 type DirectFormAction = (formData: FormData) => void | Promise<void>;
 const createDraftAction = createNewLessonDraft as unknown as DirectFormAction;
 const proposeEditAction = proposeLessonEdit as unknown as DirectFormAction;
 
-type Revision = {
-  id: string;
-  base_lesson_id: string | null;
+type Revision = RevisionRef & {
   title: string;
-  state: string;
-  updated_at: string;
   submitted_at: string | null;
   review_note: string | null;
 };
@@ -35,7 +31,8 @@ export default async function TutorLessonsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { user, profile, supabase } = await requireUser();
+  const ctx = await requireUser();
+  const { user, profile, supabase } = ctx;
   if (profile.role === 'admin') redirect('/admin/lessons');
   if (!['teacher', 'manager'].includes(profile.role)) redirect('/dashboard');
   // Proposing edits and drafting new lessons is a Studyworks tool
@@ -56,17 +53,20 @@ export default async function TutorLessonsPage({
     loadLessonCatalog(supabase, { status: 'published', visibility: 'shared' }),
     supabase
       .from('lesson_revisions')
-      .select('id, base_lesson_id, title, state, updated_at, submitted_at, review_note')
+      .select('id, owner_id, base_lesson_id, published_lesson_id, title, state, updated_at, submitted_at, reviewed_at, review_note')
       .eq('owner_id', user.id)
       .order('updated_at', { ascending: false }),
   ]);
-  const revisionRows = (revisions ?? []) as Revision[];
+  const allRevisions = (revisions ?? []) as Revision[];
+  const revisionRows = allRevisions.filter(row => isActiveRevision(row.state));
+  const history = allRevisions.filter(row => !isActiveRevision(row.state));
+  const publications = await loadPublications(ctx, history);
   const visibleLessons = filterLessonCatalog(lessonRows, catalogFilters);
   const catalogFacets = getLessonCatalogFacets(lessonRows);
 
   const activeByBase = new Map<string, Revision>();
   for (const revision of revisionRows) {
-    if (revision.base_lesson_id && ACTIVE_STATES.has(revision.state)) {
+    if (revision.base_lesson_id) {
       activeByBase.set(revision.base_lesson_id, revision);
     }
   }
@@ -96,7 +96,7 @@ export default async function TutorLessonsPage({
         <div className={s.sectionHead}>
           <div>
             <h2><IconTile icon={PencilIcon} palette="gold" size="md" />My drafts{revisionRows.length > 0 && <span className={s.count}>{revisionRows.length}</span>}</h2>
-            <p>Private to you and admins; submitted work becomes read-only during review.</p>
+            <p>Only you and admins can see these drafts. Submitted work stays read-only during review.</p>
           </div>
         </div>
         {revisionRows.length === 0 ? (
@@ -119,6 +119,22 @@ export default async function TutorLessonsPage({
               </Link>
             ))}
           </div>
+        )}
+        {history.length > 0 && (
+          <details className={s.history}>
+            <summary>Revision history <span className={s.count}>{history.length}</span></summary>
+            <p>Retired editions are kept for reference. Only lessons in the published list can be assigned.</p>
+            {history.map(row => {
+              const publication = publications.get(row.id);
+              return (
+                <Link key={row.id} href={`/tutor/lessons/drafts/${row.id}`} className={s.historyRow}>
+                  <strong>{row.title}</strong>
+                  <span className={s.cardMeta}>{formatDate(row.reviewed_at ?? row.updated_at)}</span>
+                  <StateBadge state={publication?.label.toLowerCase() ?? row.state} />
+                </Link>
+              );
+            })}
+          </details>
         )}
       </section>
       )}
@@ -188,7 +204,7 @@ export default async function TutorLessonsPage({
 function StateBadge({ state }: { state: string }) {
   const labels: Record<string, string> = {
     draft: 'Draft', submitted: 'In review', changes_requested: 'Changes requested',
-    approved: 'Published', rejected: 'Rejected', withdrawn: 'Withdrawn',
+    approved: 'Approved', published: 'Published', retired: 'Retired', rejected: 'Rejected', withdrawn: 'Withdrawn',
   };
   return <span className={`${s.stateBadge} ${s[`state_${state}`] ?? ''}`}>{labels[state] ?? state}</span>;
 }
