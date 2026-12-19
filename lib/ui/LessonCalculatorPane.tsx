@@ -8,6 +8,7 @@ type DesmosExpression = { id?: string; latex: string } & Record<string, unknown>
 
 type Presentation = {
   display: 'hidden' | 'available' | 'open';
+  inline: boolean;
   mode: 'scratch' | 'preset' | 'interactive';
   title: string;
   initial_state: Record<string, unknown> | null;
@@ -78,7 +79,11 @@ export function LessonCalculatorPane({
   }
 
   return (
-    <aside className={`${s.pane} ${open ? s.paneOpen : s.paneClosed}`} aria-hidden={!open}>
+    <aside
+      className={`${s.pane} ${open ? s.paneOpen : s.paneClosed} ${presentation.inline ? s.inline : ''}`}
+      aria-hidden={!open}
+      data-inline-calculator={presentation.inline || undefined}
+    >
       <div className={s.header}>
         <div className={s.headingGroup}>
           <span className={`${s.badge} ${presentation.required ? s.badgeRequired : ''}`}>
