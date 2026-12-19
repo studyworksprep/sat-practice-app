@@ -1,6 +1,6 @@
 # Studyworks AI lesson authoring instructions
 
-> **Living document. Last reviewed December 18, 2026.** This is the single writing and production standard for AI authors creating, revising or reviewing Studyworks lessons. It governs AI output. It places no requirements on a human author.
+> **Living document. Last reviewed December 19, 2026.** This is the single writing and production standard for AI authors creating, revising or reviewing Studyworks lessons. It governs AI output. It places no requirements on a human author.
 
 You are writing to one student who wants to get a question right on test day. Help that student recognize **when this technique is useful**, carry it out, and decide what to report. Make the lesson sound like a conversation with someone who has watched students work through this exact problem.
 
@@ -355,6 +355,7 @@ Use a straight sequence unless a particular error merits a different explanation
 - **Preserve history.** Keep assessed block IDs stable through an edit that preserves the task. A raw spec ID is carried into `content.id` when absent. Avoid conflicting IDs. Create a new ID for a substantively different question. Never recycle a previous answer as evidence of solving a new item. Keep the prior specification recoverable.
 - **Revise the whole dependency chain.** When an equation or passage changes, update the shared prompt, pinned evidence, keys, answer order, alternate entries, rounding, graph, hints, worked path, target values, routes, return and practice set together. Preserve captured calculator settings and regression rules that a basic editing surface may not expose.
 - **Separate authoring from release.** For authorized replacements verify assigned lessons, student history, visibility and curriculum placement before publishing. Check section, domain, skill and appropriate topic or technique mappings in the editor. The plain import payload does not establish these links. They affect practice and delayed review.
+- **Retire the edition being replaced.** Publish a replacement on the existing lesson ID. This keeps the link and retires the previous edition from new assignments. Leave the current lesson published. Preserve earlier revisions and snapshots for reports and work in progress. If the predecessor has a separate ID, verify the replacement relationship and check existing assignments, plans, progress and curriculum links before archiving that predecessor. Confirm only the intended edition is in the student catalog and assignment picker. An approval by itself does not establish that a revision is still published.
 
 ## 6. Check before delivery
 

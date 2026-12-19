@@ -1,3 +1,4 @@
+import { loadPublications } from '@/lib/lesson/revision-history.server';
 import { notFound, redirect } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { requireUser } from '@/lib/api/auth';
@@ -29,6 +30,8 @@ type BaseLesson = {
 
 type Revision = {
   id: string;
+  updated_at: string;
+  published_lesson_id: string | null;
   base_lesson_id: string | null;
   base_lesson_updated_at: string | null;
   owner_id: string;
@@ -77,7 +80,8 @@ export default async function LessonReviewPage({
   params: Promise<{ revisionId: string }>;
 }) {
   const { revisionId } = await params;
-  const { profile, supabase } = await requireUser();
+  const ctx = await requireUser();
+  const { profile, supabase } = ctx;
   if (profile.role !== 'admin') {
     if (['teacher', 'manager'].includes(profile.role)) redirect(`/tutor/lessons/drafts/${revisionId}`);
     redirect('/dashboard');
@@ -85,7 +89,7 @@ export default async function LessonReviewPage({
 
   const [{ data: revisionData }, { data: proposedBlocksData }, { data: proposedTopicsData }, { data: proposedTechniqueRows }] = await Promise.all([
     supabase.from('lesson_revisions').select(`
-      id, base_lesson_id, base_lesson_updated_at, owner_id, state, title,
+      id, published_lesson_id, updated_at, base_lesson_id, base_lesson_updated_at, owner_id, state, title,
       description, kind, foundation_sequence, change_summary, review_note,
       submitted_at, reviewed_at,
       owner:profiles!lesson_revisions_owner_id_fkey(first_name, last_name, email),
@@ -102,6 +106,7 @@ export default async function LessonReviewPage({
   ]);
   if (!revisionData) notFound();
   const revision = revisionData as unknown as Revision;
+  const publication = (await loadPublications(ctx, [revision])).get(revision.id);
   const proposedBlocks = (proposedBlocksData ?? []) as unknown as ProposedBlock[];
   const proposedTopics = (proposedTopicsData ?? []) as unknown as LessonTopic[];
 
@@ -133,7 +138,7 @@ export default async function LessonReviewPage({
     baseTechniqueIds.filter((id) => !proposedTechniqueIds.has(id)).length;
 
   const diff = summarizeDiff(revision, proposedBlocks, proposedTopics, baseBlocks, baseTopics);
-  const sourceChanged = Boolean(revision.base && revision.base_lesson_updated_at &&
+  const sourceChanged = revision.state === 'submitted' && Boolean(revision.base && revision.base_lesson_updated_at &&
     new Date(revision.base.updated_at).getTime() !== new Date(revision.base_lesson_updated_at).getTime());
   const contributor = [revision.owner?.first_name, revision.owner?.last_name].filter(Boolean).join(' ')
     || revision.owner?.email || 'Tutor';
@@ -142,7 +147,7 @@ export default async function LessonReviewPage({
     <main className={a.container}>
       <nav className={a.breadcrumb}><BackLink href="/admin/lessons/review">Review queue</BackLink></nav>
       <header className={a.header}>
-        <div className={a.eyebrow}>Admin · Lesson proposal · {stateLabel(revision.state)}</div>
+        <div className={a.eyebrow}>Admin · Lesson proposal · {publication?.label ?? stateLabel(revision.state)}</div>
         <h1 className={a.h1}>{revision.title}</h1>
         <p className={a.sub}>
           Submitted by {contributor}. {revision.base ? `Proposed update to “${revision.base.title}”.` : 'Proposed new lesson.'}
@@ -182,7 +187,7 @@ export default async function LessonReviewPage({
       </section>
 
       <section className={a.section}>
-        <h2 className={a.h2}>Proposed student experience</h2>
+        <h2 className={a.h2}>{revision.state === 'approved' ? 'Revision preview' : 'Proposed student experience'}</h2>
         <Slideshow
           blocks={proposedBlocks}
           questionLinkHref={null}
@@ -193,7 +198,7 @@ export default async function LessonReviewPage({
 
       {revision.base && (
         <details className={a.section}>
-          <summary style={S.summary}>Compare with current published lesson</summary>
+          <summary style={S.summary}>Compare with current lesson</summary>
           <Slideshow
             blocks={baseBlocks}
             questionLinkHref={null}
@@ -215,7 +220,9 @@ export default async function LessonReviewPage({
           />
         ) : (
           <p style={{ margin: 0 }}>
-            This proposal is {stateLabel(revision.state).toLowerCase()}.
+            {publication?.label === 'Retired'
+              ? 'This approved edition has been retired from new assignments.'
+              : `This proposal is ${stateLabel(revision.state).toLowerCase()}.`}
             {revision.review_note ? ` Review note: ${revision.review_note}` : ''}
           </p>
         )}
@@ -261,7 +268,7 @@ function summarizeDiff(
 }
 
 function Stat({ label, value }: { label: string; value: number }) { return <div style={S.stat}><strong>{value}</strong><span>{label}</span></div>; }
-function stateLabel(state: string) { return ({ draft: 'Draft', submitted: 'Awaiting review', changes_requested: 'Changes requested', approved: 'Published', rejected: 'Rejected', withdrawn: 'Withdrawn' } as Record<string, string>)[state] ?? state; }
+function stateLabel(state: string) { return ({ draft: 'Draft', submitted: 'Awaiting review', changes_requested: 'Changes requested', approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn' } as Record<string, string>)[state] ?? state; }
 const S = {
   conflict: { borderColor: 'var(--color-diff-hard-fg)', background: 'var(--color-diff-hard-bg)' },
   stats: { display: 'flex', flexWrap: 'wrap', gap: 12 },
