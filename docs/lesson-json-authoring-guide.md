@@ -260,6 +260,8 @@ Set `editable: false` only for a reference display where the expression list is 
 
 For an interface control, prefer a matching verified asset in `public/images/`. Check `desmos-graph-visibility-toggle.svg`, `desmos-angle-mode-settings.svg`, `desmos-percent-of-entry.svg`, `desmos-percent-of-control.svg`, `desmos-standard-regression-button-guide.svg`, `desmos-regression-readout-table.svg` or `desmos-regression-readout-rmse.svg`. Use the matching image only when the control matters. Explain the action in words as well.
 
+Set `calculator.inline_on_mobile: true` to put an open calculator below the task and above navigation on screens up to 800 px wide. This keeps the lesson readable while Desmos is open. Set it on each participating slide, including interactive blocks. The default mobile layout uses an overlay.
+
 ### Make the grader check the right thing
 
 Use `kind: "raw_block"`, `block_type: "desmos_interactive"`. In `content` give a clear `title`, `instructions_html`, `initial_expressions` (possibly empty), `goal`, `validation`, `feedback` and `progression.require_success`. Use `goal.type` set to `enter_expression` or `multi_expression` and a suitable `required_count`. Optional `goal.roles` can distinguish original and candidate expressions.

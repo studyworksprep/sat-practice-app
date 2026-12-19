@@ -50,7 +50,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import HtmlBlock from '@/components/HtmlBlock';
@@ -95,6 +95,14 @@ import {
 // Above this many blocks the per-step segments get too thin to read, so
 // the progress meter falls back to a continuous bar.
 const MAX_SEGMENTED_BLOCKS = 30;
+
+// Match the single-column breakpoint in LessonSlideshow.module.css.
+const NARROW_SCREEN = '(max-width: 800px)';
+function subscribeToWidth(notify) {
+  const query = window.matchMedia(NARROW_SCREEN);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+}
 
 // Full-screen routes have no sidebar. Failed loads need an exit even
 // when the lesson or its progress could not be read.
@@ -179,15 +187,19 @@ export function LessonSlideshow({
   const [pendingAdvance, setPendingAdvance] = useState(null);
   const [lessonCalculator, setLessonCalculator] = useState(null);
   const [calculatorOpenOverride, setCalculatorOpenOverride] = useState(null);
-  // Scopes the arrow-key shortcuts: Desmos binds arrows for its own
-  // graph navigation, and it lives outside this column.
+  // Scope lesson shortcuts separately from Desmos graph navigation.
   const lessonColumnRef = useRef(null);
+  const viewerRef = useRef(null);
+  const previousIndex = useRef(currentIndex);
 
   const blockIndexById = useMemo(() => buildBlockIndexMap(blocks), [blocks]);
   const currentBlock = blocks[currentIndex] || null;
+  const narrow = useSyncExternalStore(
+    subscribeToWidth, () => window.matchMedia(NARROW_SCREEN).matches, () => false,
+  );
   const baseCalculatorPresentation = useMemo(
-    () => normalizeLessonCalculatorPresentation(currentBlock),
-    [currentBlock],
+    () => normalizeLessonCalculatorPresentation(currentBlock, { narrow }),
+    [currentBlock, narrow],
   );
   const calculatorPresentation = useMemo(() => {
     if (
@@ -211,6 +223,16 @@ export function LessonSlideshow({
   const calculatorOpen = calculatorPresentation.display !== 'hidden' && (
     currentCalculatorOverride ?? calculatorPresentation.display === 'open'
   );
+  const inlineCalculator = calculatorPresentation.inline && calculatorPresentation.display !== 'hidden';
+  useEffect(() => {
+    const moved = previousIndex.current !== currentIndex;
+    previousIndex.current = currentIndex;
+    if (!moved || !inlineCalculator) return;
+    // Continue is below the graph. Return to the prompt, even when this
+    // viewer is embedded partway down an editor page.
+    viewerRef.current?.focus({ preventScroll: true });
+    viewerRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [currentIndex, inlineCalculator]);
   const calculatorStorageKey = `${calculatorStoragePrefix}:${calculatorPresentation.scope}${
     calculatorPresentation.seed_version ? `:${calculatorPresentation.seed_version}` : ''
   }`;
@@ -429,8 +451,10 @@ export function LessonSlideshow({
       if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
 
       const target = event.target;
+      if (target?.closest?.('[data-inline-calculator]')) return;
       const inScope =
         target === document.body ||
+        target === viewerRef.current ||
         (lessonColumnRef.current && lessonColumnRef.current.contains(target));
       if (!inScope) return;
       if (
@@ -534,9 +558,22 @@ export function LessonSlideshow({
   const stepLabel = `${Math.min(currentIndex + 1, blocks.length)} of ${blocks.length}`;
   const exitSaves = savesProgress && !isComplete;
   const exitLabel = runner?.exitLabel ?? (exitSaves ? 'Save & exit' : 'Exit');
+  const calculatorPane = calculatorPresentation.display !== 'hidden' && (
+    <LessonCalculatorPane
+      open={calculatorOpen}
+      presentation={calculatorPresentation}
+      storageKey={calculatorStorageKey}
+      onClose={() => setCalculatorOpenOverride({ blockId: currentBlock?.id, open: false })}
+      onCalcReady={setLessonCalculator}
+    />
+  );
 
   return (
-    <div className={`${s.viewer} ${runner ? s.viewerRunner : ''}`}>
+    <div
+      ref={viewerRef}
+      tabIndex={inlineCalculator ? -1 : undefined}
+      className={`${s.viewer} ${runner ? s.viewerRunner : ''}`}
+    >
       {runner && (
         <header className={s.runnerBar}>
           <div className={s.runnerHeading}>
@@ -814,6 +851,7 @@ export function LessonSlideshow({
         </details>
       )}
 
+      {inlineCalculator && calculatorPane}
       {/* margin-top:auto pins this to the column's bottom edge, so in
           two-column mode the nav lines up with the calculator pane's
           bottom instead of floating mid-column. */}
@@ -916,7 +954,7 @@ export function LessonSlideshow({
           so the Desmos instance survives the toggle. When both are
           visible they stack; CSS drops their individual stickiness in
           that case so the two never scroll over each other. */}
-      {(calculatorPresentation.display !== 'hidden' || currentFigure) && (
+      {!inlineCalculator && (calculatorPane || currentFigure) && (
         <div
           className={`${s.sidePane} ${
             showSidePane ? '' : s.sidePaneHidden
@@ -925,15 +963,7 @@ export function LessonSlideshow({
           {currentFigure && (
             <LessonFigure figure={currentFigure} className={s.figurePane} />
           )}
-          {calculatorPresentation.display !== 'hidden' && (
-            <LessonCalculatorPane
-              open={calculatorOpen}
-              presentation={calculatorPresentation}
-              storageKey={calculatorStorageKey}
-              onClose={() => setCalculatorOpenOverride({ blockId: currentBlock?.id, open: false })}
-              onCalcReady={setLessonCalculator}
-            />
-          )}
+          {calculatorPane}
         </div>
       )}
       </div>
