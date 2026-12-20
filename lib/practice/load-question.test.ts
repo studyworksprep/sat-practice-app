@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { createClient } from '@supabase/supabase-js';
 import ts from 'typescript';
+import * as codes from '../content/act-display-code.ts';
 import * as scope from './attempt-scope.ts';
 import * as taxonomy from './act-taxonomy.ts';
 import * as visibility from './act-visibility.ts';
@@ -21,6 +22,7 @@ async function compile<T>(path: string, modules: Record<string, unknown>): Promi
 }
 
 const modules = {
+  '@/lib/content/act-display-code': codes,
   '@/lib/practice/attempt-scope': scope,
   '@/lib/practice/act-taxonomy': taxonomy,
   '@/lib/practice/act-visibility': visibility,
@@ -44,7 +46,10 @@ async function fixture(bank: 'sat' | 'act', mode: 'practice' | 'training' = 'pra
     expires_at: '2099-01-01T00:00:00Z',
     filter_criteria: timed ? { kind: 'practice_test' } : { assignment_id: assignment },
   };
-  const question = { id: 'shared', question_type: 'mcq', is_published: true, section: 'english' };
+  const question = {
+    id: 'shared', question_type: 'mcq', is_published: true, section: 'english',
+    display_code: bank === 'act' ? 'ACT-E-00023' : 'RW-00100', external_id: 'original', source_ordinal: 7,
+  };
   const answer = {
     id: 'own', question_id: 'shared', response_text: 'A', selected_option_id: 'A',
     is_correct: false, created_at: '2026-12-14T11:03:00Z',
@@ -93,6 +98,8 @@ for (const bank of ['sat', 'act'] as const) {
     const { load, ping, deltas, session, save } = await fixture(bank);
     const untouched = await load();
     assert.equal(untouched.initialAttempt, null);
+    assert.equal(untouched.question.externalId, bank === 'act' ? 'ACT-E-00023' : 'RW-00100');
+    assert.equal(untouched.question.qrefOrdinal, bank === 'act' ? 7 : null);
     assert.equal(untouched.mapItems[0].status, 'unanswered');
     assert.deepEqual(await ping(), { skipped: true });
     assert.deepEqual(deltas, []);

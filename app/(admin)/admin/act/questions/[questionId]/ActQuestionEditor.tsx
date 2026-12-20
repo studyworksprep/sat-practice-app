@@ -28,6 +28,7 @@ import s from '../ActQuestions.module.css';
 
 export interface ActQuestionRow {
   id: string;
+  display_code: string | null;
   external_id: string | null;
   section: string;
   category: string;

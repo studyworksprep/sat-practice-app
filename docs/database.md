@@ -637,6 +637,30 @@ policies switched onto it in
 script is read-only and kept for regression use; expected output is
 "zero diffs".
 
+## ACT question display codes
+
+Every `act_questions` row has a unique, permanent `display_code`. The four
+sequences begin at `ACT-E-00001` (English), `ACT-M-00001` (Math),
+`ACT-R-00001` (Reading) and `ACT-S-00001` (Science). The numeric part
+expands beyond five digits. Use the UUID for joins, `external_id` for legacy
+source references and `source_ordinal` for the original form position.
+Reports and bank search use the display code, independent of assignment order.
+
+Apply `20261220181720_act_question_display_codes.sql` before deploying readers.
+It backfills each section by creation time, source test, source ordinal and UUID,
+including retired items. On new single or bulk inserts, omit `display_code`.
+A database trigger assigns it regardless of caller input. Edits must preserve
+the section and code. Reuse existing UUIDs when linking an imported item.
+A new row receives a new number. Gaps from failed inserts and deletions are
+expected. Never reset the sequences or renumber surviving rows.
+
+After import, compare the row count with the number of distinct codes per
+section. Verify a code by opening the same item in the bank and a report.
+For application rollback, leave the column, trigger, index and sequences in
+place so future inserts remain compatible and published codes stay stable.
+The regression in `tests/sql/act-question-display-codes.sql` runs against a
+disposable PostgreSQL database.
+
 ## ACT math answer choices
 
 Verified 2026-10-26. The ACT importer reads all printed answer choices and

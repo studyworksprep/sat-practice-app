@@ -145,7 +145,7 @@ export async function loadActTestResults({
     const [{ data: questions, error: questionError }, { data: answers, error: answerError }] = await Promise.all([
       questionIds.length
         ? supabase.from('act_questions')
-          .select('id, section, category, subcategory, difficulty, is_modeling').in('id', questionIds)
+          .select('id, display_code, external_id, section, category, subcategory, difficulty, is_modeling').in('id', questionIds)
         : Promise.resolve({ data: [], error: null }),
       questionIds.length && session && entry.session_id
         ? supabase.from('act_attempts').select('question_id, is_correct, created_at, time_spent_ms')

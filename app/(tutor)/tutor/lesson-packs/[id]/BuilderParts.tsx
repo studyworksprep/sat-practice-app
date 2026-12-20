@@ -60,7 +60,7 @@ export function RowBody({
         {!q.available && <span className={s.unavailableBadge}>No longer available</span>}
       </span>
       <span className={s.rowSubLine}>
-        {[q.group, q.topic, q.subtopic].filter(Boolean).join(' · ') || 'Uncategorized'}
+        {[q.source, q.group, q.topic, q.subtopic].filter(Boolean).join(' · ') || 'Uncategorized'}
       </span>
       <span className={s.rowSnippet}>{q.snippet || 'No question text on file.'}</span>
     </button>

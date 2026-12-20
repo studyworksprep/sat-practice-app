@@ -32,7 +32,7 @@ export default async function AdminActQuestionPage({
     supabase
       .from('act_questions')
       .select(`
-        id, external_id, section, category, category_code, subcategory, subcategory_code,
+        id, display_code, external_id, section, category, category_code, subcategory, subcategory_code,
         is_modeling, difficulty, difficulty_source, question_type, stimulus_html, stem_html,
         rationale_html, source_test, source_ordinal, is_broken, deleted_at, created_at, updated_at, updated_by
       `)
@@ -60,6 +60,7 @@ export default async function AdminActQuestionPage({
 
   const q = question as ActQuestionRow;
   const heading = [
+    q.display_code,
     q.source_test ? nameOf(q.source_test) : 'Unfiled',
     sectionLabel(q.section),
     q.source_ordinal != null ? `Q${q.source_ordinal}` : null,

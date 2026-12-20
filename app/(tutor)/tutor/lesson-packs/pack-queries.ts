@@ -17,6 +17,8 @@
 //     list; the client marks what is already in the pack.
 
 import 'server-only';
+import { actDisplayCode } from '@/lib/content/act-display-code';
+import { searchActQuestions } from '@/lib/content/act-question-search';
 import type { TypedSupabaseClient } from '@/lib/supabase/server';
 import { extractMcqCorrectId, formatSprCorrect } from '@/lib/practice/correct-answer';
 import { actFormNamer, type ActFormNameRow } from '@/lib/practice/act-form-names';
@@ -38,7 +40,7 @@ type SB = TypedSupabaseClient;
 const SAT_LIST_COLUMNS =
   'id, display_code, question_type, domain_name, skill_name, score_band, stem_html, stimulus_html, is_published, is_broken, deleted_at';
 const ACT_LIST_COLUMNS =
-  'id, external_id, question_type, section, category, subcategory, difficulty, source_test, source_ordinal, stem_html, stimulus_html, is_broken, deleted_at';
+  'id, display_code, external_id, question_type, section, category, subcategory, difficulty, source_test, source_ordinal, stem_html, stimulus_html, is_broken, deleted_at';
 
 type SatListRow = {
   id: string;
@@ -56,6 +58,7 @@ type SatListRow = {
 
 type ActListRow = {
   id: string;
+  display_code: string | null;
   external_id: string | null;
   question_type: string;
   section: string;
@@ -86,12 +89,14 @@ function mapSat(r: SatListRow): PackQuestion {
 }
 
 function mapAct(r: ActListRow, nameForm: (sourceTest: string) => string): PackQuestion {
-  const code = r.source_test
+  const code = actDisplayCode(r);
+  const source = r.source_test
     ? `${nameForm(r.source_test)} · Q${r.source_ordinal ?? '?'}`
-    : r.external_id ?? r.id.slice(0, 8);
+    : null;
   return {
     id: r.id,
-    code,
+    code: code ?? source ?? r.id.slice(0, 8),
+    source: code ? source : null,
     questionType: r.question_type,
     group: sectionLabel(r.section),
     topic: r.category,
@@ -139,7 +144,6 @@ export async function searchLibrary(
     ok: true,
     page: { rows: [], total: 0, page, pageSize: LIBRARY_PAGE_SIZE },
   };
-  const term = likeTerm(filters.q ?? '');
 
   if (testType === 'act') {
     // The dropdown carries the section code; anything else matches nothing.
@@ -154,9 +158,7 @@ export async function searchLibrary(
     if (filters.topic) query = query.eq('category', filters.topic);
     if (filters.levels.length > 0) query = query.in('difficulty', filters.levels);
     if (filters.type) query = query.eq('question_type', filters.type);
-    if (term) {
-      query = query.or(`external_id.ilike.%${term}%,stem_html.ilike.%${term}%`);
-    }
+    query = searchActQuestions(query, filters.q ?? '');
 
     const [{ data, count, error }, nameForm] = await Promise.all([
       query
@@ -213,6 +215,7 @@ export async function searchLibrary(
   if (filters.topic) query = query.eq('skill_name', filters.topic);
   if (filters.levels.length > 0) query = query.in('score_band', filters.levels);
   if (filters.type) query = query.eq('question_type', filters.type);
+  const term = likeTerm(filters.q ?? '');
   if (term) {
     const code = SAT_CODE_QUERY.exec(term);
     query = code
