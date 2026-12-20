@@ -532,7 +532,7 @@ export function LessonPackBuilder({
               type="search"
               value={filters.q}
               onChange={(e) => updateFilter('q', e.target.value)}
-              placeholder={testType === 'sat' ? 'Search by code (M-00512) or question text…' : 'Search question text…'}
+              placeholder={testType === 'sat' ? 'Search by code (M-00512) or question text…' : 'Search by code (ACT-M-00001) or question text…'}
               className={s.searchInput}
               aria-label="Search questions"
             />

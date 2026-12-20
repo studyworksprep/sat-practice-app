@@ -25,6 +25,7 @@
 //   - No is_published / deleted_at columns on act_questions today;
 //     `is_broken` is the only soft-removal flag.
 
+import { actDisplayCode } from '@/lib/content/act-display-code';
 import { applyWatermark } from '@/lib/content/watermark';
 import { inferActLayoutMode } from '@/lib/practice/act-taxonomy';
 import type { MapItem, QuestionTaxonomy, QuestionVM } from '@/lib/practice/load-question';
@@ -35,6 +36,7 @@ type SB = any;
 
 interface ActQuestionRow {
   id: string;
+  display_code: string;
   external_id: string | null;
   section: string;
   category: string | null;
@@ -80,7 +82,7 @@ export async function loadActQuestionContent(
     supabase
       .from('act_questions')
       .select(
-        'id, external_id, section, category, category_code, subcategory, subcategory_code, difficulty, question_type, stimulus_html, stem_html, rationale_html, is_broken, source_ordinal',
+        'id, display_code, external_id, section, category, category_code, subcategory, subcategory_code, difficulty, question_type, stimulus_html, stem_html, rationale_html, is_broken, source_ordinal',
       )
       .eq('id', questionId)
       .maybeSingle(),
@@ -127,7 +129,7 @@ export async function loadActQuestionContent(
     isRemoved: false,
     vm: {
       questionId: q.id,
-      externalId: q.external_id,
+      externalId: actDisplayCode(q),
       questionType: q.question_type,
       stimulusHtml,
       stemHtml,

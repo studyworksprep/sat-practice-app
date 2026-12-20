@@ -461,6 +461,7 @@ export type Database = {
           deleted_at: string | null
           difficulty: number | null
           difficulty_source: string | null
+          display_code: string
           external_id: string | null
           highlight_ref: number | null
           id: string
@@ -487,6 +488,7 @@ export type Database = {
           deleted_at?: string | null
           difficulty?: number | null
           difficulty_source?: string | null
+          display_code?: string
           external_id?: string | null
           highlight_ref?: number | null
           id?: string
@@ -512,6 +514,7 @@ export type Database = {
           deleted_at?: string | null
           difficulty?: number | null
           difficulty_source?: string | null
+          display_code?: string
           external_id?: string | null
           highlight_ref?: number | null
           id?: string

@@ -1,7 +1,10 @@
+import { actDisplayCode } from '../content/act-display-code.ts';
 import { ACT_SECTIONS, sectionLabel } from '../practice/act-taxonomy.ts';
 
 export type ActReportQuestion = {
   id: string;
+  display_code?: string | null;
+  external_id?: string | null;
   section: string;
   category?: string | null;
   subcategory?: string | null;
@@ -33,6 +36,7 @@ export type ActItemResult = 'correct' | 'incorrect' | 'unanswered';
 export type ActReportItem = {
   position: number;
   questionId: string;
+  displayCode: string | null;
   category: string;
   subcategory: string | null;
   difficulty: number | null;
@@ -76,6 +80,7 @@ export function buildActSectionRows(
       items.push({
         position: items.length + 1,
         questionId,
+        displayCode: actDisplayCode(question),
         category: name,
         subcategory: question.subcategory || null,
         difficulty: typeof question.difficulty === 'number' && Number.isFinite(question.difficulty)

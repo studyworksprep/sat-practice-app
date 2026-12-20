@@ -102,7 +102,7 @@
   color: var(--fg1);
 }
 .tdNum { text-align: center; white-space: nowrap; }
-.rowLink { color: var(--color-app-accent); font-weight: 600; text-decoration: none; }
+.rowLink { white-space: nowrap; color: var(--color-app-accent); font-weight: 600; text-decoration: none; }
 .rowLink:hover { text-decoration: underline; }
 .snippet {
   display: -webkit-box;

@@ -299,6 +299,7 @@ function tooltipSide(position: number, count: number) {
 function itemSummary(item: ActReportItem) {
   return [
     `Question ${item.position}`,
+    item.displayCode,
     item.subcategory ?? item.category,
     item.isModeling ? 'Modeling' : null,
     item.difficulty != null ? `Level ${item.difficulty}` : null,
@@ -355,6 +356,7 @@ function ToReview({ items, questionHref }: {
               <span className={s.reviewTopic}>
                 {item.subcategory ?? item.category}
                 {item.isModeling && <span className={s.reviewTag}>Modeling</span>}
+                {item.displayCode && <span className={s.questionCode}>{item.displayCode}</span>}
               </span>
               <span className={s.reviewMeta}>
                 {item.difficulty != null && `Level ${item.difficulty}`}

@@ -203,6 +203,7 @@
 .reviewNum { font-weight: 700; color: var(--color-app-accent); text-decoration: none; font-variant-numeric: tabular-nums; }
 a.reviewNum:hover { text-decoration: underline; }
 .reviewTopic { color: var(--fg1); min-width: 0; }
+.questionCode { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--fg2); overflow-wrap: anywhere; }
 .reviewTag {
   margin-left: 6px;
   padding: 1px 6px;

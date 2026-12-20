@@ -88,8 +88,10 @@ jobs:
       - name: Supabase migration guards
         run: node --test scripts/supabase-east-*.test.mjs
 
-      - name: ACT practice taxonomy counts and authorization regressions
-        run: psql -v ON_ERROR_STOP=1 -f tests/sql/act-practice-taxonomy.sql
+      - name: ACT practice taxonomy, authorization and question codes
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/sql/act-practice-taxonomy.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/act-question-display-codes.sql
         env:
           PGHOST: localhost
           PGPORT: 5432

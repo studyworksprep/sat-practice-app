@@ -15,6 +15,7 @@ import { requireUser } from '@/lib/api/auth';
 import { expandToAttemptIds } from '@/lib/practice/weak-queue';
 import { actAssignmentFilter, belongsToAssignment } from '@/lib/practice/assignment-attempt';
 import { sectionLabel } from '@/lib/practice/act-taxonomy';
+import { actDisplayCode } from '@/lib/content/act-display-code';
 import { actAssignmentScopeLabel } from '@/lib/practice/act-assignment-scope';
 import { isLateAssignment } from '@/lib/tutor/nav-badges';
 import { loadTestProgress } from '@/lib/tutor/assignment-tests';
@@ -118,7 +119,7 @@ export default async function TutorAssignmentDetailPage({ params }) {
       ? (isAct
           ? supabase
               .from('act_questions')
-              .select('id, section, category, source_test, source_ordinal')
+              .select('id, display_code, external_id, section, category, source_test, source_ordinal')
               .in('id', questionIds)
           : supabase
               .from('questions_v2')
@@ -176,9 +177,10 @@ export default async function TutorAssignmentDetailPage({ params }) {
       isAct
         ? {
             id: q.id,
-            display_code: q.source_test
-              ? `${nameActForm(q.source_test)} · Q${q.source_ordinal ?? '?'}`
-              : q.id.slice(0, 8),
+            display_code: [
+              actDisplayCode(q),
+              q.source_test ? `${nameActForm(q.source_test)} · Q${q.source_ordinal ?? '?'}` : null,
+            ].filter(Boolean).join(' · ') || q.id.slice(0, 8),
             domain_name: sectionLabel(q.section),
             skill_name: q.category ?? null,
             score_band: null,

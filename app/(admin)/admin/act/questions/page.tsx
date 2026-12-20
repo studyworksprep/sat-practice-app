@@ -1,7 +1,7 @@
 // Admin → ACT → Questions. Paginated browser over act_questions
 // with the filters the Phase 2 content work needs: by form, by
 // section, broken / retired, missing rationale, missing difficulty,
-// and a stem text search. Each row links to the editor at
+// and a question code or text search. Each row links to the editor at
 // /admin/act/questions/<id>.
 //
 // Plain GET-form filters so every view is a bookmarkable URL
@@ -9,7 +9,7 @@
 //
 // URL params (all optional):
 //   ?form=<source_test>   ?section=english|math|reading|science
-//   ?q=<text>             substring match on stem_html
+//   ?q=<text>             question code, source, external ID or stem text
 //   ?broken=1             only is_broken rows
 //   ?retired=1            only soft-deleted rows (hidden by default)
 //   ?rationale=missing|present
@@ -19,6 +19,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireRole } from '@/lib/api/auth';
+import { actDisplayCode } from '@/lib/content/act-display-code';
+import { searchActQuestions } from '@/lib/content/act-question-search';
 import { loadActFormNamer } from '@/lib/practice/act-form-names';
 import { formatDate } from '@/lib/formatters';
 import { ACT_SECTIONS, sectionLabel } from '@/lib/practice/act-taxonomy';
@@ -48,6 +50,8 @@ interface Filters {
 
 interface ListRow {
   id: string;
+  display_code: string | null;
+  external_id: string | null;
   source_test: string | null;
   source_ordinal: number | null;
   section: string;
@@ -96,7 +100,7 @@ export default async function AdminActQuestionsPage({
   let query = supabase
     .from('act_questions')
     .select(
-      'id, source_test, source_ordinal, section, category, category_code, difficulty, difficulty_source, is_broken, deleted_at, rationale_html, stem_html, updated_at',
+      'id, display_code, external_id, source_test, source_ordinal, section, category, category_code, difficulty, difficulty_source, is_broken, deleted_at, rationale_html, stem_html, updated_at',
       { count: 'exact' },
     );
   // Retired rows are hidden unless asked for, so the default view
@@ -108,7 +112,7 @@ export default async function AdminActQuestionsPage({
   if (filters.rationale === 'missing') query = query.or('rationale_html.is.null,rationale_html.eq.');
   if (filters.rationale === 'present') query = query.not('rationale_html', 'is', null).neq('rationale_html', '');
   if (filters.difficulty === 'missing') query = query.is('difficulty', null);
-  if (filters.q) query = query.ilike('stem_html', `%${filters.q.replace(/[%_]/g, '')}%`);
+  query = searchActQuestions(query, filters.q);
 
   const [{ data: rows, count, error }, forms, { data: missingRows }, nameOf] = await Promise.all([
     query
@@ -168,7 +172,7 @@ export default async function AdminActQuestionsPage({
           <table className={s.table}>
             <thead>
               <tr>
-                <th className={s.th}>Form</th>
+                <th className={s.th}>Code / form</th>
                 <th className={s.th}>Section</th>
                 <th className={`${s.th} ${s.tdNum}`}>#</th>
                 <th className={s.th}>Category</th>
@@ -184,8 +188,9 @@ export default async function AdminActQuestionsPage({
                 <tr key={r.id}>
                   <td className={`${s.td} ${s.mono}`}>
                     <Link href={`/admin/act/questions/${r.id}`} className={s.rowLink}>
-                      {r.source_test ? nameOf(r.source_test) : r.id.slice(0, 8)}
+                      {actDisplayCode(r) ?? r.id.slice(0, 8)}
                     </Link>
+                    {r.source_test && <div>{nameOf(r.source_test)}</div>}
                   </td>
                   <td className={s.td}>{sectionLabel(r.section)}</td>
                   <td className={`${s.td} ${s.tdNum}`}>{r.source_ordinal ?? '—'}</td>
@@ -231,7 +236,8 @@ function FilterBar({ filters, forms, nameOf }: { filters: Filters; forms: string
         type="text"
         name="q"
         defaultValue={filters.q}
-        placeholder="Search stem text…"
+        placeholder="Question code or text…"
+        aria-label="Search by question code, source, external ID or question text"
         className={s.search}
       />
       <select name="form" defaultValue={filters.form} className={s.select} aria-label="Form">
