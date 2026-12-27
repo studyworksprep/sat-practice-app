@@ -23,8 +23,8 @@
 // preview leaves them undefined and the runtime keeps progress in
 // local state only, so admins can step through a lesson exactly
 // the way a student would without writing to lesson_progress.
-// Manager lesson previews and tutor draft previews enable reviewMode: linear navigation,
-// visible answer feedback, and no progress or completion recording.
+// Manager and admin previews (published and draft) and submitted-draft previews enable
+// reviewMode: linear navigation, visible answer feedback, and no progress or completion recording.
 //
 // questionLinkHref is a function (questionId) => href used by
 // question_link blocks. Pass null to render question_link blocks
