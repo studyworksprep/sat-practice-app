@@ -78,6 +78,8 @@ export default async function StudentDashboardPage({
         tutorName={home.tutorName}
         justFinished={home.justFinished}
         reviewDue={home.reviewDue}
+        testDate={home.testDate}
+        streak={home.streak}
       />
       <div className={s.grid}>
         <div className={s.workColumn}>

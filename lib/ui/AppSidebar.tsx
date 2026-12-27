@@ -22,8 +22,9 @@
 //   - Phone tab bar (`tabs`, students only): four destinations plus
 //     "More", which opens the same drawer. With tabs the hamburger
 //     goes and the header slot (SAT/ACT switch) moves into the top bar.
-//   - `footer` slot sits above the account box — reserved for the
-//     student countdown/streak strip when Phase 2.3 ships "Today".
+//   - Fits without scrolling: on short desktop windows the CSS tightens
+//     the rows in two steps (max-height queries). Keep anything that
+//     isn't navigation out of the sidebar; it costs the links their room.
 //
 // The live runner surfaces never render this shell at all — the
 // layouts return bare children on isShellSuppressedPath() paths.
@@ -136,14 +137,12 @@ interface AppShellProps {
   headerSlot?: ReactNode;
   /** Counts keyed by link href. */
   badges?: Readonly<Record<string, NavBadge>>;
-  /** Rendered above the account box (Phase 2.3 countdown/streak). */
-  footer?: ReactNode;
   /** Phone bottom tabs (<768px); "More" is added and opens the drawer. */
   tabs?: readonly NavLink[];
   children: ReactNode;
 }
 
-export function AppShell({ user, sections, headerSlot, badges, footer, tabs, children }: AppShellProps) {
+export function AppShell({ user, sections, headerSlot, badges, tabs, children }: AppShellProps) {
   const pathname = usePathname() ?? '';
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -286,7 +285,6 @@ export function AppShell({ user, sections, headerSlot, badges, footer, tabs, chi
             <FeedbackButton className={`${s.link} ${s.feedbackButton}`} labelClassName={s.linkLabel} />
           </div>
         )}
-        {footer && <div className={s.footerSlot}>{footer}</div>}
 
         <div className={s.userBox}>
           {(user?.firstName || user?.email) && (

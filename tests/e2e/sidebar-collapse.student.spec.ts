@@ -58,3 +58,13 @@ test('the sidebar starts expanded each session and collapses only on click', asy
   await page.getByRole('button', { name: EXPAND }).click();
   await expect(label).toBeVisible();
 });
+
+test('every sidebar link fits without scrolling on a laptop-height window', async ({ page }) => {
+  await page.goto('/practice/start');
+  const nav = page.getByRole('navigation', { name: 'Primary' });
+  for (const height of [900, 768, 650]) {
+    await page.setViewportSize({ width: 1366, height });
+    await expect(nav.getByText('Help', { exact: true })).toBeVisible();
+    await expect.poll(() => nav.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+  }
+});
