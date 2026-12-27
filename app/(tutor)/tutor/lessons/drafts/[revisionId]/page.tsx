@@ -179,6 +179,7 @@ export default async function TutorLessonDraftPage({
           topics={topicResult.data ?? []}
           techniques={techniques}
           techniqueCatalog={techniqueCatalog}
+          canBrowsePreview={profile.role === 'manager'}
         />
       ) : (
         <section className={a.section}>

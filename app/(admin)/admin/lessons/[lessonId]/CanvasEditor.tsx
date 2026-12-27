@@ -39,7 +39,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { Button } from '@/lib/ui/Button';
-import { LessonSlideshow } from '@/lib/ui/LessonSlideshow';
+import { StaffLessonPreview } from '@/lib/ui/StaffLessonPreview';
 import {
   createStarterBlock,
   duplicateBlock,
@@ -63,14 +63,6 @@ type Block = {
   sort_order?: number;
   content?: Record<string, unknown>;
 };
-
-// LessonSlideshow is untyped JS (its `blocks` default makes TS infer
-// never[]); alias it with the prop shape we actually pass.
-const Slideshow = LessonSlideshow as unknown as (props: {
-  blocks: Block[];
-  questionLinkHref: string | null;
-  showCompleteButton?: boolean;
-}) => React.ReactElement;
 
 let keyCounter = 0;
 function ensureIds(blocks: Block[]): Block[] {
@@ -266,7 +258,7 @@ export function CanvasEditor({
               Edit
             </Button>
             <Button type="button" variant={view === 'preview' ? 'primary' : 'secondary'} size="sm" disabled={editingPrompt} onClick={() => setView('preview')}>
-              Preview as student
+              Preview
             </Button>
           </div>
         </div>
@@ -293,7 +285,7 @@ export function CanvasEditor({
               Nothing to preview yet — add a block first.
             </p>
           ) : (
-            <Slideshow blocks={blocks} questionLinkHref={null} showCompleteButton={false} />
+            <StaffLessonPreview blocks={blocks} />
           )}
         </div>
       ) : !editingPrompt ? (

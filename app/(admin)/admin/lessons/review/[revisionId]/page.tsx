@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { requireUser } from '@/lib/api/auth';
 import type { Json } from '@/lib/types/database';
-import { LessonSlideshow } from '@/lib/ui/LessonSlideshow';
+import { StaffLessonPreview } from '@/lib/ui/StaffLessonPreview';
 import { ReviewActions } from './ReviewActions';
 import { publishRevision, rejectRevision, requestRevisionChanges } from './actions';
 import a from '@/app/(admin)/admin.module.css';
@@ -56,15 +56,6 @@ type BaseBlock = {
 };
 
 type ProposedBlock = BaseBlock & { source_block_id: string | null };
-
-// LessonSlideshow is still an untyped JSX module; its empty-array default
-// makes TypeScript infer `never[]`, so describe the subset used by previews.
-const Slideshow = LessonSlideshow as unknown as (props: {
-  blocks: BaseBlock[];
-  questionLinkHref: string | null;
-  showCompleteButton?: boolean;
-  calculatorStoragePrefix: string;
-}) => React.ReactElement;
 
 type LessonTopic = {
   id: string;
@@ -188,10 +179,8 @@ export default async function LessonReviewPage({
 
       <section className={a.section}>
         <h2 className={a.h2}>{revision.state === 'approved' ? 'Revision preview' : 'Proposed student experience'}</h2>
-        <Slideshow
+        <StaffLessonPreview
           blocks={proposedBlocks}
-          questionLinkHref={null}
-          showCompleteButton={false}
           calculatorStoragePrefix={`admin-revision-preview:${revision.id}`}
         />
       </section>
@@ -199,10 +188,8 @@ export default async function LessonReviewPage({
       {revision.base && (
         <details className={a.section}>
           <summary style={S.summary}>Compare with current lesson</summary>
-          <Slideshow
+          <StaffLessonPreview
             blocks={baseBlocks}
-            questionLinkHref={null}
-            showCompleteButton={false}
             calculatorStoragePrefix={`admin-source-preview:${revision.base.id}`}
           />
         </details>

@@ -1,8 +1,8 @@
 // Admin · Lesson preview.
 //
-// Renders the lesson the same way a student will see it, using
-// the shared LessonSlideshow runtime, but without writing to
-// lesson_progress and without exposing the practice-runner deep
+// Opens with every slide browsable and answers shown; "Try as student"
+// switches to the lesson as a student takes it. Both use the shared
+// LessonSlideshow runtime, without writing to lesson_progress and without exposing the practice-runner deep
 // link on question_link blocks. Side effects are intentionally
 // omitted: progress lives in client memory only, so admins can
 // step through a lesson, branch on knowledge checks, and verify
@@ -11,7 +11,7 @@
 
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/api/auth';
-import { LessonSlideshow } from '@/lib/ui/LessonSlideshow';
+import { StaffLessonPreview } from '@/lib/ui/StaffLessonPreview';
 import a from '../../../../admin.module.css';
 import { BackLink } from '@/lib/ui/ActionLink';
 
@@ -75,10 +75,8 @@ export default async function AdminLessonPreviewPage({ params, searchParams }) {
       {/* No a.section wrapper — LessonSlideshow carries its own
           containing surface, shared with the student viewer. */}
       <section>
-        <LessonSlideshow
+        <StaffLessonPreview
           blocks={blocks ?? []}
-          questionLinkHref={null}
-          showCompleteButton={false}
           debugMode={debug}
           calculatorStoragePrefix={`lesson-preview-desmos:${lessonId}`}
         />

@@ -16,6 +16,7 @@ import { Button } from '@/lib/ui/Button';
 import { IconTile } from '@/lib/ui/IconTile';
 import { EyeIcon, LayersIcon, PencilIcon, PlusIcon, TargetIcon, ClipboardCheckIcon } from '@/lib/ui/icons';
 import { LessonSlideshow } from '@/lib/ui/LessonSlideshow';
+import { StaffLessonPreview } from '@/lib/ui/StaffLessonPreview';
 import { describeLessonTopicRows, untaggedLessonTagOptions } from '@/lib/lesson/catalog';
 import {
   createStarterBlock, duplicateBlock, indexSharedPrompts, recomputeSortOrders, removeBlockAt, setSharedPromptOnBlocks,
@@ -61,6 +62,9 @@ export type LessonBuilderProps = {
   topics: TopicRow[];
   techniques: Technique[];
   techniqueCatalog: CatalogTechnique[];
+  // Managers can browse the preview without answering; teachers preview
+  // the draft exactly as a student takes it.
+  canBrowsePreview: boolean;
   actions: {
     saveDraft: FormAction;
     submit: FormAction;
@@ -140,6 +144,7 @@ export function LessonBuilder({
   topics,
   techniques,
   techniqueCatalog,
+  canBrowsePreview,
   actions,
 }: LessonBuilderProps) {
   const [title, setTitle] = useState(revision.title ?? '');
@@ -314,7 +319,7 @@ export function LessonBuilder({
           action={
             blocks.length > 0 ? (
               <Button type="button" variant="secondary" size="sm" disabled={editingPrompt} onClick={() => setPreview((v) => !v)}>
-                <EyeIcon size={15} /> {preview ? 'Back to editing' : 'Preview as a student'}
+                <EyeIcon size={15} /> {preview ? 'Back to editing' : canBrowsePreview ? 'Preview' : 'Preview as a student'}
               </Button>
             ) : undefined
           }
@@ -322,7 +327,9 @@ export function LessonBuilder({
 
         {preview ? (
           <div className={s.preview}>
-            <Slideshow blocks={blocks} questionLinkHref={null} showCompleteButton={false} />
+            {canBrowsePreview
+              ? <StaffLessonPreview blocks={blocks} />
+              : <Slideshow blocks={blocks} questionLinkHref={null} showCompleteButton={false} />}
           </div>
         ) : (
           <div className={s.blocks}>
