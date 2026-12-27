@@ -524,7 +524,9 @@ stale. The page is now:
 
 The greeting no longer has its own page header, and the standalone
 "Your tutor" line is gone: the tutor is named where their work is.
-Countdown and streak live in the sidebar footer. The target-score
+Countdown and streak sit beside the greeting as two small pills (since
+2026-12-27; they were in the sidebar footer, where they made the links
+scroll), and each is left out when there is nothing to say. The target-score
 editor is not on the dashboard (the hub's Adjust owns target and
 date; the score card links to Account when no target is set).
 

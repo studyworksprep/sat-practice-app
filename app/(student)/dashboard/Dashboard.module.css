@@ -713,12 +713,41 @@
 
 /* The page's h1. Small on purpose: it greets, the title below it leads. */
 .greeting {
-  margin: 0 0 var(--s1);
+  margin: 0;
   font-family: var(--font-sans);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--color-white);
+}
+
+/* Countdown and streak: beside the greeting, under it when narrow. */
+.greetingRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px var(--s4);
+  margin-bottom: var(--s1);
+}
+
+.greetingStatus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.greetingStatus li {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-white) 14%, transparent);
+  color: var(--color-white);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
 }
 
 /* An assignment finished in the last day. */

@@ -4,6 +4,7 @@ import { formatDate } from '@/lib/formatters';
 import { LocalDate } from '@/lib/ui/LocalDate';
 import { MANUAL_COMPLETE_TYPES, taskTitle, taskWhy, type TodayWeek } from '@/lib/plan/today';
 import type { DashboardPrimary, DashboardTask, OpenAssignment } from '@/lib/plan/dashboard-tasks';
+import { countdownLabel, streakLabel } from '@/lib/practice/study-status';
 import { startAssignmentPractice } from '../assignments/[id]/actions';
 import { markTaskDone, startPlanTask } from './task-actions';
 import { PendingButton, StartAssignmentForm } from './StartButtons';
@@ -22,6 +23,9 @@ export interface NextUpCardProps {
   /** An assignment finished in the last day. */
   justFinished: { title: string; tutorName: string | null; href: string } | null;
   reviewDue: number;
+  /** What the countdown aims at (yyyy-mm-dd). */
+  testDate: string | null;
+  streak: number;
 }
 
 const WEEKDAY = { weekday: 'short' } as const;
@@ -293,7 +297,10 @@ export function NextUpCard({
   tutorName,
   justFinished,
   reviewDue,
+  testDate,
+  streak,
 }: NextUpCardProps) {
+  const status = [countdownLabel(testDate, today), streakLabel(streak)].filter((x) => x !== null);
   const week = plan?.week ?? null;
   const weekDone = week && week.count > 0 && week.count === week.done + week.skipped;
   const caughtUpHeading = plan?.finished
@@ -306,7 +313,14 @@ export function NextUpCard({
       <div className={s.nextUpMain}>
         {/* The page's h1 is the greeting, kept small: the card's title
             is what the student came for. */}
-        <h1 className={s.greeting}>{firstName ? `Welcome back, ${firstName}` : 'Welcome back'}</h1>
+        <div className={s.greetingRow}>
+          <h1 className={s.greeting}>{firstName ? `Welcome back, ${firstName}` : 'Welcome back'}</h1>
+          {status.length > 0 && (
+            <ul className={s.greetingStatus} aria-label="Test date and streak">
+              {status.map((text) => <li key={text}>{text}</li>)}
+            </ul>
+          )}
+        </div>
         {justFinished && (
           <p className={s.nextUpKudos}>
             Nice work on{' '}

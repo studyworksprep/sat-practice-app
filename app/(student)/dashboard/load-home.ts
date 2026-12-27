@@ -4,7 +4,7 @@
 // page awaits it before it renders. The score card and recent results
 // are read separately (load-sections.ts) and stream in behind it.
 //
-// Two waves under the caller's RLS: nine identity-only reads, then the
+// Two waves under the caller's RLS: twelve identity-only reads, then the
 // three that need their answers (plan tasks, their resume links, tutor
 // names).
 
@@ -23,6 +23,7 @@ import { buildTodayView, type TodayWeek } from '@/lib/plan/today';
 import type { PlanTaskType } from '@/lib/plan/generate-plan';
 import { loadPlanTaskResumes, practiceResume } from '@/lib/plan/student-task';
 import { defaultActFormName } from '@/lib/practice/act-form-names';
+import { resolveTestDate } from '@/lib/practice/official-tests';
 import { assignmentTitle } from './assignment-title';
 
 const OPEN_TESTS_CAP = 3;
@@ -48,6 +49,10 @@ export interface DashboardHome {
   /** An unfinished practice session of the student's own. */
   resume: { href: string; title: string; progress: string } | null;
   reviewDue: number;
+  /** The date the countdown aims at (yyyy-mm-dd), if one is known. */
+  testDate: string | null;
+  /** Days practised in a row. */
+  streak: number;
 }
 
 const ASSIGNMENT_FIELDS = `
@@ -101,6 +106,9 @@ export async function loadDashboardHome({
     { data: planRow },
     { data: ownSession },
     { count: reviewDue },
+    { data: profileDates },
+    { data: nextRegistration },
+    { data: streakRows },
   ] = await Promise.all([
     selfStudy ? [] : fetchAll(async (from, to) => visibleAssignments()
       .is('completed_at', null)
@@ -173,6 +181,18 @@ export async function loadDashboardHome({
       .select('id', { count: 'exact', head: true })
       .eq('student_id', userId)
       .lte('due_at', nowIso),
+    // The greeting's countdown and streak. The plan's own date, read
+    // above, comes first (resolveTestDate).
+    supabase.from('profiles').select('sat_test_date').eq('id', userId).maybeSingle(),
+    supabase
+      .from('sat_test_registrations')
+      .select('test_date')
+      .eq('student_id', userId)
+      .gte('test_date', today)
+      .order('test_date', { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+    supabase.rpc('get_practice_streak', { p_user: userId }),
   ]);
 
   const lastFinished = finishedRows?.[0] ?? null;
@@ -326,6 +346,13 @@ export async function loadDashboardHome({
         }
       : null,
     reviewDue: reviewDue ?? 0,
+    testDate: resolveTestDate({
+      planDate: planRow?.test_date,
+      profileDate: profileDates?.sat_test_date,
+      nextRegistration: nextRegistration?.test_date,
+      today,
+    }),
+    streak: streakRows?.[0]?.current_streak ?? 0,
   };
 }
 

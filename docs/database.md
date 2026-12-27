@@ -399,7 +399,7 @@ student is *studying for*. The welcome wizard builds the first plan
 from it. The Performance tab sets it, and so does the plan hub's
 Adjust; choosing a date there also moves an active SAT plan and
 re-paces its remaining weeks. `/account` shows it but no longer edits
-it. The countdowns (sidebar footer, Performance's Test date tile) and
+it. The countdowns (dashboard greeting, Performance's Test date tile) and
 the plan forms' default date use `resolveTestDate()`: the active
 plan's date, then the chosen date if still ahead, then the soonest
 upcoming registration.

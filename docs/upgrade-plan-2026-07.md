@@ -707,6 +707,12 @@ button on the sidebar's right edge at mid-height, filled navy while
 collapsed. Dashboard links got their own icon (`DashboardIcon`) instead
 of sharing Performance's bar chart. Applies to every role's shell.
 
+*2026-12-27 — sidebar fits without scrolling.* The countdown and streak
+tiles left the sidebar footer for the student dashboard's greeting, and
+the shell's `footer` slot is gone. On desktop windows 860px tall or less
+the rows tighten for every role, and again at 720px or less for staff,
+whose lists are longer (`AppSidebar.module.css`).
+
 **6.2 One design language — with a codified Bluebook exception.**
 The practice-test and practice-session runners deliberately mirror the
 Bluebook layout so practice builds test-day familiarity: the test

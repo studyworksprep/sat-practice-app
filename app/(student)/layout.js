@@ -29,10 +29,8 @@ import { parseIntakeRow, shouldRouteToWelcome } from '@/lib/plan/intake';
 import { AppNav } from '@/lib/ui/AppNav';
 import { ActAsBanner } from '@/lib/act-as/ActAsBanner';
 import { AppShell } from '@/lib/ui/AppSidebar';
-import { SidebarFooterStrip } from '@/lib/ui/SidebarFooterStrip';
 import { SidebarTestSwitch, SidebarTestSwitchFallback } from '@/lib/ui/SidebarTestSwitch';
 import { storedTestType } from '@/lib/practice/test-type-server';
-import { resolveTestDate } from '@/lib/practice/official-tests';
 import {
   STUDENT_LINKS,
   studentSections,
@@ -101,14 +99,14 @@ export default async function StudentTreeLayout({ children }) {
   }
 
   // All shell reads depend only on identity. Start them together rather than
-  // making every page wait for tutor → email → plan/intake → flag → footer.
+  // making every page wait for tutor → email → plan/intake → flag → counts.
   const sidebarPromise = sidebarEnabledFor(navUser.role);
-  const [hasTutor, sidebarEnabled, { data: activePlans }, { data: intakeRow }, footerData] =
+  const [hasTutor, sidebarEnabled, { data: activePlans }, { data: intakeRow }, navData] =
     await Promise.all([
       isStudent ? hasAssignedTutor(supabase, user.id, profile.testMode) : true,
       sidebarPromise,
       isStudent
-        ? supabase.from('study_plans').select('id, test_date')
+        ? supabase.from('study_plans').select('id')
             .eq('student_id', user.id).eq('status', 'active').limit(1)
         : { data: [] },
       isStudent
@@ -118,8 +116,6 @@ export default async function StudentTreeLayout({ children }) {
         : { data: null },
       sidebarPromise.then((enabled) => enabled && !isTutor
         ? Promise.all([
-            supabase.from('profiles').select('sat_test_date').eq('id', user.id).maybeSingle(),
-            supabase.rpc('get_practice_streak', { p_user: user.id }),
             // Nav counts: review items due now, and open assignments
             // past their due date. Head-only counts — no rows travel.
             supabase.from('review_queue')
@@ -134,16 +130,8 @@ export default async function StudentTreeLayout({ children }) {
               .is('assignment.archived_at', null)
               .is('assignment.deleted_at', null),
             storedTestType(),
-            // Soonest upcoming registration, for the countdown when the
-            // student hasn't chosen a date (same order as the dashboard).
-            supabase.from('sat_test_registrations').select('test_date')
-              .eq('student_id', user.id)
-              .gte('test_date', new Date().toISOString().slice(0, 10))
-              .order('test_date', { ascending: true })
-              .limit(1)
-              .maybeSingle(),
           ])
-        : [{ data: null }, { data: [] }, { count: 0 }, { count: 0 }, 'sat', { data: null }]),
+        : [{ count: 0 }, { count: 0 }, 'sat']),
     ]);
   if (!hasTutor) links = links.filter((l) => l.href !== '/assignments');
   const activePlan = (activePlans ?? [])[0] ?? null;
@@ -170,7 +158,6 @@ export default async function StudentTreeLayout({ children }) {
 
   if (sidebarEnabled) {
     let sections;
-    let footer = null;
     let headerSlot = null;
     let badges;
     let tabs;
@@ -179,43 +166,11 @@ export default async function StudentTreeLayout({ children }) {
     } else {
       // Plan joins the sidebar anchor only when the student has an
       // active plan — without one the link would open an empty hub.
-      // The plan read also feeds the footer strip (§6.1): plan test
-      // date wins over the profile date, same precedence as the
-      // dashboard; the streak comes from one aggregate RPC.
-      const [
-        { data: profileDates },
-        { data: streakRows },
-        { count: reviewDue },
-        { count: lateAssignments },
-        testType,
-        { data: nextRegistration },
-      ] = footerData;
+      const [{ count: reviewDue }, { count: lateAssignments }, testType] = navData;
       sections = studentSections({ hasTutor, hasPlan: Boolean(activePlan) });
       // Phone bottom tabs (<768px); "More" opens the drawer for the rest.
       tabs = studentTabs({ hasPlan: Boolean(activePlan) });
 
-      const testDateIso = resolveTestDate({
-        planDate: activePlan?.test_date,
-        profileDate: profileDates?.sat_test_date,
-        nextRegistration: nextRegistration?.test_date ?? null,
-        today: new Date().toISOString().slice(0, 10),
-      });
-      let daysToTest = null;
-      let testDateLabel = null;
-      if (testDateIso) {
-        const target = new Date(`${String(testDateIso).slice(0, 10)}T00:00:00Z`);
-        if (!Number.isNaN(target.getTime())) {
-          const todayUtc = new Date();
-          const todayMidnight = Date.UTC(
-            todayUtc.getUTCFullYear(), todayUtc.getUTCMonth(), todayUtc.getUTCDate(),
-          );
-          daysToTest = Math.round((target.getTime() - todayMidnight) / 86_400_000);
-          testDateLabel = target.toLocaleDateString('en-US', {
-            month: 'short', day: 'numeric', timeZone: 'UTC',
-          });
-        }
-      }
-      const streak = (streakRows ?? [])[0] ?? null;
       badges = {};
       if (reviewDue > 0) badges['/review'] = { label: `${reviewDue} due`, tone: 'neutral' };
       if (hasTutor && lateAssignments > 0) {
@@ -228,19 +183,11 @@ export default async function StudentTreeLayout({ children }) {
           <SidebarTestSwitch stored={testType} />
         </Suspense>
       );
-      footer = (
-        <SidebarFooterStrip
-          daysToTest={daysToTest}
-          testDateLabel={testDateLabel}
-          currentStreak={streak?.current_streak ?? 0}
-          practicedToday={streak?.practiced_today ?? false}
-        />
-      );
     }
     return (
       <>
         <ActAsBanner />
-        <AppShell user={navUser} sections={sections} headerSlot={headerSlot} badges={badges} footer={footer} tabs={tabs}>
+        <AppShell user={navUser} sections={sections} headerSlot={headerSlot} badges={badges} tabs={tabs}>
           {children}
         </AppShell>
       </>
