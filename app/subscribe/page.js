@@ -31,32 +31,35 @@ export default async function SubscribePage(props) {
 
   let signedIn = false;
   const prospectiveSignup = new Date().toISOString();
-  let studentPrice = studentPriceLabel(prospectiveSignup);
-  let teacherPrice = teacherPriceLabel(prospectiveSignup);
+  const studentPrice = studentPriceLabel(prospectiveSignup);
+  const teacherPrice = teacherPriceLabel(prospectiveSignup);
+  let accountPrice = null;
   let hasAccess = false;
   let role = null;
+  let onlyPlan = null;
   try {
     const ctx = await requireUser();
     signedIn = true;
     role = ctx.profile?.role ?? null;
-    // The price follows the auth account's creation date, which the
-    // access token does not carry: ask for the record.
-    const { data: record } = await ctx.supabase.auth.getUser();
-    const accountCreatedAt = record?.user?.created_at ?? ctx.profile?.created_at ?? prospectiveSignup;
-    studentPrice = studentPriceLabel(accountCreatedAt);
-    teacherPrice = teacherPriceLabel(accountCreatedAt);
+    // Signed-in users see only the plan their role can buy.
+    onlyPlan = planForRole(role);
     const access = await userHasAccess(ctx.supabase, ctx.user.id);
     hasAccess = access.hasAccess;
+    if (!hasAccess && onlyPlan) {
+      // Quote a personal rate only from the same auth timestamp as checkout.
+      const { data: record } = await ctx.supabase.auth.getUser();
+      const createdAt = record?.user?.created_at;
+      if (createdAt && Number.isFinite(Date.parse(createdAt))) {
+        accountPrice = onlyPlan === 'teacher'
+          ? teacherPriceLabel(createdAt) : studentPriceLabel(createdAt);
+      }
+    }
   } catch {
-    // No session — render the picker; Stripe will route through
-    // login before charging.
+    // Visitors see both plans. A signed-in user without a verified
+    // signup date can confirm their rate at checkout.
   }
 
   if (hasAccess) redirect(homePathForRole(role));
-
-  // A signed-in account sees only the plan its role may buy (a tutor
-  // can't pick the cheaper student plan); visitors see both.
-  const onlyPlan = signedIn ? planForRole(role) : null;
 
   return (
     <>
@@ -66,6 +69,7 @@ export default async function SubscribePage(props) {
       <SubscribeClient
         teacherPrice={teacherPrice}
         studentPrice={studentPrice}
+        accountPrice={accountPrice}
         canceled={canceled}
         signedIn={signedIn}
         onlyPlan={onlyPlan}

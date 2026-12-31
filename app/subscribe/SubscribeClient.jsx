@@ -12,6 +12,7 @@
 'use client';
 
 import { useState } from 'react';
+import { StudyworksWordmark } from '@/lib/ui/StudyworksWordmark';
 import s from './Subscribe.module.css';
 
 const PLANS = [
@@ -42,7 +43,28 @@ const PLANS = [
   },
 ];
 
-export function SubscribeClient({ canceled, signedIn, studentPrice, teacherPrice, onlyPlan = null }) {
+function PlanPrice({ standardPrice, accountPrice, signedIn }) {
+  const personalized = accountPrice && accountPrice !== standardPrice;
+  const unverified = signedIn && !accountPrice;
+  return (
+    <>
+      {personalized && (
+        <>
+          <div className={s.standardRate}>Standard rate {standardPrice}/month</div>
+          <strong className={s.rateLabel}>Your rate</strong>
+        </>
+      )}
+      {unverified && <strong className={s.rateLabel}>Standard rate</strong>}
+      <div className={s.planPrice}>{accountPrice ?? standardPrice}</div>
+      <div className={s.planCadence}>
+        per month after your 7-day free trial
+        {unverified && <div>Confirm your monthly rate at checkout.</div>}
+      </div>
+    </>
+  );
+}
+
+export function SubscribeClient({ canceled, signedIn, studentPrice, teacherPrice, accountPrice = null, onlyPlan = null }) {
   // A signed-in account is offered only the plan its role may buy
   // (planForRole); checkout enforces the same rule server-side.
   const plans = onlyPlan ? PLANS.filter((p) => p.plan === onlyPlan) : PLANS;
@@ -74,7 +96,7 @@ export function SubscribeClient({ canceled, signedIn, studentPrice, teacherPrice
   return (
     <main className={s.page}>
       <header className={s.header}>
-        <img src="/studyworks-logo.png" alt="Studyworks" className={s.logo} />
+        <StudyworksWordmark className={s.logo} />
         <h1 className={s.h1}>{onlyPlan ? 'Start your free trial' : 'Choose your plan'}</h1>
         <p className={s.sub}>Start with a 7-day free trial. Cancel anytime.</p>
         {canceled && (
@@ -91,8 +113,11 @@ export function SubscribeClient({ canceled, signedIn, studentPrice, teacherPrice
             className={p.accentClass === 'teacher' ? `${s.planCard} ${s.planCardTeacher}` : s.planCard}
           >
             <div className={s.planEyebrow}>{p.label}</div>
-            <div className={s.planPrice}>{p.plan === 'student' ? studentPrice : teacherPrice}</div>
-            <div className={s.planCadence}>per month</div>
+            <PlanPrice
+              standardPrice={p.plan === 'student' ? studentPrice : teacherPrice}
+              accountPrice={p.plan === onlyPlan ? accountPrice : null}
+              signedIn={signedIn}
+            />
             <ul className={s.planFeatures}>
               {p.features.map((f) => (
                 <li key={f} className={s.planFeatureItem}>
