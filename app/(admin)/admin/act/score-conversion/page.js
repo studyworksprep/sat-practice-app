@@ -21,9 +21,11 @@
 // The page itself is a Server Component; the editor is the
 // ConversionEditor client island below.
 
-import { notFound, redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireRole } from '@/lib/api/auth';
+import { listActQuestionForms } from '@/lib/act-import/list-question-forms';
+import { loadActScoreConversions } from '@/lib/admin/load-act-score-conversions';
 import { loadActFormNamer } from '@/lib/practice/act-form-names';
 import { sectionLabel, ACT_SECTIONS } from '@/lib/practice/act-taxonomy';
 import { ConversionEditor } from './ConversionEditor';
@@ -52,28 +54,16 @@ export default async function AdminActScoreConversionPage({ searchParams }) {
   // the conversion table) ∪ (forms with questions in act_questions).
   // The page-rendering shape carries a few extra flags per form so
   // the picker can label them ("has table" vs "no table yet").
-  const [
-    { data: conversionRows },
-    { data: questionRows },
-    nameOf,
-  ] = await Promise.all([
-    supabase
-      .from('act_score_conversion')
-      .select('source_test, section, raw_score, scaled_score')
-      .order('source_test', { ascending: true })
-      .order('section', { ascending: true })
-      .order('raw_score', { ascending: true }),
-    supabase
-      .from('act_questions')
-      .select('source_test')
-      .not('source_test', 'is', null),
+  const [conversionRows, formsFromQuestions, nameOf] = await Promise.all([
+    loadActScoreConversions(supabase, 'scores'),
+    listActQuestionForms(supabase),
     loadActFormNamer(supabase),
   ]);
 
   const formsWithRows = new Set();
   const sectionsByForm = new Map();
   const rowsByFormSection = new Map();
-  for (const r of conversionRows ?? []) {
+  for (const r of conversionRows) {
     formsWithRows.add(r.source_test);
     let secs = sectionsByForm.get(r.source_test);
     if (!secs) {
@@ -86,9 +76,6 @@ export default async function AdminActScoreConversionPage({ searchParams }) {
     arr.push({ raw_score: r.raw_score, scaled_score: r.scaled_score });
     rowsByFormSection.set(key, arr);
   }
-  const formsFromQuestions = new Set(
-    (questionRows ?? []).map((r) => r.source_test).filter(Boolean),
-  );
 
   const allForms = Array.from(new Set([...formsWithRows, ...formsFromQuestions]))
     .sort((a, b) => a.localeCompare(b));

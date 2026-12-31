@@ -88,7 +88,7 @@ export async function setActFormKind(
   if (!existing) {
     try {
       const { data: questions } = await loadActFormQuestions(supabase, sourceTest);
-      const detection = assessActQuestions(questions);
+      const detection = assessActQuestions(questions, { sourceTest });
       if (!detection.format || detection.reviewReason) return actionFail('Review the format before saving the kind.');
       inferredFormat = detection.format;
     } catch { return actionFail('Could not check ACT counts.'); }
@@ -142,7 +142,7 @@ export async function setActFormDisplayName(
   if (!existing) {
     try {
       const { data: questions } = await loadActFormQuestions(supabase, sourceTest);
-      const detection = assessActQuestions(questions);
+      const detection = assessActQuestions(questions, { sourceTest });
       if (!detection.format || detection.reviewReason) return actionFail('Review the format before saving the name.');
       inferredFormat = detection.format;
     } catch { return actionFail('Could not check ACT counts.'); }

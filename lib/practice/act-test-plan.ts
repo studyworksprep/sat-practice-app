@@ -15,7 +15,7 @@
 //             rounded mean of English, Math and Reading.
 //
 // Released forms omit the unscored field-test items, so a complete
-// released enhanced form has English 40, Math 41, Reading 27 and
+// released enhanced form typically has English 40, Math 41, Reading 27 and
 // Science 34 questions, not 50/45/36/40 (the classic ACT carried its
 // field-test items in a separate fifth section, so classic released
 // forms have the full 75/60/40/40). Timing keeps the official pace:
@@ -42,10 +42,10 @@ export function isActFormat(v: unknown): v is ActFormat {
 
 /** How a form relates to the administered test (act_forms.kind).
  *  A released exam (Test Information Release) omits the enhanced
- *  ACT's unscored field-test items, so a complete one has 40/41/27/34
+ *  ACT's unscored field-test items, so most releases have 40/41/27/34
  *  questions; an online practice test in the new format may include
  *  them (up to 50/45/36/40). Classic forms carry every question either
- *  way. Timing is pace-based regardless; the kind drives completeness
+ *  way. The kind drives completeness
  *  checks and the label students see. */
 export type ActFormKind = 'released' | 'practice';
 
@@ -70,6 +70,8 @@ export interface SectionSpec {
   released: number;
   /** Official minutes for the section. */
   minutes: number;
+  /** Exact standard time when a release specifies its own timing. */
+  releasedMinutes?: number;
 }
 
 export interface FormatSpec {
@@ -106,6 +108,17 @@ export const ACT_FORMAT_SPECS: Record<ActFormat, FormatSpec> = {
   },
 };
 
+/** The December 2026 A1R booklet (p. 2) gives its own Math count and
+ *  clock. Match the stable bank key so a truncated 41-item release
+ *  cannot be mistaken for a complete section. */
+export function actSectionSpec(format: ActFormat, section: ActSection, sourceTest?: string): SectionSpec {
+  const spec = ACT_FORMAT_SPECS[format].sections[section];
+  if (sourceTest === 'ACT-2026-December-FormA1R' && format === 'enhanced' && section === 'math') {
+    return { ...spec, released: 39, releasedMinutes: 45.5 };
+  }
+  return spec;
+}
+
 export const ACT_TIME_MULTIPLIERS = [1, 1.5, 2] as const;
 export type ActTimeMultiplier = (typeof ACT_TIME_MULTIPLIERS)[number];
 
@@ -128,17 +141,19 @@ export function parseSectionSelection(formData: FormData): ActSection[] | undefi
 
 const MINUTE_MS = 60_000;
 
-/** Time limit for one section in ms. Pro-rated against the
- *  administered count so a released form keeps the official pace,
- *  scaled by the multiplier, rounded to a half minute so the clock
- *  reads clean, never under one minute. */
+/** Use the booklet's exact time when available. Otherwise apply
+ *  the administered pace and round to the nearest half minute. */
 export function sectionTimeLimitMs(
   format: ActFormat,
   section: ActSection,
   questionCount: number,
   multiplier: ActTimeMultiplier = 1,
+  sourceTest?: string,
 ): number {
-  const spec = ACT_FORMAT_SPECS[format].sections[section];
+  const spec = actSectionSpec(format, section, sourceTest);
+  if (spec.releasedMinutes != null && questionCount === spec.released) {
+    return spec.releasedMinutes * MINUTE_MS * multiplier;
+  }
   const ratio = spec.questions > 0 && questionCount > 0
     ? Math.min(1, questionCount / spec.questions)
     : 1;
@@ -160,8 +175,9 @@ export function sectionCompleteness(
   kind: ActFormKind,
   section: ActSection,
   questionCount: number,
+  sourceTest?: string,
 ): SectionCompleteness {
-  const spec = ACT_FORMAT_SPECS[format].sections[section];
+  const spec = actSectionSpec(format, section, sourceTest);
   if (questionCount < spec.released) return 'partial';
   if (kind === 'released' || spec.released === spec.questions) return 'complete';
   return questionCount >= spec.questions ? 'full_length' : 'scored_only';
@@ -173,8 +189,9 @@ export function isSectionComplete(
   section: ActSection,
   questionCount: number,
   kind: ActFormKind = 'released',
+  sourceTest?: string,
 ): boolean {
-  return sectionCompleteness(format, kind, section, questionCount) !== 'partial';
+  return sectionCompleteness(format, kind, section, questionCount, sourceTest) !== 'partial';
 }
 
 export type PlanSectionStatus = 'pending' | 'in_progress' | 'completed';
@@ -204,6 +221,7 @@ export interface PlanSection {
  *  later section exists. */
 export function buildSectionPlan(input: {
   format: ActFormat;
+  sourceTest?: string;
   multiplier: ActTimeMultiplier;
   questionsBySection: Partial<Record<ActSection, string[]>>;
   selectedSections?: readonly ActSection[];
@@ -226,7 +244,7 @@ export function buildSectionPlan(input: {
       section,
       question_ids: [...ids],
       question_count: ids.length,
-      time_limit_ms: input.untimed ? 0 : sectionTimeLimitMs(input.format, section, ids.length, input.multiplier),
+      time_limit_ms: input.untimed ? 0 : sectionTimeLimitMs(input.format, section, ids.length, input.multiplier, input.sourceTest),
       break_after_ms: !input.untimed && hasNext && section === spec.breakAfter ? spec.breakMinutes * MINUTE_MS : 0,
       status: 'pending',
       session_id: null,
@@ -318,7 +336,7 @@ export function breakRemainingMs(section: PlanSection, nowMs: number = Date.now(
   return Math.max(0, end - nowMs);
 }
 
-/** Exact display of the timer, including its half-minute precision. */
+/** Exact display of the timer, including seconds for accommodations. */
 export function minutesLabel(ms: number): string {
   const seconds = Math.max(0, Math.round(ms / 1000));
   const h = Math.floor(seconds / 3600);

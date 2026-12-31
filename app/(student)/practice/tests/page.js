@@ -585,6 +585,7 @@ async function ActPracticeTestsPage({ user, supabase, timeAccommodation }) {
       sourceTest: f.source_test,
       name: nameOf(f.source_test),
       ...assessActQuestions(questionRows.filter(q => q.source_test === f.source_test), {
+        sourceTest: f.source_test,
         format: formatByForm.get(f.source_test), kind: kindByForm.get(f.source_test),
       }),
       total: f.total,

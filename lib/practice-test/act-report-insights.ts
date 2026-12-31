@@ -25,7 +25,7 @@ export interface ActSectionTiming {
 
 type TimingEntry = Pick<PlanSection, 'section' | 'question_count' | 'time_limit_ms' | 'started_at' | 'finished_at'>;
 
-export function sectionTiming(entry: TimingEntry, format: ActFormat, multiplier: number): ActSectionTiming {
+export function sectionTiming(entry: TimingEntry, format: ActFormat, multiplier: number, sourceTest?: string): ActSectionTiming {
   const limitMs = entry.time_limit_ms > 0 ? entry.time_limit_ms : null;
   const started = entry.started_at ? Date.parse(entry.started_at) : Number.NaN;
   const finished = entry.finished_at ? Date.parse(entry.finished_at) : Number.NaN;
@@ -34,7 +34,7 @@ export function sectionTiming(entry: TimingEntry, format: ActFormat, multiplier:
   return {
     usedMs,
     limitMs,
-    standardMs: sectionTimeLimitMs(format, entry.section, entry.question_count, 1),
+    standardMs: sectionTimeLimitMs(format, entry.section, entry.question_count, 1, sourceTest),
     multiplier: limitMs == null ? 1 : multiplier,
   };
 }

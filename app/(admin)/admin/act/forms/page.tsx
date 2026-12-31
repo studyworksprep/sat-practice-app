@@ -1,5 +1,6 @@
 import { assessActQuestions } from '@/lib/practice/act-format-detection';
 import { loadActFormQuestions } from '@/lib/practice/load-act-form-questions';
+import { loadActScoreConversions } from '@/lib/admin/load-act-score-conversions';
 // Admin → ACT → Forms. One row per form in the bank with the setting
 // that drives Phase 3 test mode — classic vs enhanced format — next
 // to the facts an admin needs to pick it: live question count per
@@ -16,7 +17,7 @@ import { redirect } from 'next/navigation';
 import { requireRole } from '@/lib/api/auth';
 import { ACT_SECTIONS, sectionLabel } from '@/lib/practice/act-taxonomy';
 import {
-  ACT_FORMAT_SPECS,
+  actSectionSpec,
   isActFormat,
   isActFormKind,
   minutesLabel,
@@ -54,10 +55,10 @@ export default async function AdminActFormsPage() {
     redirect('/');
   }
 
-  const [{ data: questionRows }, { data: formRows, error: formError }, { data: scaleRows }] = await Promise.all([
+  const [{ data: questionRows }, { data: formRows, error: formError }, scaleRows] = await Promise.all([
     loadActFormQuestions(supabase),
     supabase.from('act_forms').select('source_test, format, kind, display_name'),
-    supabase.from('act_score_conversion').select('source_test, section'),
+    loadActScoreConversions(supabase, 'counts'),
   ]);
 
   if (formError) throw new Error('Could not load ACT form settings', { cause: formError });
@@ -97,6 +98,7 @@ export default async function AdminActFormsPage() {
   }
   for (const row of rowsByForm.values()) {
     const detected = assessActQuestions((questionRows ?? []).filter(q => q.source_test === row.sourceTest), {
+      sourceTest: row.sourceTest,
       format: formatByForm.get(row.sourceTest), kind: kindByForm.get(row.sourceTest),
     });
     Object.assign(row, detected);
@@ -121,15 +123,13 @@ export default async function AdminActFormsPage() {
           60q/60 min, Reading 40q/35 min, Science 40q/35 min, composite
           over four. Enhanced (2025+): English 50q/35 min, Math 45q/50
           min, Reading 36q/40 min, Science 40q/40 min, composite over
-          English, Math and Reading. Three kinds of form exist: classic
-          forms carry every question (75/60/40/40); in the new format a
-          released exam omits the unscored field-test items, so a
-          complete one has English 40, Math 41, Reading 27 and Science
-          34, while an online practice test may include them (up to
-          50/45/36/40). Every section is timed at the official pace for
-          its question count, so 40 released English questions get 28
-          minutes and 50 get 35. A section short of the released count
-          is flagged partial. The name is what students see on the
+          English, Math and Reading. Classic forms include every question.
+          Released enhanced exams omit unscored items and usually have 40
+          English, 41 Math, 27 Reading and 34 Science questions. The December
+          2026 release has 39 Math questions and allows 45 minutes and 30
+          seconds at standard time. Online practice tests may include unscored
+          items (up to 50/45/36/40). A section with fewer questions than its
+          released version is flagged partial. The name is what students see on the
           tests hub, attempt and results pages and in assignments; leave
           it blank to use the default derived from the key.
         </p>
@@ -154,7 +154,6 @@ export default async function AdminActFormsPage() {
             </thead>
             <tbody>
               {rows.map((row) => {
-                const spec = row.format ? ACT_FORMAT_SPECS[row.format] : null;
                 return (
                   <tr key={row.sourceTest}>
                     <td className={`${s.td} ${s.mono}`}>
@@ -181,16 +180,16 @@ export default async function AdminActFormsPage() {
                     {ACT_SECTIONS.map((sec) => {
                       const n = row.counts[sec] ?? 0;
                       if (n === 0) return <td key={sec} className={s.td} style={{ color: 'var(--fg3)' }}>—</td>;
-                      if (!row.format || row.reviewReason || !spec) return <td key={sec} className={s.td}>{n}<div className={s.fieldHint}>Timing needs review</div></td>;
-                      const released = spec.sections[sec].released;
-                      const status = sectionCompleteness(row.format, row.kind, sec, n);
+                      if (!row.format || row.reviewReason) return <td key={sec} className={s.td}>{n}<div className={s.fieldHint}>Timing needs review</div></td>;
+                      const released = actSectionSpec(row.format, sec, row.sourceTest).released;
+                      const status = sectionCompleteness(row.format, row.kind, sec, n, row.sourceTest);
                       return (
                         <td key={sec} className={s.td} style={{ whiteSpace: 'nowrap' }}>
                           {status === 'partial' ? `${n}/${released}` : n}
                           {status === 'partial' && <span className={`${s.pill} ${s.pillWarn}`}>partial</span>}
                           {status === 'full_length' && <span className={`${s.pill} ${s.pillMuted}`}>incl. unscored</span>}
                           {status === 'scored_only' && <span className={`${s.pill} ${s.pillMuted}`}>scored items only</span>}
-                          <div className={s.fieldHint}>{minutesLabel(sectionTimeLimitMs(row.format, sec, n))}</div>
+                          <div className={s.fieldHint}>{minutesLabel(sectionTimeLimitMs(row.format, sec, n, 1, row.sourceTest))}</div>
                         </td>
                       );
                     })}

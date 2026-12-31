@@ -45,12 +45,16 @@ if (process.env.ACT_PASSAGES_FIXTURE) {
       const result = await page.evaluate(() => {
         const pane=document.querySelector<HTMLElement>('.passagePane')!;
         return {overflow:document.documentElement.scrollWidth>innerWidth+1,
-          fonts:[...pane.querySelectorAll('p')].map(p=>getComputedStyle(p).fontSize),
+          fonts:[...pane.querySelectorAll('p')].map(p=>({
+            size:getComputedStyle(p).fontSize,
+            note:p.matches('.source-note, .source-line-help'),
+          })),
           positions:[...pane.querySelectorAll('.qref')].map(p=>getComputedStyle(p).position),
           legacy:pane.querySelectorAll('img[alt*="original PDF"]').length};
       });
       expect(result.overflow).toBe(false);
-      expect(result.fonts.every(f=>f==='17px')).toBe(true);
+      // Source notes use 0.85em. Body paragraphs retain the full size.
+      for (const {size, note} of result.fonts) expect(size).toBe(note ? '14.45px' : '17px');
       expect(result.positions.every(p=>p==='static')).toBe(true);
       expect(result.legacy).toBe(0);
       if(passage.section!=='science') await expect(page.locator('img')).toHaveCount(0);

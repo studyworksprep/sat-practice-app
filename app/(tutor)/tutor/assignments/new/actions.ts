@@ -695,7 +695,7 @@ async function buildActPracticeTestPayload(
     if (sections !== 'all' && (Array.isArray(sections) ? sections : [sections]).some(section => !questions.data.some(q => q.section === section))) {
       return { ok: false, error: 'This ACT form does not contain the selected section.' };
     }
-    const detection = assessActQuestions(questions.data, settings.data ?? {});
+    const detection = assessActQuestions(questions.data, { ...settings.data, sourceTest });
     if (!detection.format || detection.reviewReason) return { ok: false, error: 'ACT import needs review: ' + detection.reviewReason };
   } catch { return { ok: false, error: 'Could not check ACT form. Please retry.' }; }
 

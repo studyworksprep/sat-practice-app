@@ -36,7 +36,7 @@ export function shapeActAssignmentCatalog(rows: Question[], forms: Form[]): ActA
   const options: ActAssignmentCatalog['forms'] = [];
   for (const [sourceTest, questions] of byForm) {
     const count = questions.filter(question => question.section).length;
-    const assessment = assessActQuestions(questions, { format: formats.get(sourceTest) });
+    const assessment = assessActQuestions(questions, { sourceTest, format: formats.get(sourceTest) });
     if (!count || assessment.reviewReason || !assessment.format) continue;
     options.push({
       sourceTest,

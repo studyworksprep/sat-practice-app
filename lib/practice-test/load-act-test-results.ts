@@ -173,7 +173,7 @@ export async function loadActTestResults({
         raw: entry.raw_total != null
           ? { correct: entry.raw_correct ?? 0, total: entry.raw_total }
           : section.raw,
-        timing: entry.plan ? sectionTiming(entry.plan, attempt.format, attempt.timeMultiplier) : null,
+        timing: entry.plan ? sectionTiming(entry.plan, attempt.format, attempt.timeMultiplier, attempt.sourceTest) : null,
         sessionId: entry.session_id,
       });
     }
