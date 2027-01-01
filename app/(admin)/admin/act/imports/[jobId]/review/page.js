@@ -97,7 +97,10 @@ export default async function ReviewPage({ params, searchParams }) {
     supabase.from('act_forms').select('format, kind').eq('source_test', job.source_test).maybeSingle(),
   ]);
   if (formSettings.error) throw new Error('Could not load ACT format settings', { cause: formSettings.error });
-  const detection = assessActQuestions(combineActFormQuestions((existingRows ?? []).filter(q => !q.is_broken), draftIdentities), formSettings.data ?? {});
+  const detection = assessActQuestions(
+    combineActFormQuestions((existingRows ?? []).filter(q => !q.is_broken), draftIdentities),
+    { ...formSettings.data, sourceTest: job.source_test },
+  );
   const allDone = counts.ready_for_review === 0 && counts.parsing === 0 && counts.all > 0;
 
   return (

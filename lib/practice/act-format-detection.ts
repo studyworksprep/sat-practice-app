@@ -1,7 +1,8 @@
 import { ACT_SECTIONS, type ActSection } from './act-taxonomy.ts';
-import { ACT_FORMAT_SPECS, isActFormat, isActFormKind, type ActFormat, type ActFormKind } from './act-test-plan.ts';
+import { actSectionSpec, isActFormat, isActFormKind, type ActFormat, type ActFormKind } from './act-test-plan.ts';
 
 export type SectionCounts = Partial<Record<ActSection, number>>;
+type FormSettings = { sourceTest?: string; format?: unknown; kind?: unknown };
 export interface FormatDetection {
   format: ActFormat | null;
   kind: ActFormKind;
@@ -10,25 +11,25 @@ export interface FormatDetection {
 
 // Infer from the whole form, never from a date, total, or a single section.
 // Enhanced practice forms may retain field-test items in some sections only.
-export function detectActFormat(counts: SectionCounts, saved: { format?: unknown; kind?: unknown } = {}): FormatDetection {
+export function detectActFormat(counts: SectionCounts, saved: FormSettings = {}): FormatDetection {
   const complete = (format: ActFormat) => ACT_SECTIONS.every(section => {
     const n = counts[section] ?? 0;
-    const spec = ACT_FORMAT_SPECS[format].sections[section];
+    const spec = actSectionSpec(format, section, saved.sourceTest);
     if (format === 'enhanced' && section === 'science' && n === 0) return true;
     return n === spec.questions || n === spec.released;
   });
   const format = complete('classic') ? 'classic' : complete('enhanced') ? 'enhanced' : null;
   const kind = isActFormKind(saved.kind) ? saved.kind :
-    format === 'enhanced' && ACT_SECTIONS.some(s => (counts[s] ?? 0) > ACT_FORMAT_SPECS.enhanced.sections[s].released)
+    format === 'enhanced' && ACT_SECTIONS.some(s => (counts[s] ?? 0) > actSectionSpec('enhanced', s, saved.sourceTest).released)
       ? 'practice' : 'released';
   if (!format) {
     // Exact counts pointing to different formats are conflicting; counts
     // below a plausible complete form are incomplete, not a new format.
     const candidates = (['classic', 'enhanced'] as const).filter(f => ACT_SECTIONS.every(s => {
       const n = counts[s] ?? 0;
-      const spec = ACT_FORMAT_SPECS[f].sections[s];
+      const spec = actSectionSpec(f, s, saved.sourceTest);
       if (!Number.isSafeInteger(n) || n < 0 || n > spec.questions) return false;
-      const other = ACT_FORMAT_SPECS[f === 'classic' ? 'enhanced' : 'classic'].sections[s];
+      const other = actSectionSpec(f === 'classic' ? 'enhanced' : 'classic', s, saved.sourceTest);
       const matchesOther = n > 0 && (n === other.questions || n === other.released);
       return !matchesOther || n === spec.questions || n === spec.released;
     }));
@@ -40,7 +41,7 @@ export function detectActFormat(counts: SectionCounts, saved: { format?: unknown
     ? 'Saved format conflicts with the section counts. Review and update the format setting.' : null };
 }
 
-export function assessActQuestions(rows: Array<{ section: string; source_ordinal?: number | null }>, saved: { format?: unknown; kind?: unknown } = {}): FormatDetection {
+export function assessActQuestions(rows: Array<{ section: string; source_ordinal?: number | null }>, saved: FormSettings = {}): FormatDetection {
   const counts: SectionCounts = {};
   const ordinals = new Map<string, Set<number>>();
   let invalid = false;
@@ -57,7 +58,7 @@ export function assessActQuestions(rows: Array<{ section: string; source_ordinal
   const result = detectActFormat(counts, saved);
   if (result.format) {
     for (const [section, seen] of ordinals) {
-      const max = ACT_FORMAT_SPECS[result.format].sections[section as ActSection].questions;
+      const max = actSectionSpec(result.format, section as ActSection, saved.sourceTest).questions;
       if ([...seen].some(n => n > max)) invalid = true;
     }
   }

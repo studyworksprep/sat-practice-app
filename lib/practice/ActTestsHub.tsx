@@ -231,7 +231,7 @@ function ActTestLauncher({
     questionsBySection[sec.section] = Array.from({ length: sec.count }, (_, i) => `${sec.section}-${i}`);
   }
   const plan = ready && sections.length > 0
-    ? buildSectionPlan({ format: form.format as ActFormat, multiplier, questionsBySection, selectedSections: sections, untimed })
+    ? buildSectionPlan({ sourceTest: form.sourceTest, format: form.format as ActFormat, multiplier, questionsBySection, selectedSections: sections, untimed })
     : [];
   const totalQuestions = plan.reduce((n, sec) => n + sec.question_count, 0);
   const totalMs = plan.reduce((n, sec) => n + sec.time_limit_ms, 0);

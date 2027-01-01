@@ -129,14 +129,14 @@ async function actTest(db: Db, choice: Selection, predict: Predict, options: Pla
     db.from('act_score_conversion').select('section,raw_score,scaled_score').eq('source_test', choice.form),
   ]);
   if (questions.error || scale.error) throw new SimulationError('Could not load this ACT form and score table.');
-  const { format, reviewReason } = assessActQuestions(questions.data, { format: choice.format });
+  const { format, reviewReason } = assessActQuestions(questions.data, { sourceTest: choice.form, format: choice.format });
   if (!format || reviewReason) throw new SimulationError('This ACT form needs import review before it can be scored.');
   const bank = new Map(questions.data.map(q => [q.id, item(q)]));
   const questionsBySection = Object.fromEntries(ACT_SECTIONS.map(s =>
     [s, questions.data.filter(q => q.section === s).map(q => q.id)]));
   const selectedSections = choice.sections.filter(isActSection).filter(s =>
     !(s === 'science' && format === 'enhanced' && !questionsBySection.science.length && choice.sections.length === 4));
-  const plan = buildSectionPlan({ format, multiplier: 1, questionsBySection, selectedSections });
+  const plan = buildSectionPlan({ sourceTest: choice.form, format, multiplier: 1, questionsBySection, selectedSections });
   return (targets: Targets) => {
     if (options.mode === 'partial') {
       const first = plan[0];

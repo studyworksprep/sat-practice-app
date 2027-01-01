@@ -118,7 +118,7 @@ export async function startActPracticeTest(
   } catch {
     return actionFail('Could not load ACT questions and format settings. Please retry.');
   }
-  const detection = assessActQuestions(questionRows, formRow ?? {});
+  const detection = assessActQuestions(questionRows, { ...formRow, sourceTest });
   if (!detection.format || detection.reviewReason) return actionFail('This ACT import needs admin review. ' + detection.reviewReason);
 
   const questionsBySection: Partial<Record<ActSection, string[]>> = {};
@@ -129,7 +129,7 @@ export async function startActPracticeTest(
   const format = detection.format;
   let plan;
   try {
-    plan = buildSectionPlan({ format, multiplier, questionsBySection, selectedSections, untimed });
+    plan = buildSectionPlan({ sourceTest, format, multiplier, questionsBySection, selectedSections, untimed });
   } catch (error) {
     return actionFail(error instanceof Error ? error.message : 'Could not select these sections.');
   }

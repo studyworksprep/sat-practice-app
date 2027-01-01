@@ -66,7 +66,9 @@ test.beforeAll(async () => {
     createRoot(document.getElementById('fixture')).render(fixture.kind==='report'
       ? React.createElement(ActBreakdownCards,{domains:sectionRows.filter(row=>row.section==='math').map(row=>({code:row.section,name:row.label,...row.raw,categories:row.categories}))})
       : fixture.kind==='hub'
-      ? React.createElement(ActTestsHub,{forms:[{sourceTest:'ACT-fixture',name:'ACT fixture',detail:null,format:'classic',kind:'released',total:60,sections:[{section:'math',count:60}]}],attempts:[],tabs:null,
+      ? React.createElement(ActTestsHub,{forms:[{sourceTest:'ACT-fixture',name:'ACT fixture',detail:null,format:'classic',kind:'released',total:60,sections:[{section:'math',count:60}]},
+          {sourceTest:'ACT-2026-December-FormA1R',name:'December 2026',format:'enhanced',kind:'released',total:140,
+            sections:[{section:'english',count:40},{section:'math',count:39},{section:'reading',count:27},{section:'science',count:34}]}],attempts:[],tabs:null,
           resumeInfo: fixture.resume ? {attemptId:'resume',sourceTest:'ACT-fixture',name:'ACT fixture',sectionIndex:0,sectionCount:1,sectionLabel:'Math',sectionStatus:'in_progress',plan,timeMultiplier:1} : null})
       : React.createElement(NewAssignmentInteractive,{students:[],domains:[],practiceTests:[],lessonPacks:[],
           initialActCatalog:{taxonomy:buildActAssignmentTaxonomy(rows),difficulties:[],forms:[]},loadActCatalogAction:async()=>({ok:false,error:'Not used by this preloaded fixture'}),
@@ -121,6 +123,16 @@ test('students can choose untimed sections while timed accommodations remain ava
   expect(await page.evaluate(() => (window as unknown as { lastActStart: unknown }).lastActStart)).toEqual({ mode: 'untimed', sections: ['math'] });
   await page.setViewportSize({ width: 375, height: 900 });
   await page.screenshot({ path: testInfo.outputPath('untimed-hub-mobile.png'), fullPage: true });
+});
+
+test('the December 2026 launcher shows the exact Math clock for full and single-section tests', async ({ page }) => {
+  await mount(page, { kind: 'hub' });
+  await page.getByRole('combobox', { name: 'Test', exact: true }).selectOption('ACT-2026-December-FormA1R');
+  await expect(page.getByText(/Math: 39 questions, 45 min 30 sec/)).toBeVisible();
+  await page.getByRole('combobox', { name: 'Sections' }).selectOption('math');
+  await page.getByRole('combobox', { name: 'Timing' }).selectOption('1.5');
+  await expect(page.getByText(/39 questions · 1 h 8 min 15 sec/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start test →', exact: true })).toBeEnabled();
 });
 
 test('resuming keeps the saved sections and timing', async ({ page }) => {

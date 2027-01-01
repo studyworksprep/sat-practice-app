@@ -506,7 +506,7 @@ export async function finalizeJob(
   const { data: settings, error: settingsError } = await supabase.from('act_forms')
     .select('format, kind').eq('source_test', job.source_test).maybeSingle();
   if (settingsError) return actionFail('Could not load ACT format settings.');
-  const detection = assessActQuestions(identities, settings ?? {});
+  const detection = assessActQuestions(identities, { ...settings, sourceTest: job.source_test });
   // Completing a reviewed import does not certify a full timed test.
   // Partial/re-import jobs may be completed; launch checks still enforce readiness.
   // Save newly detected settings only. Never overwrite a concurrent admin edit.
