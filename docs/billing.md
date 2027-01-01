@@ -3,6 +3,7 @@
 > **Status: Living document.** Last verified against code + production: 2026-08-18.
 > Sponsorship section verified against code + production 2026-11-14
 > (dry-run parity before applying: 0 of 98 users' access changed).
+> Subscription page pricing verified against code 2026-12-31.
 
 How a Studyworks student gets access, how a trial ends, and what happens
 when Stripe and the database disagree.
@@ -222,6 +223,14 @@ Teacher checkout uses the same signup cutoff: earlier accounts retain
 `price_1UZ9LNLvbvAbthFEuHDLEr2e`, defined in `lib/billing/teacher-pricing.mjs`.
 Keep the legacy teacher environment variable unchanged. Both plans share the
 cutoff in `lib/billing/signup-pricing.mjs`.
+
+The subscription page shows the current monthly price for each available plan.
+Visitors see both plans. Signed-in users see the plan for their role. For accounts
+that qualify for earlier pricing, the card shows the standard price alongside
+**Your rate**, the amount billed each month after the seven-day free trial.
+The page and checkout both use the account creation date from Auth. If the
+page cannot verify that date, it labels the standard rate and asks the user
+to confirm their monthly rate at checkout.
 
 Pricing rules and boundary tests live in `lib/billing/student-pricing.mjs` and
 `lib/billing/student-pricing.test.mjs`. Deploy the application to activate this change.
