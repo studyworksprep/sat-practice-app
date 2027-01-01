@@ -152,7 +152,9 @@ export default async function AdminActScoreConversionPage({ searchParams }) {
             ))}
           </nav>
 
+          {/* Keep local edits and CSV drafts scoped to the scale being edited. */}
           <ConversionEditor
+            key={`${currentForm}::${section}`}
             sourceTest={currentForm}
             formName={nameOf(currentForm)}
             section={section}
